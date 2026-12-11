@@ -1,22 +1,31 @@
 """Project configuration, business KPIs, cost matrix, and country metadata."""
 
+import os
 from dataclasses import dataclass
 from typing import Dict, Tuple
 
 RANDOM_SEED: int = 42
 
-# Remote Kaggle dataset & output paths
-RAW_DATA_PATH: str = (
-    "/kaggle/input/datasets/rupakroy/online-payments-fraud-detection-dataset/"
-    "PS_20174392719_1491204439457_log.csv"
+# Environment-driven settings (defaults work on a local machine, CPU only).
+# On Kaggle set: FRAUD_OUT_ROOT=/kaggle/working, XGB_DEVICE=cuda,
+# RAW_DATA_PATH=/kaggle/input/datasets/rupakroy/online-payments-fraud-detection-dataset/PS_20174392719_1491204439457_log.csv
+OUT_ROOT: str = os.environ.get("FRAUD_OUT_ROOT", ".")
+DATA_VERSION: str = os.environ.get("DATA_VERSION", "v1")
+XGB_DEVICE: str = os.environ.get("XGB_DEVICE", "cpu")
+RAW_DATA_PATH: str = os.environ.get(
+    "RAW_DATA_PATH", "data/raw/PS_20174392719_1491204439457_log.csv"
 )
-ENRICHED_DATA_PATH: str = "/kaggle/working/data/synthetic/paysim_enriched.parquet"
-SYNTHETIC_SUMMARY_PATH: str = "/kaggle/working/reports/synthetic_generation_summary.json"
-EDA_SUMMARY_PATH: str = "/kaggle/working/reports/eda_summary.json"
-EDA_REPORT_PATH: str = "/kaggle/working/docs/eda_report.md"
-EDA_FIGURES_DIR: str = "/kaggle/working/reports/figures"
-DATA_DICTIONARY_MD_PATH: str = "/kaggle/working/docs/data_dictionary.md"
-DATA_DICTIONARY_XLSX_PATH: str = "/kaggle/working/docs/data_dictionary.xlsx"
+
+# v1 keeps the current folders; v2+ go in a subfolder (data/processed/v2/)
+_V: str = "" if DATA_VERSION == "v1" else f"/{DATA_VERSION}"
+
+ENRICHED_DATA_PATH: str = f"{OUT_ROOT}/data/synthetic{_V}/paysim_enriched.parquet"
+SYNTHETIC_SUMMARY_PATH: str = f"{OUT_ROOT}/reports/synthetic_generation_summary.json"
+EDA_SUMMARY_PATH: str = f"{OUT_ROOT}/reports/eda_summary.json"
+EDA_REPORT_PATH: str = f"{OUT_ROOT}/docs/eda_report.md"
+EDA_FIGURES_DIR: str = f"{OUT_ROOT}/reports/figures"
+DATA_DICTIONARY_MD_PATH: str = f"{OUT_ROOT}/docs/data_dictionary.md"
+DATA_DICTIONARY_XLSX_PATH: str = f"{OUT_ROOT}/docs/data_dictionary.xlsx"
 
 # Module 3–5 Option B Two-Regime Chronological Split boundaries (from EDA Stage 7)
 TRAIN_MAX_STEP: int = 280
@@ -25,19 +34,19 @@ TEST_IN_REGIME_MAX_STEP: int = 400
 SPLIT_NAMES: Tuple[str, ...] = ("train", "val", "test_in_regime", "oot_drift_stream")
 
 # Module 3–5 Directories & Artifact/Report Paths
-PROCESSED_DATA_DIR: str = "/kaggle/working/data/processed"
-ARTIFACTS_DIR: str = "/kaggle/working/artifacts"
-PREDS_DIR: str = "/kaggle/working/artifacts/preds"
+PROCESSED_DATA_DIR: str = f"{OUT_ROOT}/data/processed{_V}"
+ARTIFACTS_DIR: str = f"{OUT_ROOT}/artifacts"
+PREDS_DIR: str = f"{OUT_ROOT}/artifacts/preds"
 
-CLEANING_SUMMARY_PATH: str = "/kaggle/working/reports/cleaning_summary.json"
-CLEANING_REPORT_PATH: str = "/kaggle/working/docs/cleaning_report.md"
+CLEANING_SUMMARY_PATH: str = f"{OUT_ROOT}/reports/cleaning_summary.json"
+CLEANING_REPORT_PATH: str = f"{OUT_ROOT}/docs/cleaning_report.md"
 
-FEATURE_SUMMARY_PATH: str = "/kaggle/working/reports/feature_imbalance_summary.json"
-FEATURE_REPORT_PATH: str = "/kaggle/working/docs/feature_engineering_report.md"
+FEATURE_SUMMARY_PATH: str = f"{OUT_ROOT}/reports/feature_imbalance_summary.json"
+FEATURE_REPORT_PATH: str = f"{OUT_ROOT}/docs/feature_engineering_report.md"
 
-DL_HISTORY_PATH: str = "/kaggle/working/reports/dl_training_history.json"
-MODELING_SUMMARY_PATH: str = "/kaggle/working/reports/modeling_summary.json"
-MODELING_REPORT_PATH: str = "/kaggle/working/docs/modeling_report.md"
+DL_HISTORY_PATH: str = f"{OUT_ROOT}/reports/dl_training_history.json"
+MODELING_SUMMARY_PATH: str = f"{OUT_ROOT}/reports/modeling_summary.json"
+MODELING_REPORT_PATH: str = f"{OUT_ROOT}/docs/modeling_report.md"
 
 
 @dataclass(frozen=True)
