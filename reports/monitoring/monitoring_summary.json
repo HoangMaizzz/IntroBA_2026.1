@@ -1,0 +1,669 @@
+{
+  "reference_baseline": {
+    "rows": 20000,
+    "fraud_count": 110,
+    "xgb_auc_pr": 0.97009,
+    "dl_auc_pr": 0.78293,
+    "shadow_disagreement": 0.00172
+  },
+  "overall_status": {
+    "retrain_triggered": true,
+    "first_retrain_window": "W06",
+    "retrain_windows": [
+      "W06",
+      "W07",
+      "W08",
+      "W09",
+      "W10"
+    ],
+    "warning_windows": [],
+    "summary_message": "Retraining first triggered at W06 due to prior/operational & drift escalation."
+  },
+  "windows": [
+    {
+      "window_id": "W01",
+      "regime": "Steady State",
+      "rows": 5000,
+      "fraud_count": 16,
+      "fraud_rate_pct": 0.32,
+      "feature_drift": {
+        "amount": {
+          "psi": 0.00163,
+          "ks_stat": 0.0131,
+          "ks_pvalue": 0.4895
+        },
+        "oldbalanceOrg": {
+          "psi": 0.00189,
+          "ks_stat": 0.01,
+          "ks_pvalue": 0.8147
+        },
+        "ip_to_billing_distance_km": {
+          "psi": 0.00116,
+          "ks_stat": 0.0091,
+          "ks_pvalue": 0.8918
+        },
+        "account_age_days": {
+          "psi": 0.00146,
+          "ks_stat": 0.0106,
+          "ks_pvalue": 0.7556
+        },
+        "failed_payment_attempts_24h": {
+          "psi": 0.00017,
+          "ks_stat": 0.0049,
+          "ks_pvalue": 1.0
+        },
+        "prior_tx_count_24h": {
+          "psi": 0.00035,
+          "ks_stat": 0.0054,
+          "ks_pvalue": 0.9998
+        },
+        "velocity_burst_score": {
+          "psi": 0.00173,
+          "ks_stat": 0.0125,
+          "ks_pvalue": 0.5605
+        }
+      },
+      "max_feature_psi": 0.00189,
+      "xgb_score_psi": 0.00958,
+      "dl_score_psi": 4e-05,
+      "xgb_auc_pr": 0.98851,
+      "dl_auc_pr": 0.83637,
+      "blend_auc_pr": 0.99242,
+      "xgb_catch_recall": 1.0,
+      "dl_catch_recall": 0.9375,
+      "xgb_review_rate_pct": 3.62,
+      "xgb_auto_block_fpr_pct": 0.0,
+      "shadow_disagreement": 0.00109,
+      "trigger_status": "HEALTHY",
+      "high_cov_drift_flag": false,
+      "features_above_retrain_psi": 0,
+      "features_above_warning_psi": 0,
+      "fired_triggers": [],
+      "warnings": []
+    },
+    {
+      "window_id": "W02",
+      "regime": "Steady State",
+      "rows": 5000,
+      "fraud_count": 22,
+      "fraud_rate_pct": 0.44,
+      "feature_drift": {
+        "amount": {
+          "psi": 0.0039,
+          "ks_stat": 0.0164,
+          "ks_pvalue": 0.2327
+        },
+        "oldbalanceOrg": {
+          "psi": 0.00112,
+          "ks_stat": 0.0147,
+          "ks_pvalue": 0.3456
+        },
+        "ip_to_billing_distance_km": {
+          "psi": 0.00399,
+          "ks_stat": 0.0151,
+          "ks_pvalue": 0.3144
+        },
+        "account_age_days": {
+          "psi": 0.00134,
+          "ks_stat": 0.0098,
+          "ks_pvalue": 0.8333
+        },
+        "failed_payment_attempts_24h": {
+          "psi": 0.00181,
+          "ks_stat": 0.0159,
+          "ks_pvalue": 0.2646
+        },
+        "prior_tx_count_24h": {
+          "psi": 9e-05,
+          "ks_stat": 0.004,
+          "ks_pvalue": 1.0
+        },
+        "velocity_burst_score": {
+          "psi": 0.00123,
+          "ks_stat": 0.0159,
+          "ks_pvalue": 0.258
+        }
+      },
+      "max_feature_psi": 0.00399,
+      "xgb_score_psi": 0.00813,
+      "dl_score_psi": 0.00022,
+      "xgb_auc_pr": 0.97531,
+      "dl_auc_pr": 0.88819,
+      "blend_auc_pr": 0.97437,
+      "xgb_catch_recall": 1.0,
+      "dl_catch_recall": 1.0,
+      "xgb_review_rate_pct": 3.12,
+      "xgb_auto_block_fpr_pct": 0.0,
+      "shadow_disagreement": 0.00122,
+      "trigger_status": "HEALTHY",
+      "high_cov_drift_flag": false,
+      "features_above_retrain_psi": 0,
+      "features_above_warning_psi": 0,
+      "fired_triggers": [],
+      "warnings": []
+    },
+    {
+      "window_id": "W03",
+      "regime": "Steady State",
+      "rows": 5000,
+      "fraud_count": 29,
+      "fraud_rate_pct": 0.58,
+      "feature_drift": {
+        "amount": {
+          "psi": 0.00181,
+          "ks_stat": 0.0172,
+          "ks_pvalue": 0.1827
+        },
+        "oldbalanceOrg": {
+          "psi": 0.00012,
+          "ks_stat": 0.006,
+          "ks_pvalue": 0.9988
+        },
+        "ip_to_billing_distance_km": {
+          "psi": 0.00355,
+          "ks_stat": 0.0252,
+          "ks_pvalue": 0.01247
+        },
+        "account_age_days": {
+          "psi": 0.00136,
+          "ks_stat": 0.0082,
+          "ks_pvalue": 0.9487
+        },
+        "failed_payment_attempts_24h": {
+          "psi": 0.0,
+          "ks_stat": 0.0048,
+          "ks_pvalue": 1.0
+        },
+        "prior_tx_count_24h": {
+          "psi": 0.001,
+          "ks_stat": 0.0154,
+          "ks_pvalue": 0.2996
+        },
+        "velocity_burst_score": {
+          "psi": 0.00301,
+          "ks_stat": 0.0145,
+          "ks_pvalue": 0.362
+        }
+      },
+      "max_feature_psi": 0.00355,
+      "xgb_score_psi": 0.01363,
+      "dl_score_psi": 0.00048,
+      "xgb_auc_pr": 0.97732,
+      "dl_auc_pr": 0.82667,
+      "blend_auc_pr": 0.97108,
+      "xgb_catch_recall": 1.0,
+      "dl_catch_recall": 0.9655,
+      "xgb_review_rate_pct": 3.44,
+      "xgb_auto_block_fpr_pct": 0.0,
+      "shadow_disagreement": 0.00164,
+      "trigger_status": "HEALTHY",
+      "high_cov_drift_flag": false,
+      "features_above_retrain_psi": 0,
+      "features_above_warning_psi": 0,
+      "fired_triggers": [],
+      "warnings": []
+    },
+    {
+      "window_id": "W04",
+      "regime": "Steady State",
+      "rows": 5000,
+      "fraud_count": 20,
+      "fraud_rate_pct": 0.4,
+      "feature_drift": {
+        "amount": {
+          "psi": 0.003,
+          "ks_stat": 0.0123,
+          "ks_pvalue": 0.5709
+        },
+        "oldbalanceOrg": {
+          "psi": 0.00177,
+          "ks_stat": 0.0089,
+          "ks_pvalue": 0.9099
+        },
+        "ip_to_billing_distance_km": {
+          "psi": 0.00253,
+          "ks_stat": 0.0136,
+          "ks_pvalue": 0.4461
+        },
+        "account_age_days": {
+          "psi": 0.00156,
+          "ks_stat": 0.0129,
+          "ks_pvalue": 0.5194
+        },
+        "failed_payment_attempts_24h": {
+          "psi": 6e-05,
+          "ks_stat": 0.0029,
+          "ks_pvalue": 1.0
+        },
+        "prior_tx_count_24h": {
+          "psi": 0.00132,
+          "ks_stat": 0.0115,
+          "ks_pvalue": 0.6663
+        },
+        "velocity_burst_score": {
+          "psi": 0.00191,
+          "ks_stat": 0.0138,
+          "ks_pvalue": 0.4322
+        }
+      },
+      "max_feature_psi": 0.003,
+      "xgb_score_psi": 0.01389,
+      "dl_score_psi": 0.0014,
+      "xgb_auc_pr": 0.97227,
+      "dl_auc_pr": 0.89283,
+      "blend_auc_pr": 0.97088,
+      "xgb_catch_recall": 1.0,
+      "dl_catch_recall": 0.95,
+      "xgb_review_rate_pct": 3.42,
+      "xgb_auto_block_fpr_pct": 0.0,
+      "shadow_disagreement": 0.0008,
+      "trigger_status": "HEALTHY",
+      "high_cov_drift_flag": false,
+      "features_above_retrain_psi": 0,
+      "features_above_warning_psi": 0,
+      "fired_triggers": [],
+      "warnings": []
+    },
+    {
+      "window_id": "W05",
+      "regime": "Steady State",
+      "rows": 5000,
+      "fraud_count": 19,
+      "fraud_rate_pct": 0.38,
+      "feature_drift": {
+        "amount": {
+          "psi": 0.00339,
+          "ks_stat": 0.0091,
+          "ks_pvalue": 0.8956
+        },
+        "oldbalanceOrg": {
+          "psi": 0.00196,
+          "ks_stat": 0.0131,
+          "ks_pvalue": 0.4944
+        },
+        "ip_to_billing_distance_km": {
+          "psi": 0.00151,
+          "ks_stat": 0.0111,
+          "ks_pvalue": 0.6982
+        },
+        "account_age_days": {
+          "psi": 0.00385,
+          "ks_stat": 0.0192,
+          "ks_pvalue": 0.105
+        },
+        "failed_payment_attempts_24h": {
+          "psi": 0.00015,
+          "ks_stat": 0.0047,
+          "ks_pvalue": 1.0
+        },
+        "prior_tx_count_24h": {
+          "psi": 0.00018,
+          "ks_stat": 0.0029,
+          "ks_pvalue": 1.0
+        },
+        "velocity_burst_score": {
+          "psi": 0.00185,
+          "ks_stat": 0.0132,
+          "ks_pvalue": 0.4846
+        }
+      },
+      "max_feature_psi": 0.00385,
+      "xgb_score_psi": 0.02158,
+      "dl_score_psi": 0.00011,
+      "xgb_auc_pr": 0.99737,
+      "dl_auc_pr": 0.86707,
+      "blend_auc_pr": 0.99499,
+      "xgb_catch_recall": 1.0,
+      "dl_catch_recall": 0.9474,
+      "xgb_review_rate_pct": 3.06,
+      "xgb_auto_block_fpr_pct": 0.0,
+      "shadow_disagreement": 0.0009,
+      "trigger_status": "HEALTHY",
+      "high_cov_drift_flag": false,
+      "features_above_retrain_psi": 0,
+      "features_above_warning_psi": 0,
+      "fired_triggers": [],
+      "warnings": []
+    },
+    {
+      "window_id": "W06",
+      "regime": "Regime Shift (Prior Shift)",
+      "rows": 5000,
+      "fraud_count": 273,
+      "fraud_rate_pct": 5.46,
+      "feature_drift": {
+        "amount": {
+          "psi": 0.263,
+          "ks_stat": 0.2039,
+          "ks_pvalue": 2.737e-146
+        },
+        "oldbalanceOrg": {
+          "psi": 0.08706,
+          "ks_stat": 0.1008,
+          "ks_pvalue": 7.19e-36
+        },
+        "ip_to_billing_distance_km": {
+          "psi": 0.01534,
+          "ks_stat": 0.0399,
+          "ks_pvalue": 5.71e-06
+        },
+        "account_age_days": {
+          "psi": 0.00664,
+          "ks_stat": 0.0249,
+          "ks_pvalue": 0.01379
+        },
+        "failed_payment_attempts_24h": {
+          "psi": 0.00235,
+          "ks_stat": 0.0191,
+          "ks_pvalue": 0.1066
+        },
+        "prior_tx_count_24h": {
+          "psi": 0.00362,
+          "ks_stat": 0.0198,
+          "ks_pvalue": 0.0871
+        },
+        "velocity_burst_score": {
+          "psi": 0.00866,
+          "ks_stat": 0.0333,
+          "ks_pvalue": 0.0002669
+        }
+      },
+      "max_feature_psi": 0.263,
+      "xgb_score_psi": 0.12088,
+      "dl_score_psi": 0.22392,
+      "xgb_auc_pr": 0.99169,
+      "dl_auc_pr": 0.90227,
+      "blend_auc_pr": 0.99024,
+      "xgb_catch_recall": 1.0,
+      "dl_catch_recall": 0.9487,
+      "xgb_review_rate_pct": 6.82,
+      "xgb_auto_block_fpr_pct": 0.0,
+      "shadow_disagreement": 0.01227,
+      "trigger_status": "TRIGGER_RETRAIN",
+      "high_cov_drift_flag": false,
+      "features_above_retrain_psi": 1,
+      "features_above_warning_psi": 1,
+      "fired_triggers": [
+        "Manual Review Capacity Breach (Review Rate=6.82% > 5.00%)"
+      ],
+      "warnings": [
+        "Moderate Covariate Shift (PSI>0.10: amount)",
+        "Prediction Score Watch (PSI=0.121 > 0.10)",
+        "Champion-vs-DL Shadow Disagreement Elevated (0.0123 > 2x baseline 0.0017)"
+      ]
+    },
+    {
+      "window_id": "W07",
+      "regime": "Regime Shift (Prior Shift)",
+      "rows": 5000,
+      "fraud_count": 237,
+      "fraud_rate_pct": 4.74,
+      "feature_drift": {
+        "amount": {
+          "psi": 0.29127,
+          "ks_stat": 0.2173,
+          "ks_pvalue": 2.22e-166
+        },
+        "oldbalanceOrg": {
+          "psi": 0.08099,
+          "ks_stat": 0.1,
+          "ks_pvalue": 2.836e-35
+        },
+        "ip_to_billing_distance_km": {
+          "psi": 0.01948,
+          "ks_stat": 0.0446,
+          "ks_pvalue": 2.454e-07
+        },
+        "account_age_days": {
+          "psi": 0.00835,
+          "ks_stat": 0.0321,
+          "ks_pvalue": 0.0005142
+        },
+        "failed_payment_attempts_24h": {
+          "psi": 0.00067,
+          "ks_stat": 0.0165,
+          "ks_pvalue": 0.2237
+        },
+        "prior_tx_count_24h": {
+          "psi": 0.00452,
+          "ks_stat": 0.0215,
+          "ks_pvalue": 0.04968
+        },
+        "velocity_burst_score": {
+          "psi": 0.00875,
+          "ks_stat": 0.0353,
+          "ks_pvalue": 8.876e-05
+        }
+      },
+      "max_feature_psi": 0.29127,
+      "xgb_score_psi": 0.10658,
+      "dl_score_psi": 0.23145,
+      "xgb_auc_pr": 0.98514,
+      "dl_auc_pr": 0.89628,
+      "blend_auc_pr": 0.98593,
+      "xgb_catch_recall": 1.0,
+      "dl_catch_recall": 0.962,
+      "xgb_review_rate_pct": 7.32,
+      "xgb_auto_block_fpr_pct": 0.021,
+      "shadow_disagreement": 0.01173,
+      "trigger_status": "TRIGGER_RETRAIN",
+      "high_cov_drift_flag": false,
+      "features_above_retrain_psi": 1,
+      "features_above_warning_psi": 1,
+      "fired_triggers": [
+        "Manual Review Capacity Breach (Review Rate=7.32% > 5.00%)"
+      ],
+      "warnings": [
+        "Moderate Covariate Shift (PSI>0.10: amount)",
+        "Prediction Score Watch (PSI=0.107 > 0.10)",
+        "Champion-vs-DL Shadow Disagreement Elevated (0.0117 > 2x baseline 0.0017)"
+      ]
+    },
+    {
+      "window_id": "W08",
+      "regime": "Regime Shift (Prior Shift)",
+      "rows": 5000,
+      "fraud_count": 254,
+      "fraud_rate_pct": 5.08,
+      "feature_drift": {
+        "amount": {
+          "psi": 0.30229,
+          "ks_stat": 0.2224,
+          "ks_pvalue": 2.866e-174
+        },
+        "oldbalanceOrg": {
+          "psi": 0.07551,
+          "ks_stat": 0.0978,
+          "ks_pvalue": 1.014e-33
+        },
+        "ip_to_billing_distance_km": {
+          "psi": 0.01429,
+          "ks_stat": 0.0377,
+          "ks_pvalue": 2.176e-05
+        },
+        "account_age_days": {
+          "psi": 0.00971,
+          "ks_stat": 0.0343,
+          "ks_pvalue": 0.0001552
+        },
+        "failed_payment_attempts_24h": {
+          "psi": 0.00084,
+          "ks_stat": 0.0155,
+          "ks_pvalue": 0.2887
+        },
+        "prior_tx_count_24h": {
+          "psi": 0.00344,
+          "ks_stat": 0.0183,
+          "ks_pvalue": 0.1375
+        },
+        "velocity_burst_score": {
+          "psi": 0.00467,
+          "ks_stat": 0.0176,
+          "ks_pvalue": 0.1658
+        }
+      },
+      "max_feature_psi": 0.30229,
+      "xgb_score_psi": 0.11557,
+      "dl_score_psi": 0.23683,
+      "xgb_auc_pr": 0.99205,
+      "dl_auc_pr": 0.89212,
+      "blend_auc_pr": 0.9906,
+      "xgb_catch_recall": 1.0,
+      "dl_catch_recall": 0.9528,
+      "xgb_review_rate_pct": 7.68,
+      "xgb_auto_block_fpr_pct": 0.0,
+      "shadow_disagreement": 0.01229,
+      "trigger_status": "TRIGGER_RETRAIN",
+      "high_cov_drift_flag": false,
+      "features_above_retrain_psi": 1,
+      "features_above_warning_psi": 1,
+      "fired_triggers": [
+        "Manual Review Capacity Breach (Review Rate=7.68% > 5.00%)"
+      ],
+      "warnings": [
+        "Moderate Covariate Shift (PSI>0.10: amount)",
+        "Prediction Score Watch (PSI=0.116 > 0.10)",
+        "Champion-vs-DL Shadow Disagreement Elevated (0.0123 > 2x baseline 0.0017)"
+      ]
+    },
+    {
+      "window_id": "W09",
+      "regime": "Covariate + Concept Drift",
+      "rows": 5000,
+      "fraud_count": 83,
+      "fraud_rate_pct": 1.66,
+      "feature_drift": {
+        "amount": {
+          "psi": 0.46202,
+          "ks_stat": 0.2728,
+          "ks_pvalue": 1.321e-263
+        },
+        "oldbalanceOrg": {
+          "psi": 0.06348,
+          "ks_stat": 0.0984,
+          "ks_pvalue": 3.938e-34
+        },
+        "ip_to_billing_distance_km": {
+          "psi": 0.46378,
+          "ks_stat": 0.2759,
+          "ks_pvalue": 9.973e-270
+        },
+        "account_age_days": {
+          "psi": 0.00191,
+          "ks_stat": 0.0212,
+          "ks_pvalue": 0.0532
+        },
+        "failed_payment_attempts_24h": {
+          "psi": 0.15828,
+          "ks_stat": 0.1887,
+          "ks_pvalue": 3.476e-125
+        },
+        "prior_tx_count_24h": {
+          "psi": 0.71764,
+          "ks_stat": 0.3356,
+          "ks_pvalue": 0.0
+        },
+        "velocity_burst_score": {
+          "psi": 0.09778,
+          "ks_stat": 0.1279,
+          "ks_pvalue": 1.855e-57
+        }
+      },
+      "max_feature_psi": 0.71764,
+      "xgb_score_psi": 0.12806,
+      "dl_score_psi": 0.28818,
+      "xgb_auc_pr": 0.11648,
+      "dl_auc_pr": 0.0362,
+      "blend_auc_pr": 0.10671,
+      "xgb_catch_recall": 0.759,
+      "dl_catch_recall": 0.3012,
+      "xgb_review_rate_pct": 11.7,
+      "xgb_auto_block_fpr_pct": 0.061,
+      "shadow_disagreement": 0.00143,
+      "trigger_status": "TRIGGER_RETRAIN",
+      "high_cov_drift_flag": true,
+      "features_above_retrain_psi": 3,
+      "features_above_warning_psi": 4,
+      "fired_triggers": [
+        "Manual Review Capacity Breach (Review Rate=11.70% > 5.00%)",
+        "Rolling AUC-PR Degradation (AUC-PR=0.1165, -88.0% vs baseline 0.9701)"
+      ],
+      "warnings": [
+        "Covariate Drift Persistence Watch (1st window with >=2 features PSI>0.20: amount, ip_to_billing_distance_km, prior_tx_count_24h)",
+        "Prediction Score Watch (PSI=0.128 > 0.10)"
+      ]
+    },
+    {
+      "window_id": "W10",
+      "regime": "Covariate + Concept Drift",
+      "rows": 5000,
+      "fraud_count": 89,
+      "fraud_rate_pct": 1.78,
+      "feature_drift": {
+        "amount": {
+          "psi": 0.49231,
+          "ks_stat": 0.2744,
+          "ks_pvalue": 1.173e-266
+        },
+        "oldbalanceOrg": {
+          "psi": 0.06378,
+          "ks_stat": 0.0934,
+          "ks_pvalue": 8.088e-31
+        },
+        "ip_to_billing_distance_km": {
+          "psi": 0.57043,
+          "ks_stat": 0.3075,
+          "ks_pvalue": 0.0
+        },
+        "account_age_days": {
+          "psi": 0.00122,
+          "ks_stat": 0.0109,
+          "ks_pvalue": 0.7245
+        },
+        "failed_payment_attempts_24h": {
+          "psi": 0.16302,
+          "ks_stat": 0.1865,
+          "ks_pvalue": 2.855e-122
+        },
+        "prior_tx_count_24h": {
+          "psi": 0.67764,
+          "ks_stat": 0.3282,
+          "ks_pvalue": 0.0
+        },
+        "velocity_burst_score": {
+          "psi": 0.06555,
+          "ks_stat": 0.105,
+          "ks_pvalue": 7.473e-39
+        }
+      },
+      "max_feature_psi": 0.67764,
+      "xgb_score_psi": 0.17758,
+      "dl_score_psi": 0.32628,
+      "xgb_auc_pr": 0.13516,
+      "dl_auc_pr": 0.05087,
+      "blend_auc_pr": 0.1317,
+      "xgb_catch_recall": 0.7303,
+      "dl_catch_recall": 0.3933,
+      "xgb_review_rate_pct": 13.32,
+      "xgb_auto_block_fpr_pct": 0.0,
+      "shadow_disagreement": 0.00176,
+      "trigger_status": "TRIGGER_RETRAIN",
+      "high_cov_drift_flag": true,
+      "features_above_retrain_psi": 3,
+      "features_above_warning_psi": 4,
+      "fired_triggers": [
+        "Covariate Drift (>=2 features PSI>0.20 for 2 consecutive windows: amount, ip_to_billing_distance_km, prior_tx_count_24h)",
+        "Manual Review Capacity Breach (Review Rate=13.32% > 5.00%)",
+        "Rolling AUC-PR Degradation (AUC-PR=0.1352, -86.1% vs baseline 0.9701)"
+      ],
+      "warnings": [
+        "Prediction Score Watch (PSI=0.178 > 0.10)"
+      ]
+    }
+  ],
+  "evidently_reports": {
+    "steady_html": "reports/monitoring/evidently_steady_report.html",
+    "drift_html": "reports/monitoring/evidently_data_drift_report.html"
+  },
+  "elapsed_seconds": 5.84
+}

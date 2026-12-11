@@ -1,0 +1,567 @@
+\documentclass[11pt,a4paper]{article}
+
+% ============================================================================
+% Packages & Layout
+% ============================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{fancyhdr}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../reports/figures/}{reports/figures/}{figures/}}
+
+\definecolor{PrimaryNavy}{HTML}{1B365D}
+\definecolor{AccentBlue}{HTML}{2B6CB0}
+\definecolor{MutedGray}{HTML}{4A5568}
+\definecolor{AlertRed}{HTML}{C53030}
+\definecolor{SafeGreen}{HTML}{2F855A}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{MutedGray}Real-Time E-Commerce Payment Fraud Detection}
+\fancyhead[R]{\small\color{MutedGray}Business Analytics Capstone}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{0.4em}
+\setlength{\parindent}{0pt}
+
+\newcolumntype{Y}{>{\raggedleft\arraybackslash}X}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+% ============================================================================
+% Title Page
+% ============================================================================
+\begin{titlepage}
+    \centering
+    \vspace*{1.2cm}
+    {\Large\bfseries\color{PrimaryNavy} BUSINESS ANALYTICS CAPSTONE PROJECT \par}
+    \vspace{0.3cm}
+    {\large Final Course Project Report \par}
+    \vspace{1.6cm}
+    \rule{\textwidth}{1.2pt}\\[0.5cm]
+    {\Huge\bfseries\color{PrimaryNavy} Real-Time Payment Fraud Detection \\ for an E-Commerce Platform \par}
+    \vspace{0.4cm}
+    {\Large\color{MutedGray} End-to-End Risk Analytics: From Causal Feature Engineering and Hybrid ML/Deep Learning to Cost-Optimal Decisioning and Drift Monitoring \par}
+    \vspace{0.4cm}
+    \rule{\textwidth}{1.2pt}
+    \vspace{1.8cm}
+
+    \begin{tabular}{rl}
+        \textbf{Course:} & Business Analytics \\
+        \textbf{Domain:} & E-Commerce — Payment Risk \& Trust \\
+        \textbf{Instructor:} & \textit{[Insert Instructor Name]} \\
+        \textbf{Date:} & \today \\
+    \end{tabular}
+
+    \vspace{1.4cm}
+    {\large\bfseries Group Members \par}
+    \vspace{0.4cm}
+    \begin{tabular}{lll}
+        \toprule
+        \textbf{Member Name} & \textbf{Student ID} & \textbf{Primary Role} \\
+        \midrule
+        \textit{[Member 1 Name]} & \textit{[ID]} & Business Understanding, Synthetic Data \& EDA \\
+        \textit{[Member 2 Name]} & \textit{[ID]} & Data Cleaning, Causal Feature Engineering \& Imbalance \\
+        \textit{[Member 3 Name]} & \textit{[ID]} & Classical ML, Calibration \& Cost Thresholding \\
+        \textit{[Member 4 Name]} & \textit{[ID]} & Deep Learning (\texttt{TabularResNet}), Explainability \& Deployment \\
+        \textit{[Member 5 Name]} & \textit{[ID]} & Evidently AI Monitoring, Drift Triggers \& Policy Synthesis \\
+        \bottomrule
+    \end{tabular}
+
+    \vfill
+    {\small\color{MutedGray} All modeling, preprocessing, serving, and monitoring components authored in Python (PyTorch, XGBoost, LightGBM, FastAPI, Streamlit, Docker, Evidently AI). \par}
+\end{titlepage}
+
+% ============================================================================
+% Table of Contents & Team Contributions
+% ============================================================================
+\pagenumbering{roman}
+\tableofcontents
+\newpage
+
+\section*{Team Contributions}
+\addcontentsline{toc}{section}{Team Contributions}
+
+To reflect an industry risk-analytics squad structure across the eight project modules, responsibilities were divided across data engineering, machine learning, deep learning, deployment, and governance deliverables as summarized in Table~\ref{tab:team_contrib}. \textit{(Update member names prior to submission.)}
+
+\begin{table}[H]
+\centering
+\caption{Project Module Ownership and Deliverable Matrix}
+\label{tab:team_contrib}
+\begin{tabularx}{\textwidth}{l L l}
+\toprule
+\textbf{Module(s)} & \textbf{Scope \& Core Deliverables} & \textbf{Contributor(s)} \\
+\midrule
+Modules 1--2 & Problem framing, KPI/cost matrix definition, 15-field synthetic contextual generator, 26-column Data Dictionary, 8-stage downstream EDA & \textit{[Names]} \\
+Modules 3--4 & Zero-leakage deterministic cleaning, Option B two-regime temporal split, past-only entity velocity (\texttt{step} $\le t-1$), imbalance benchmark & \textit{[Names]} \\
+Module 5 & LogReg, RF, XGBoost, LightGBM, PyTorch \texttt{TabularResNet} (Focal vs.\ BCE), Hybrid Blend, OOF calibration, 3-tier cost optimization, SHAP vs.\ IG & \textit{[Names]} \\
+Module 6 & Portable Docker stack, FastAPI scoring service (\texttt{xgb} + ONNX DL), SQLite ops store, Analyst-first Streamlit Review Queue console & \textit{[Names]} \\
+Modules 7--8 & Production stream simulator, PSI/KS + Evidently drift reporting, automated retrain triggers, operational risk playbook, final report & \textit{[Names]} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\newpage
+\pagenumbering{arabic}
+
+% ============================================================================
+% 1. Overview & Business Problem
+% ============================================================================
+\section{Overview and Business Framing}
+
+\subsection{Business Problem}
+Modern e-commerce platforms authorize thousands of payments per minute under strict latency budgets and extreme class imbalance. Although fraudulent transactions account for a tiny fraction of order volume---just \textbf{0.1291\%} (\textbf{8,213} out of \textbf{6,362,620} orders, a \textbf{1 : 773.7} ratio) in our enriched dataset---their financial weight is disproportionate: fraudulent payments represent \textbf{\$12.06 billion} (\textbf{1.0535\%}) of the \textbf{\$1,144.39 billion} gross transaction volume, with a median fraudulent order size of \textbf{\$441,423.44} and mean of \textbf{\$1,467,967.30}.
+
+Simple classification accuracy is uninformative under such skewness because a trivial ``approve-all'' rule achieves 99.87\% accuracy while absorbing billions in chargebacks. Conversely, aggressive rule-based blocking degrades checkout conversion and alienates genuine shoppers. This study answers the core operational risk question:
+\begin{quote}
+\emph{Which incoming transactions are likely to be fraudulent prior to authorization, and how should the platform balance preventing fraud losses against approving legitimate orders without excessive customer friction or analyst queue overload?}
+\end{quote}
+
+\subsection{Proposed Solution and Operating KPIs}
+Rather than treating fraud detection as a binary classification exercise, we engineer an end-to-end decision-support pipeline spanning eight modules:
+\begin{enumerate}[leftmargin=1.4em]
+    \item \textbf{Leakage-Free Pre-Authorization Feature Space:} Combines Kaggle PaySim transaction logs with 15 synthetic contextual/behavioral fields, explicitly excluding post-settlement balance outcomes and exact-drain simulator shortcuts.
+    \item \textbf{Dual-Paradigm Modeling (GBDT + Deep Learning):} Benchmarks linear, bagging, and gradient-boosted trees against an original PyTorch \texttt{TabularResNet} with Entity Embeddings trained under Binary Focal Loss, plus an 80\% XGBoost / 20\% DL hybrid blend.
+    \item \textbf{Calibrated 3-Tier Cost Optimization:} Applies Out-of-Fold (OOF) probability calibration and selects two thresholds $(\tau_{\text{review}}, \tau_{\text{block}})$ to minimize expected dollar loss subject to strict capacity constraints (Table~\ref{tab:kpi_matrix}).
+    \item \textbf{Containerized Serving \& Monitoring:} Packages the scoring engine via FastAPI + ONNX Runtime, an analyst-first Streamlit review console, and Evidently AI / PSI monitoring with multi-axis retraining triggers.
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\caption{Business KPIs and Asymmetric Cost Matrix (Modules 1 and 5)}
+\label{tab:kpi_matrix}
+\begin{tabularx}{\textwidth}{l l L}
+\toprule
+\textbf{Metric / Parameter} & \textbf{Target / Cost Value} & \textbf{Operational Definition \& Business Rationale} \\
+\midrule
+Primary ML Metric & Maximize \textbf{AUC-PR} & Area under the Precision--Recall curve (random baseline $\approx 0.0013$); avoids ROC-AUC inflation from millions of true negatives. \\
+Detection Constraint & \textbf{Recall @ FPR $\le$ 1.0\%} & Fraud capture rate while bounding false auto-blocks on legitimate buyers below 1\%. \\
+Queue Capacity SLA & \textbf{Manual Review $\le$ 5.0\%} & Maximum share of traffic routed to human fraud analysts to prevent SLA breaches. \\
+Missed Fraud (FN) & $\text{amount} + \$25.00$ & Full unrecovered order value plus processor chargeback/dispute handling fee. \\
+Manual Review Cost & $\$4.00$ / reviewed order & Analyst labor and tooling overhead for borderline cases in $[\tau_{\text{review}}, \tau_{\text{block}})$. \\
+False Decline (FP Block) & $\$15.00$ / blocked legit order & Lost merchant margin and customer-friction churn from falsely declining good buyers. \\
+Primary Business KPI & \textbf{Net Financial Loss Avoided} & Do-nothing fraud loss minus total operational cost (missed fraud + review + false declines). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ============================================================================
+% 2. Data Architecture, Synthetic Enrichment & EDA
+% ============================================================================
+\section{Data Architecture, Synthetic Enrichment, and Exploratory Insights}
+
+\subsection{PaySim Base Data and Synthetic Contextual Extension}
+Because public payment datasets omit session context required in modern risk engines, we merge the 11-column Kaggle \textit{Online Payments Fraud Detection} (PaySim) log (6,362,620 transactions over 743 hourly steps, representing 30 days) with \textbf{15 synthetic contextual and behavioral columns} generated in Python using \texttt{Faker} user-agent/UUID pools and structured probabilistic mixtures (\texttt{paysim\_enriched.parquet}, 26 columns total, 448.45 MB on disk). Table~\ref{tab:data_taxonomy} summarizes the real-time operational roles of all columns.
+
+\begin{table}[H]
+\centering
+\caption{Operational Taxonomy and Pre-Authorization Availability Across 26 Columns}
+\label{tab:data_taxonomy}
+\begin{tabularx}{\textwidth}{l L c L}
+\toprule
+\textbf{Operational Group} & \textbf{Columns} & \textbf{Pre-Auth?} & \textbf{Downstream Modeling Policy} \\
+\midrule
+Base Pre-Auth Fields & \texttt{step}, \texttt{type}, \texttt{amount}, \texttt{oldbalanceOrg}, \texttt{oldbalanceDest} & Yes & Core numeric and categorical inputs. \\
+Synthetic Session \& Behavior & \texttt{account\_age\_days}, \texttt{device\_id}, \texttt{is\_new\_device}, \texttt{browser\_family}, \texttt{channel}, \texttt{billing\_country}, \texttt{shipping\_country}, \texttt{shipping\_billing\_mismatch}, \texttt{ip\_country}, \texttt{ip\_to\_billing\_distance\_km}, \texttt{failed\_payment\_attempts\_24h}, \texttt{prior\_tx\_count\_24h}, \texttt{time\_since\_last\_tx\_hours}, \texttt{tx\_hour\_of\_day}, \texttt{is\_night\_tx} & Yes & Core contextual features; \texttt{device\_id} hashed (\texttt{BLAKE2b}) and used for causal velocity engineering. \\
+Entity Lookup Keys & \texttt{nameOrig}, \texttt{nameDest} & Yes & Drop raw IDs; extract \texttt{is\_merchant\_dest} and counterparty history on \texttt{nameDest}. \\
+Post-Settlement / Rules & \texttt{newbalanceOrig}, \texttt{newbalanceDest}, \texttt{isFlaggedFraud}, \texttt{isFraud} & \textbf{No} & Strictly excluded from inference (\texttt{isFraud} is label). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+To ensure realism and prevent synthetic label leakage, fraudulent behavioral records are blended across three realistic typologies---\textbf{40\% New-Account Fraud}, \textbf{40\% Account Takeover (ATO)} on established accounts, and \textbf{20\% Velocity / Card-Testing}---and audited on a 500k stratified sample so that no single synthetic attribute exceeds the \textbf{0.85 directional ROC-AUC guardrail} (highest observed: \texttt{account\_age\_days} at 0.7598, \texttt{prior\_tx\_count\_24h} at 0.7100, \texttt{time\_since\_last\_tx\_hours} at 0.6876, \texttt{failed\_payment\_attempts\_24h} at 0.6766, and \texttt{is\_new\_device} at 0.6697). Realistic production telemetry defects are also injected: GeoIP timeouts (\textbf{95,667} missing rows, 1.504\%), privacy-blocked user agents (\textbf{50,461} missing rows, 0.793\%), negative sentinel codes (\textbf{4,988} \texttt{account\_age\_days = -1.0} and \textbf{4,492} \texttt{ip\_to\_billing\_distance\_km = -999.0}), and \textbf{25,577} non-canonical \texttt{channel} strings.
+
+\subsection{Key Exploratory Findings (Module 2)}
+Eight structured EDA stages established concrete design constraints for cleaning, feature engineering, modeling, and policy:
+
+\begin{enumerate}[leftmargin=1.4em]
+    \item \textbf{100\% Concentration in Two Transaction Types:} Every observed fraud lies in \texttt{TRANSFER} (\textbf{4,097} frauds; 0.7688\% rate; \$6.07B) and \texttt{CASH\_OUT} (\textbf{4,116} frauds; 0.1840\% rate; \$5.99B). Conversely, \texttt{PAYMENT} (2,151,495 rows), \texttt{CASH\_IN} (1,399,284 rows), and \texttt{DEBIT} (41,432 rows) exhibit zero fraud. Orders above \$1M account for over \$10B in fraud exposure and a 2.07\% fraud rate (16$\times$ baseline).
+    \item \textbf{Extreme Right Skewness vs.\ Non-Monotonic Risk:} Monetary and spatial distributions are heavily skewed (\texttt{amount} skewness = 30.99, mean \$179,861.90 vs.\ median \$74,871.94; \texttt{ip\_to\_billing\_distance\_km} skewness = 4.36, mean 657.25 km vs.\ median 29.92 km). As shown in Table~\ref{tab:quantile_lift}, tail values above the 99th percentile carry sharp risk lift for \texttt{amount} (\textbf{23.97$\times$}) and \texttt{failed\_payment\_attempts\_24h} (\textbf{16.56$\times$}), whereas \texttt{oldbalanceOrg} is \emph{non-monotonic}: risk peaks in \texttt{p95--p99} (1.71$\times$) and falls below baseline above \texttt{p99} (0.93$\times$). Furthermore, all \textbf{16} zero-amount records (\texttt{amount == 0}) are confirmed \texttt{CASH\_OUT} frauds, proving that removing outliers or zero-amount rows would destroy real fraud signal.
+    \item \textbf{Super-Linear 2D Risk Synergies:} Combining contextual signals produces dramatic non-linear lift (Figure~\ref{fig:eda_interactions}): \texttt{is\_new\_device = 1} paired with \texttt{shipping\_billing\_mismatch = 1} yields \textbf{11.69$\times$} risk lift; \texttt{failed\_payment\_attempts\_24h $\ge$ 4} on orders \texttt{> \$500k} surges to \textbf{122.12$\times$} lift; and foreign IP on a 0--7 day account reaches \textbf{32.98$\times$} lift (vs.\ 1.7$\times$ on mature accounts $>$ 365 days).
+    \item \textbf{Two Structural Traps---Post-Settlement Leakage \& Circadian Artifacts:} The legacy PaySim flag \texttt{isFlaggedFraud} captures only \textbf{16/8,213} frauds (0.19\% recall), while post-settlement balances (\texttt{newbalanceOrig}, \texttt{newbalanceDest}, and derived \texttt{errorBalanceOrig} at 0.8893 AUC) encode settlement outcomes unavailable at checkout. Meanwhile, overnight hours (00:00--05:59) show an apparent 13.73$\times$ risk lift (1.7726\% vs.\ 0.0995\% daytime) largely because simulated legitimate buyers sleep overnight (only 1.77\% of volume), warning against naive time-of-day auto-blocks.
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\caption{Quantile-Regime Fraud Rate and Risk Lift Audit (Valid Non-Sentinel Rows)}
+\label{tab:quantile_lift}
+\begin{tabular}{l r rr rr rr}
+\toprule
+\multirow{2}{*}{\textbf{Feature}} & \multirow{2}{*}{\textbf{p95 / p99 Cutoff}} & \multicolumn{2}{c}{\textbf{$<$ p95 (Bulk 95\%)}} & \multicolumn{2}{c}{\textbf{p95 -- p99 (Upper 4\%)}} & \multicolumn{2}{c}{\textbf{$>$ p99 (Top 1\%)}} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+ & & \textbf{Fraud \%} & \textbf{Lift} & \textbf{Fraud \%} & \textbf{Lift} & \textbf{Fraud \%} & \textbf{Lift} \\
+\midrule
+\texttt{amount} & \$518.6k / \$1.62M & 0.0730\% & 0.57$\times$ & 0.7206\% & 5.58$\times$ & \textbf{3.0946\%} & \textbf{23.97$\times$} \\
+\texttt{oldbalanceOrg} & \$5.82M / \$16.03M & 0.1253\% & 0.97$\times$ & 0.2208\% & 1.71$\times$ & \textbf{0.1194\%} & \textbf{0.93$\times$} \\
+\texttt{ip\_to\_billing\_distance\_km} & 6,800 / 14,419 km & 0.1044\% & 0.81$\times$ & 0.6080\% & 4.71$\times$ & \textbf{0.5573\%} & \textbf{4.32$\times$} \\
+\texttt{failed\_payment\_attempts\_24h} & 2 / 3 attempts & 0.0848\% & 0.66$\times$ & 0.3648\% & 2.83$\times$ & \textbf{2.1370\%} & \textbf{16.56$\times$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{eda_02_imbalance_and_type_exposure.png}
+        \caption{Volume vs.\ Fraud Dollar Exposure by Type}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{eda_05_feature_interactions_heatmap.png}
+        \caption{2D Risk-Lift Synergies Across Contextual Signals}
+    \end{subfigure}
+    \caption{Exploratory evidence motivating dollar-weighted cost optimization and non-linear interaction models (Module 2).}
+    \label{fig:eda_interactions}
+\end{figure}
+
+% ============================================================================
+% 3. Data Cleaning, Temporal Integrity & Feature Engineering
+% ============================================================================
+\section{Data Cleaning, Temporal Integrity, and Feature Engineering}
+
+\subsection{Zero-Leakage Deterministic Cleaning (Module 3)}
+All \textbf{6,362,620} transactions and \textbf{8,213} fraud labels were preserved with zero row drops and zero exact duplicates. Before computing any statistical imputer, the dataset was chronologically partitioned so that Train-only statistics fit without look-ahead leakage (\texttt{artifacts/cleaning\_imputers.json}). Key deterministic rules included:
+\begin{itemize}[leftmargin=1.4em]
+    \item \textbf{Canonicalization \& Sentinel Recovery:} Normalized \texttt{channel} via \texttt{strip().lower()} (reducing 7 noisy strings to 3 canonical values: \texttt{mobile\_app}, \texttt{web}, \texttt{mobile\_web}); converted negative sentinels (\texttt{-1.0} for account age, \texttt{-999.0} for IP distance) to \texttt{NaN} prior to Train-median imputation (\texttt{164.35 days} and \texttt{29.93 km}) while retaining binary missingness flags (\texttt{is\_missing\_geoip}, \texttt{is\_missing\_browser}, \texttt{is\_missing\_age\_sentinel}). All 241,795 \texttt{NaN} cells were eliminated cleanly.
+    \item \textbf{Zero-Amount \& Outlier Preservation:} Retained all 16 \texttt{amount == 0} rows (100\% fraud) and extreme monetary/spatial tails.
+    \item \textbf{Leakage Elimination:} Dropped \texttt{isFlaggedFraud}, \texttt{newbalanceOrig}, and \texttt{newbalanceDest}.
+\end{itemize}
+
+\subsection{Temporal Integrity: Two-Regime Split Strategy}
+Stage 7 of EDA uncovered a severe structural discontinuity after \texttt{step 400}: hourly transaction volume collapses \textbf{4.8$\times$} from \textbf{14,468 tx/hr} (\texttt{step 1..400}, 90.95\% of rows) to \textbf{1,678 tx/hr} (\texttt{step 401..743}), while fraud injection remains steady ($\approx 11$ frauds/hr), causing the apparent fraud rate to jump \textbf{8.4$\times$} from \textbf{0.0774\%} to \textbf{0.6491\%} despite negligible covariate drift (baseline feature $\text{PSI} < 0.02$).
+
+A naive chronological 70/15/15 split (\emph{Option A}) places the validation set inside Regime 1 (0.0586\% fraud) and straddles the test set across Regime 2 (0.4196\% fraud), creating a 7.2$\times$ label-prior shift that systematically invalidates calibrated decision thresholds. We therefore implement \textbf{Option B (Two-Regime Chronological Split)} shown in Table~\ref{tab:splits} and Figure~\ref{fig:temporal_splits}: Validation and In-Regime Test evaluate strictly forward within Regime 1, while \texttt{step 401..743} is isolated as an Out-of-Time (\texttt{oot\_drift\_stream}) prior-shift stress test.
+
+\begin{table}[H]
+\centering
+\caption{Option B Two-Regime Chronological Data Partition}
+\label{tab:splits}
+\begin{tabular}{l c r r r l}
+\toprule
+\textbf{Split Name} & \textbf{Step Range} & \textbf{Transactions (\%)} & \textbf{Frauds} & \textbf{Fraud Rate} & \textbf{Downstream Role} \\
+\midrule
+\texttt{train} & 1--280 & 3,792,821 (59.61\%) & 3,175 & 0.0837\% & Model fitting, scalers, vocabularies \\
+\texttt{val} & 281--340 & 992,823 (15.60\%) & 626 & 0.0631\% & Early stopping, OOF calibration, threshold tuning \\
+\texttt{test\_in\_regime} & 341--400 & 1,001,386 (15.74\%) & 676 & 0.0675\% & Primary unbiased benchmark Evaluation \\
+\texttt{oot\_drift\_stream} & 401--743 & 575,590 (9.05\%) & 3,736 & 0.6491\% & Out-of-time regime-collapse \& calibration stress test \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{eda_08_temporal_dynamics_and_splits.png}
+    \caption{Two-regime hourly transaction collapse at \texttt{step 401} and Option B chronological split boundaries.}
+    \label{fig:temporal_splits}
+\end{figure}
+
+\subsection{Strictly Causal Feature Engineering and Simulator-Shortcut Audit (Module 4)}
+We constructed \textbf{42 strictly pre-authorization model features} (36 continuous/binary + 6 categorical) with zero future-step leakage:
+\begin{itemize}[leftmargin=1.4em]
+    \item \textbf{Past-Only Entity Velocity (\texttt{step} $\le t-1$):} Because PaySim customer ID \texttt{nameOrig} repeats in only 0.29\% of transactions, we anchor cumulative historical aggregations on \texttt{device\_id} (99.99\% repeat) and counterparty \texttt{nameDest} (64.44\% repeat), subtracting the current hourly step (\texttt{cum\_incl - step\_curr}) to compute \texttt{dev\_hist\_tx\_count}, \texttt{dev\_hist\_amount\_mean}, \texttt{dev\_amount\_ratio\_to\_hist}, \texttt{dev\_tx\_prev\_step}, \texttt{dest\_hist\_tx\_count}, \texttt{dest\_hist\_amount\_mean}, \texttt{dest\_is\_new\_counterparty}, and \texttt{is\_merchant\_dest}.
+    \item \textbf{Interaction \& Cyclic Features:} Encoded high-lift synergies identified in EDA (\texttt{new\_device\_x\_shipping\_mismatch}, \texttt{failed\_attempts\_x\_log\_amount}, \texttt{ip\_mismatch\_div\_account\_age}, \texttt{velocity\_burst\_score}) alongside cyclic time (\texttt{hour\_sin}, \texttt{hour\_cos}) and pre-auth flags (\texttt{is\_extreme\_amount} above Train $p_{99} = \$1,273,169.51$, \texttt{is\_high\_risk\_type}).
+    \item \textbf{Exclusion of PaySim Exact-Drain Shortcuts:} Auditing candidate balance ratios revealed that PaySim's synthetic generator hard-codes \texttt{amount == oldbalanceOrg} in \textbf{99.04\% of frauds} vs.\ \textbf{0.0008\% of legitimate transactions} (yielding a single-feature Val AUC-PR of 0.9778 and degenerate 0.99999 tree scores). Because real attackers cannot inspect exact ledger balances to the cent prior to authorization, we explicitly removed \texttt{is\_exact\_balance\_drain\_attempt}, \texttt{amount\_to\_oldbalance\_org\_ratio}, and \texttt{is\_amount\_gt\_oldbalance\_org}.
+\end{itemize}
+
+\subsection{Dual Preprocessing and Class-Imbalance Benchmark}
+Tree models consume native integer-encoded categorical columns while preserving raw continuous magnitudes. For Linear and Deep Learning models, 15 heavy-tail continuous columns undergo $\log(1+x)$ compression followed by Train-fit \texttt{RobustScaler} (clipped to $[-10, 10]$); Logistic Regression uses 97-dimensional \texttt{OneHotEncoder} vectors, whereas \texttt{TabularResNet} learns dense Entity Embeddings (total 35 embedding dimensions across the 6 categorical features).
+
+On the \texttt{1 : 1,193} Train split, benchmarking imbalance strategies with a fixed LightGBM probe (Table~\ref{tab:imbalance}) established that \textbf{SMOTE Hybrid (RUS 1:40 $\rightarrow$ SMOTE 1:10)} raised Validation AUC-PR from \textbf{0.46361} (unweighted default LightGBM baseline) to \textbf{0.92930}, though aggressive class weighting severely inflated raw Brier score (0.961849), confirming the necessity of post-hoc OOF calibration in Module 5. Figure~\ref{fig:m4_summary} summarizes the imbalance comparison and top permutation-importance features (led by \texttt{oldbalanceOrg}, \texttt{is\_high\_risk\_type}, and \texttt{amount}).
+
+\begin{table}[H]
+\centering
+\caption{Module 4 Imbalance Strategy Benchmark (Fixed LightGBM Probe on Untouched Validation)}
+\label{tab:imbalance}
+\begin{tabular}{l r r r r r r}
+\toprule
+\textbf{Strategy} & \textbf{Train Rows} & \textbf{Val AUC-PR} & \textbf{Val ROC-AUC} & \textbf{Recall @ 1\% FPR} & \textbf{Best F1} & \textbf{Raw Brier} \\
+\midrule
+Unweighted Baseline & 3,792,821 & 0.46361 & 0.81843 & 0.5879 & 0.5371 & 0.000532 \\
+Class Weights (\texttt{spw}) & 3,792,821 & 0.01619 & 0.78218 & 0.0000 & 0.0398 & 0.961849 \\
+Undersampling (1:20) & 66,675 & 0.92098 & 0.99952 & 0.9888 & 0.5002 & 0.000766 \\
+\textbf{SMOTE Hybrid (RUS 1:40 $\rightarrow$ 1:10)} & 139,700 & \textbf{0.92930} & \textbf{0.99956} & \textbf{0.9904} & 0.5002 & \textbf{0.000435} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{m4_imbalance_comparison.png}
+        \caption{Imbalance Handling Comparison on Validation}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{m4_feature_importance_selection.png}
+        \caption{LightGBM Split Gain \& Validation Permutation Importance}
+    \end{subfigure}
+    \caption{Imbalance strategy evaluation and engineered signal validation (Module 4).}
+    \label{fig:m4_summary}
+\end{figure}
+
+% ============================================================================
+% 4. Modeling Methodology
+% ============================================================================
+\section{Modeling Methodology}
+
+\subsection{Classical Machine Learning Models}
+To compare linear, bagging, and boosting paradigms across all 3,792,821 training rows, we trained four classical models evaluated with early stopping on \texttt{val}:
+\begin{itemize}[leftmargin=1.4em]
+    \item \textbf{Logistic Regression (Linear Baseline):} L2-regularized logistic classifier (\texttt{class\_weight='balanced'}) trained on 36 scaled numeric + 97 OHE categorical inputs to test whether linear decision boundaries suffice.
+    \item \textbf{Random Forest (Bagging Baseline):} 200-tree ensemble trained on SMOTE Hybrid balanced subsets to benchmark variance reduction without sequential gradient boosting.
+    \item \textbf{XGBoost (CUDA \texttt{hist}) \& LightGBM:} Trained across candidate imbalance regimes (\texttt{scale\_pos\_weight} $\in \{1.0, 5.0, \sqrt{N_{\text{neg}}/N_{\text{pos}}}\}$ on full 3.79M rows vs.\ SMOTE Hybrid) with early stopping on Validation AUC-PR. On full data with native imbalance awareness and \texttt{max\_delta\_step=1.0}, XGBoost achieved superior validation ranking and sub-6\,ms single-transaction CPU inference latency (\textbf{0.599 MB} artifact).
+\end{itemize}
+
+\subsection{Deep Learning Branch: PyTorch \texttt{TabularResNet} with Entity Embeddings}
+To evaluate modern tabular deep learning alongside GBDTs without bloating production memory, we implemented an original PyTorch \texttt{TabularResNet} (\texttt{src/models/tabular\_resnet.py}, \textbf{415,929 parameters}, exported to \textbf{1.67 MB} ONNX for 0.533\,ms CPU inference):
+\begin{itemize}[leftmargin=1.4em]
+    \item \textbf{Architecture:} Maps the 6 categorical features through Train-fit embedding tables (\texttt{type}: $6\to 4$, \texttt{channel}: $4\to 4$, \texttt{browser\_family}: $8\to 5$, \texttt{billing\_country}: $16\to 7$, \texttt{shipping\_country}: $16\to 7$, \texttt{ip\_country}: $17\to 8$; total 35 dims), concatenates them with 36 \texttt{log1p + RobustScaler} continuous features (71-dim input), projects to $d_{\text{hidden}}=256$, and passes through \textbf{3 pre-norm Residual Blocks} (\texttt{LayerNorm} $\rightarrow$ \texttt{Linear} $\rightarrow$ \texttt{SiLU} $\rightarrow$ \texttt{Dropout(0.2)} $\rightarrow$ \texttt{Linear} $\rightarrow$ \texttt{Dropout(0.1)} with skip connections).
+    \item \textbf{Loss Ablation (Binary Focal Loss vs.\ Weighted BCE):} Trained for up to 20 epochs with AdamW and cosine annealing on Tesla T4 GPU. \textbf{Binary Focal Loss} ($\alpha=0.75, \gamma=2.0$, best epoch 16, Val AUC-PR = \textbf{0.9097}) down-weights millions of trivial legitimate negatives and concentrates gradient updates on hard boundary frauds, clearly outperforming Weighted BCE (Val AUC-PR = \textbf{0.8792}).
+    \item \textbf{Hybrid Blend:} Combines calibrated predictions via $p_{\text{blend}} = 0.80\,p_{\text{xgb}} + 0.20\,p_{\text{dl}}$ before post-hoc calibration.
+\end{itemize}
+
+\subsection{Out-of-Fold Calibration and 3-Tier Cost Thresholding}
+Because tree margins, SMOTE sampling, and Focal Loss compress or shift raw probabilities, raw scores cannot directly multiply transaction dollar amounts. On \texttt{val}, we perform 5-fold stratified Out-of-Fold (OOF) probability calibration comparing \textbf{Platt Scaling} vs.\ \textbf{Isotonic Regression}, selecting whichever minimizes OOF Brier Score (Isotonic for XGBoost and TabularResNet; Platt for LogReg, RF, LightGBM, and Hybrid Blend). Using calibrated probabilities $\hat{p}_i$, we optimize $(\tau_{\text{review}}, \tau_{\text{block}})$ by grid search on \texttt{val} to minimize expected cost:
+\begin{equation}
+\mathcal{C}(\tau_{\text{review}}, \tau_{\text{block}}) = \sum_{\hat{p}_i < \tau_{\text{review}}} y_i (a_i + 25) + \sum_{\tau_{\text{review}} \le \hat{p}_i < \tau_{\text{block}}} 4 + \sum_{\hat{p}_i \ge \tau_{\text{block}}} (1 - y_i) \cdot 15
+\end{equation}
+subject to $\text{Manual Review Rate} \le 5.0\%$ and $\text{Auto-Block FPR} \le 1.0\%$.
+
+% ============================================================================
+% 5. Empirical Results & Insights
+% ============================================================================
+\section{Empirical Results and Business Insights}
+
+\subsection{Classification and Calibration Benchmark (\texttt{test\_in\_regime})}
+Evaluated strictly out-of-sample on the untouched \textbf{1,001,386}-transaction In-Regime Test split (\texttt{step 341..400}, 676 frauds, total fraud exposure \textbf{\$1,160,421,851.25}), non-linear models decisively outperform linear baselines (Table~\ref{tab:m5_bench}, Figure~\ref{fig:m5_curves}):
+
+\begin{table}[H]
+\centering
+\caption{Model Benchmark on \texttt{test\_in\_regime} (1,001,386 Transactions, 676 Frauds)}
+\label{tab:m5_bench}
+\small
+\begin{tabular}{l r r r r l r r}
+\toprule
+\textbf{Model} & \textbf{AUC-PR} & \textbf{ROC-AUC} & \textbf{Rec@1\%FPR} & \textbf{Best F1} & \textbf{Brier (Raw $\rightarrow$ Cal)} & \textbf{Lat.\,(ms)} & \textbf{Size\,(MB)} \\
+\midrule
+Logistic Regression & 0.67709 & 0.99626 & 91.12\% & 0.6203 & 0.02517 $\rightarrow$ 0.00033 & 0.191 & 0.002 \\
+Random Forest & 0.83375 & 0.99846 & 96.15\% & 0.7622 & 0.00490 $\rightarrow$ 0.00022 & 36.415 & 4.197 \\
+\textbf{XGBoost (Champion)} & \textbf{0.92503} & 0.99959 & 98.52\% & 0.8540 & 0.00011 $\rightarrow$ 0.00012 & 5.834 & \textbf{0.599} \\
+LightGBM & 0.91812 & 0.99956 & 98.82\% & 0.8517 & 0.00043 $\rightarrow$ 0.00013 & 3.643 & 1.599 \\
+\texttt{TabularResNet} (Focal DL) & 0.88779 & 0.99735 & 96.30\% & 0.8230 & 0.00033 $\rightarrow$ 0.00015 & \textbf{0.533} & 1.670 \\
+\texttt{TabularResNet} (BCE DL) & 0.85857 & 0.99565 & 94.23\% & 0.7780 & 0.00075 $\rightarrow$ 0.00018 & 0.518 & 1.670 \\
+\textbf{Hybrid Blend (80/20)} & \textbf{0.93060} & \textbf{0.99963} & \textbf{98.96\%} & \textbf{0.8626} & 0.00010 $\rightarrow$ \textbf{0.00011} & 6.367 & 2.269 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{ML vs.\ Deep Learning Trade-Offs:} Logistic Regression lags substantially (AUC-PR = 0.67709) because linear planes cannot isolate U-shaped balance thresholds (\texttt{oldbalanceOrg}) or multiplicative velocity/mismatch interactions. Among non-linear architectures, \textbf{XGBoost} leads single models (Test AUC-PR = \textbf{0.92503}), while \textbf{PyTorch \texttt{TabularResNet} (Focal Loss)} achieves \textbf{0.88779} AUC-PR---beating both Logistic Regression (+0.211) and Random Forest (+0.054)---while offering the fastest neural CPU latency (\textbf{0.533\,ms/tx} via ONNX) and raising ensemble performance when blended (\textbf{0.93060} AUC-PR). Focal Loss outperforms Weighted BCE on both ranking (+0.029 AUC-PR) and calibration, reducing raw ECE nearly five-fold prior to isotonic calibration.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{m5_01_pr_curves_and_auc_pr.png}
+        \caption{Precision--Recall Curves Across All Paradigms}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{m5_02_dl_training_and_calibration.png}
+        \caption{TabularResNet Training \& Calibration Improvement}
+    \end{subfigure}
+    \caption{Classification performance and calibration validation on \texttt{test\_in\_regime} (Module 5).}
+    \label{fig:m5_curves}
+\end{figure}
+
+\subsection{Business Cost Optimization and 3-Tier Decision Policy}
+Applying Validation-tuned thresholds to \texttt{test\_in\_regime} translates statistical gains directly into bottom-line financial savings (Table~\ref{tab:m5_cost}, Figure~\ref{fig:m5_cost_shap}a):
+\begin{itemize}[leftmargin=1.4em]
+    \item \textbf{XGBoost Champion (\texttt{tau\_review = 0.000079}, \texttt{tau\_block = 0.85}):} Cuts total expected cost from \textbf{\$1,160,421,851} (Do-Nothing) down to \textbf{\$132,594}---\textbf{\$1,160,289,257 net loss avoided (100.0\% of fraud dollars prevented)}. Out of 1,001,386 orders, \textbf{967,732} (96.64\%) are auto-approved with zero friction, \textbf{33,111} (3.31\%, safely within the 5\% analyst SLA) enter manual review, and \textbf{543} are auto-blocked (catching 78.85\% of all frauds automatically with only \textbf{10 false auto-blocks}, an Auto-Block FPR of \textbf{0.0010\%} and precision of 98.16\%). Zero frauds are missed (\texttt{FN = 0}).
+    \item \textbf{LightGBM vs.\ XGBoost vs.\ DL Cost Comparison:} Although LightGBM posts slightly lower Review Cost on \texttt{test\_in\_regime} (\$104,033 vs.\ \$132,594) due to a tighter review band (2.59\% vs.\ 3.31\%), \textbf{XGBoost wins on Validation cost and generalizes better under OOT regime shift} (\$558,926 total OOT cost vs.\ LightGBM's \$962,548, missing \$458k vs.\ \$886k in late-horizon frauds). Meanwhile, \texttt{TabularResNet (Focal)} prevents \textbf{\$1,159,338,710} (99.92\% of fraud dollars, missing only 7 frauds) at 4.06\% review rate and 0.0022\% Auto-Block FPR.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{3-Tier Cost-Matrix Policy Results on \texttt{test\_in\_regime} (Do-Nothing Fraud Loss = \$1,160,421,851)}
+\label{tab:m5_cost}
+\small
+\begin{tabular}{l c r r r r r}
+\toprule
+\textbf{Model} & \textbf{$\tau_{\text{rev}}$ / $\tau_{\text{blk}}$} & \textbf{Catch \%} & \textbf{Block FPR} & \textbf{Rev.\,\%} & \textbf{Total Cost (\$)} & \textbf{Net Avoided (\$)} \\
+\midrule
+Logistic Regression & 0.00032 / 0.0081 & 98.67\% & 0.7315\% & 5.43\% & \$1,976,080 & \$1,158,445,771 \\
+Random Forest & 0.00069 / 0.7000 & 98.08\% & 0.0024\% & 2.46\% & \$1,284,286 & \$1,159,137,566 \\
+\textbf{XGBoost (Champion)} & \textbf{0.00008 / 0.8500} & \textbf{100.00\%} & \textbf{0.0010\%} & \textbf{3.31\%} & \textbf{\$132,594} & \textbf{\$1,160,289,257} \\
+LightGBM & 0.00001 / 0.7000 & 100.00\% & 0.0015\% & 2.59\% & \$104,033 & \$1,160,317,818 \\
+\texttt{TabularResNet} (Focal) & 0.00008 / 0.8500 & 98.96\% & 0.0022\% & 4.06\% & \$1,083,142 & \$1,159,338,710 \\
+\texttt{TabularResNet} (BCE) & 0.00011 / 0.0005 & 98.08\% & 0.4490\% & 5.67\% & \$2,184,200 & \$1,158,237,652 \\
+Hybrid Blend (80/20) & 0.00006 / 0.7000 & 100.00\% & 0.0015\% & 4.40\% & \$176,621 & \$1,160,245,230 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Explainability Comparison and Error Analysis}
+Computing \textbf{TreeSHAP} for XGBoost and \textbf{20-step PyTorch Integrated Gradients (IG)} for \texttt{TabularResNet (Focal)} on an identical 2,000-row stratified Test sample confirms strong cross-paradigm consensus (Figure~\ref{fig:m5_cost_shap}b). Both models rank \texttt{oldbalanceOrg} \#1 (mean $|\text{SHAP}| = 2.3944$, mean $|\text{IG}| = 0.3048$), followed by transaction mechanism (\texttt{is\_high\_risk\_type}, \texttt{type}) and \texttt{amount}; GBDT leans heavily on numeric velocity/age splits (\texttt{account\_age\_days}, \texttt{tx\_hour\_of\_day}, \texttt{is\_new\_device}, \texttt{dev\_hist\_tx\_count}), while the Entity Embedding network extracts richer categorical signal from \texttt{channel}, \texttt{ip\_country}, and \texttt{billing\_country}.
+
+Segmenting Champion errors on \texttt{test\_in\_regime} confirms uniform coverage across brackets: 0 missed frauds across $\le$\$10k (17/17 caught), \$10k--\$100k (106/106), \$100k--\$500k (220/220), and $>$\$500k (333/333), with only 10 false auto-blocks split evenly between \texttt{CASH\_OUT} (5) and \texttt{TRANSFER} (5). Evaluating frozen thresholds on \texttt{oot\_drift\_stream} (\texttt{step 401..743}, 0.6491\% fraud rate) preserves ranking (\textbf{0.96369} XGB AUC-PR, \textbf{0.97029} Blend AUC-PR, 99.81\% combined catch) while pushing review queue utilization upward (3.31\% $\rightarrow$ 4.33\% for XGBoost; 4.40\% $\rightarrow$ 5.32\% for Blend, exceeding the 5\% SLA) and increasing ECE over 30$\times$ ($0.000021 \rightarrow 0.000763$), motivating continuous Module 7 monitoring.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{m5_03_business_cost_and_thresholds.png}
+        \caption{Cost Trade-Off Across Thresholds \& Paradigms}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{m5_04_explainability_shap_vs_ig.png}
+        \caption{Global Driver Consensus: TreeSHAP vs.\ IG}
+    \end{subfigure}
+    \caption{Cost optimization and model interpretability audit (Module 5).}
+    \label{fig:m5_cost_shap}
+\end{figure}
+
+% ============================================================================
+% 6. Deployment Architecture, Risk Policy & Drift Monitoring
+% ============================================================================
+\section{Deployment Architecture, Operational Risk Policy, and Drift Monitoring}
+
+\subsection{Containerized Serving Stack and Analyst-First Review Console (Module 6)}
+The scoring stack is packaged into a single portable Docker image (\texttt{ecommerce-fraud-app:latest}) orchestrated by \texttt{docker-compose.yml} across two services (ready for portability to any cloud container host):
+\begin{itemize}[leftmargin=1.4em]
+    \item \textbf{FastAPI Real-Time Scoring Service (\texttt{:8000}):} Executes deterministic Module 3/4 parity transformations on 42 pre-authorization features, scores \texttt{xgb}, \texttt{dl\_tabular\_resnet\_focal} (via CPU \texttt{onnxruntime}), and \texttt{gbdt\_dl\_blend}, runs live per-transaction TreeSHAP, and persists alerts to an indexed SQLite queue (\texttt{data/runtime/fraud\_ops.db}). Measured API single-transaction latencies sit around 15--42\,ms end-to-end over HTTP.
+    \item \textbf{Analyst-First Streamlit Console (\texttt{:8501}):} Designed around a real fraud-operations desk rather than raw developer outputs:
+    \begin{enumerate}[leftmargin=1.4em]
+        \item \emph{Review Queue (Default View):} Ranks pending alerts top-down by \textbf{Expected Dollar Loss} ($\hat{p} \times \text{amount}$), assigns P1--P4 priority bands and SLA waiting clocks (4-hour SLA), translates TreeSHAP drivers into plain-English risk and reassuring sentences (\texttt{app/ui/explain.py}), displays multi-model escalation consensus (\emph{``Do the models agree?''}), and captures analyst dispositions (\texttt{CONFIRMED\_FRAUD} / \texttt{FALSE\_POSITIVE} + reason codes) to build future training labels.
+        \item \emph{Try a Transaction:} Live checkout simulator with scenario presets and sub-second response readout.
+        \item \emph{Model Health \& Policy:} Supervisor view surfacing Module 7 drift alerts, AUC-PR/capacity trends, Evidently reports on demand, and Module 5 decision-zone economics.
+    \end{enumerate}
+\end{itemize}
+
+\subsection{Recommended Operational Risk-Management Rules (Module 8 Playbook)}
+Combining calibrated probabilities with interpretable behavioral rules yields transparent, auditable policies (Table~\ref{tab:risk_playbook}) aligned with EDA lift and Module 5 SHAP drivers:
+
+\begin{table}[H]
+\centering
+\caption{Recommended Operational Risk-Management Playbook}
+\label{tab:risk_playbook}
+\begin{tabularx}{\textwidth}{l L L}
+\toprule
+\textbf{Decision Tier} & \textbf{Calibrated Model \& Rule Criteria} & \textbf{Operational Action \& Rationale} \\
+\midrule
+\textbf{Tier 1: Auto-Approve} & $\hat{p}_{\text{cal}} < 0.0079\%$ AND type $\in \{\text{PAYMENT}, \text{CASH\_IN}, \text{DEBIT}\}$ with normal velocity & Frictionless instant authorization ($\approx 96.6\%$ of steady traffic). \\
+\textbf{Tier 2a: Step-Up Auth} & Late-night transactions (\texttt{is\_night\_tx = 1}) on established accounts without device/velocity anomalies, OR moderate cross-border distance without failed retries & Challenge with 3DS / OTP instead of blocking, mitigating the PaySim circadian daytime-pause bias without punishing legitimate travelers or shift workers. \\
+\textbf{Tier 2b: Manual Review} & $\hat{p}_{\text{cal}} \in [0.0079\%, 85.0\%)$, OR \texttt{is\_new\_device = 1} $\land$ \texttt{shipping\_billing\_mismatch = 1} (11.69$\times$ lift), OR foreign IP on account $<7$ days (32.98$\times$ lift) & Hold payment and route to Analyst Queue sorted by $\hat{p} \times \text{amount}$ with SLA 4h; analyst confirms via OTP/KYC (\$4 review cost). \\
+\textbf{Tier 3: Auto-Block} & $\hat{p}_{\text{cal}} \ge 85.0\%$, OR (\texttt{failed\_attempts\_24h} $\ge 4$ $\land$ \texttt{amount} $> \$500\text{k}$ [122.12$\times$ lift] $\land$ \texttt{TRANSFER}/\texttt{CASH\_OUT}) & Instant decline prior to settlement; saves $\$15$ false-decline threshold by restricting automatic declines to $>98\%$ precision zone. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Production Drift Simulation and Automated Retraining Triggers (Module 7)}
+Because chargeback ground truth arrives with a \textbf{7--30 day lag} ($\approx$ 2 evaluation windows), Module 7 separates \emph{zero-lag signals} (Feature PSI across 7 core drivers, Prediction Score PSI, Manual Review Queue Rate, Champion-vs-DL Shadow Disagreement) from \emph{delayed-label signals} (Rolling AUC-PR, Auto-Block FPR). Simulating \textbf{10 chronological production windows (\texttt{W01--W10}, 5,000 tx each)} against a \textbf{20,000-row Reference} baseline demonstrates realistic lifecycle escalation (Table~\ref{tab:monitoring}, Figure~\ref{fig:m7_drift}):
+
+\begin{table}[H]
+\centering
+\caption{Module 7 Chronological Monitoring Telemetry Across Steady, Prior-Shift, and Concept-Drift Regimes}
+\label{tab:monitoring}
+\small
+\begin{tabular}{l l r r r r r l}
+\toprule
+\textbf{Win} & \textbf{Regime} & \textbf{Frauds (\%)} & \textbf{Max PSI} & \textbf{Score PSI} & \textbf{Rev.\,\%} & \textbf{XGB / DL AUC-PR} & \textbf{Trigger Status} \\
+\midrule
+\texttt{W01--W05} & Steady State & 0.32--0.58\% & 0.002--0.004 & 0.008--0.022 & 3.06--3.62\% & 0.972--0.997 / 0.827--0.893 & \textbf{HEALTHY} \\
+\texttt{W06} & Prior Shift & 273 (5.46\%) & 0.263 & 0.121 & 6.82\% & 0.9917 / 0.9023 & \textbf{TRIGGER\_RETRAIN} (Queue $>$5\%) \\
+\texttt{W07} & Prior Shift & 237 (4.74\%) & 0.291 & 0.107 & 7.32\% & 0.9851 / 0.8963 & \textbf{TRIGGER\_RETRAIN} (Queue $>$5\%) \\
+\texttt{W08} & Prior Shift & 254 (5.08\%) & 0.302 & 0.116 & 7.68\% & 0.9920 / 0.8921 & \textbf{TRIGGER\_RETRAIN} (Queue $>$5\%) \\
+\texttt{W09} & Cov.+\,Concept Drift & 83 (1.66\%) & 0.718 & 0.128 & 11.70\% & 0.1165 / 0.0362 & \textbf{TRIGGER\_RETRAIN} (Queue + AUC) \\
+\texttt{W10} & Cov.+\,Concept Drift & 89 (1.78\%) & 0.678 & 0.178 & 13.32\% & 0.1352 / 0.0509 & \textbf{TRIGGER\_RETRAIN} (All 3 axes) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In \texttt{W01--W05}, covariate PSI stays near zero ($\le 0.004$) and review volume remains comfortably inside the 5\% SLA (3.06--3.62\%). At \texttt{W06}, a surge in transfer volume and fraud prevalence preserves model ranking (XGB AUC-PR = 0.9917) yet breaches operational review capacity (6.82\% $>$ 5.0\%), firing an early prior-shift recalibration alert before labels arrive. Finally, when fraudsters adapt in \texttt{W09--W10} (smaller split transfers from older accounts on mobile web), covariate PSI spikes across \texttt{prior\_tx\_count\_24h} (0.68--0.72), \texttt{ip\_to\_billing\_distance\_km} (0.46--0.57), and \texttt{amount} (0.46--0.49) for two consecutive windows while rolling AUC-PR collapses by $>86\%$, firing multi-axis \texttt{TRIGGER\_RETRAIN} alongside interactive Evidently HTML dashboards.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{m7_01_feature_and_prediction_psi_timeline.png}
+        \caption{Feature PSI Heatmap \& Prediction Divergence}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{m7_02_rolling_performance_and_triggers.png}
+        \caption{AUC-PR Collapse \& Review Queue Capacity Breach}
+    \end{subfigure}
+    \caption{Module 7 telemetry across 10 chronological windows demonstrating early operational warning and concept-drift detection.}
+    \label{fig:m7_drift}
+\end{figure}
+
+% ============================================================================
+% 7. Limitations, Risk Awareness & Ethical Considerations
+% ============================================================================
+\section{Limitations, Risk Awareness, and Ethical Considerations}
+
+Following model-risk management best practices, we document critical technical, operational, and ethical constraints that govern how this system should be interpreted and deployed.
+
+\subsection{Data and Simulator-Artifact Risks}
+\begin{itemize}[leftmargin=1.4em]
+    \item \textbf{Synthetic Context Limitations:} Although the 15 contextual variables were calibrated against realistic e-commerce archetypes with a $<0.85$ single-feature AUC ceiling, synthetic joint correlations remain smoother than real payment telemetry (missing messy issuer response codes, AVS/CVV flags, or partial refunds).
+    \item \textbf{PaySim Structural Artifacts:} PaySim concentrates 100\% of fraud in \texttt{TRANSFER} and \texttt{CASH\_OUT} and exhibits a synthetic ledger drain (\texttt{amount == oldbalanceOrg} on 99.04\% of frauds). While we explicitly dropped the three direct exact-drain ratio features, raw \texttt{oldbalanceOrg} and \texttt{amount} splits in tree models can still partially exploit residual co-movement (\texttt{Test} AUC-PR = 0.925 is stronger than typical greenfield production deployments).
+    \item \textbf{Zero-Fraud Mechanism Blind Spot:} Because historical \texttt{PAYMENT}, \texttt{CASH\_IN}, and \texttt{DEBIT} records contain zero frauds, the Champion model assigns near-zero baseline risk to these channels. In real production, friendly fraud, card-not-present merchant abuse, or refund fraud frequently occur on card \texttt{PAYMENT} flows; deploying these models unchanged would miss novel payment-rail attacks without seeded negative-to-positive examples or anomaly overlays.
+\end{itemize}
+
+\subsection{Model Decay, Regime Shift, and Calibration Stability}
+\begin{itemize}[leftmargin=1.4em]
+    \item \textbf{Prior-Shift Threshold Sensitivity:} As demonstrated in both \texttt{oot\_drift\_stream} and Module 7 \texttt{W06--W08}, Isotonic/Platt probability mappings and fixed thresholds $(\tau_{\text{review}}, \tau_{\text{block}})$ assume a stationary fraud base rate. Under sudden promotional surges or attacker campaigns, ranking (\texttt{AUC-PR}) remains high while calibrated probabilities overshoot $\tau_{\text{review}}$, overwhelming analyst capacity unless prior odds adjustment is triggered.
+    \item \textbf{Concept Drift Vulnerability:} As verified in \texttt{W09--W10}, when attackers pivot from large single-shot drains to smaller split transfers on aged accounts, both GBDT (AUC-PR $0.97 \rightarrow 0.14$) and \texttt{TabularResNet} ($0.78 \rightarrow 0.05$) degrade sharply without rapid retraining on recent confirmed analyst dispositions.
+    \item \textbf{Cost Matrix Simplification:} Our $\$4$ review and $\$15$ false-decline parameters are deterministic averages. In reality, false-decline churn costs scale with customer lifetime value (LTV), suggesting future dynamic thresholds conditioned on buyer tenure or basket margin.
+\end{itemize}
+
+\subsection{Ethical Considerations, Fairness, and Operational Governance}
+\begin{itemize}[leftmargin=1.4em]
+    \item \textbf{Geographic and Cross-Border Disparities:} Because cross-border IP mismatches and emerging-market risk weights correlate with historical fraud in synthetic and real portfolios, models can inadvertently impose higher friction on legitimate international travelers, expats, or VPN users.
+    \item \textbf{Circadian Bias:} Due to PaySim's overnight legitimate-traffic lull, \texttt{is\_night\_tx} shows inflated marginal risk. Automated blocking on hour-of-day would unfairly penalize overseas time zones and night-shift shoppers; our playbook strictly restricts overnight signals to Step-Up OTP or secondary weighting.
+    \item \textbf{Feedback Loops and Human-in-the-Loop Integrity:} Auto-blocked transactions rarely generate chargeback counter-evidence unless customers appeal. Over time, training solely on human-reviewed alerts creates sample selection bias; a controlled 0.5--1.0\% random exploration audit on low-score approvals is recommended in production to verify true false-negative leakage.
+\end{itemize}
+
+% ============================================================================
+% 8. Conclusion & Future Improvements
+% ============================================================================
+\section{Conclusion and Future Roadmap}
+
+This project demonstrates that an end-to-end payment fraud system succeeds not through model accuracy alone, but through \textbf{causal data integrity, asymmetric financial optimization, and continuous post-deployment observability}. By integrating PaySim logs with realistic synthetic session telemetry, enforcing Option B two-regime temporal validation, stripping post-settlement and exact-drain shortcuts, and calibrating both \textbf{XGBoost} and a custom \textbf{PyTorch \texttt{TabularResNet} (Entity Embeddings + Focal Loss)}, our Champion system prevents \textbf{100.0\% of held-out fraud dollar exposure} (\textbf{\$1.160 billion net avoided}) while holding manual reviews to \textbf{3.31\%} of traffic and false auto-blocks to \textbf{0.0010\%}. Packaging the dual-model scorer into a portable Dockerized FastAPI service, an analyst-first Streamlit review console, and an Evidently/PSI drift monitor establishes an industry-ready lifecycle blueprint.
+
+\textbf{Recommended Future Improvements:}
+\begin{enumerate}[leftmargin=1.4em]
+    \item \textbf{Cloud Deployment \& Asynchronous Feature Store:} Deploy the existing Docker stack onto a managed container platform backed by Redis/Feast for sub-10\,ms online entity-velocity counters rather than stateless payloads.
+    \item \textbf{Graph Neural Networks (GNNs) / Community Detection:} Construct bipartite \texttt{device\_id}--\texttt{nameDest}--card graphs to uncover organized mule rings that remain invisible to single-transaction tabular models.
+    \item \textbf{Automated Champion/Challenger Shadow Promotion \& Exploration:} Route 1\% of low-risk traffic through audit sampling to measure hidden FN drift and implement automated Bayesian prior recalibration when \texttt{W06}-style queue surges occur.
+\end{enumerate}
+
+\end{document}

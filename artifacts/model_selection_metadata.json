@@ -1,0 +1,21 @@
+{
+  "champion_model_key": "xgb",
+  "best_gbdt_key": "xgb",
+  "dl_primary_key": "dl_tabular_resnet_focal",
+  "blend_weights": {
+    "xgb": 0.8,
+    "dl_tabular_resnet_focal": 0.2
+  },
+  "champion_thresholds": {
+    "tau_review": 7.9e-05,
+    "tau_block": 0.85
+  },
+  "best_gbdt_thresholds": {
+    "tau_review": 7.9e-05,
+    "tau_block": 0.85
+  },
+  "dl_thresholds": {
+    "tau_review": 7.7e-05,
+    "tau_block": 0.85
+  }
+}

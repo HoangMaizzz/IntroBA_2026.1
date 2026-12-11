@@ -1,0 +1,92 @@
+"""Project configuration, business KPIs, cost matrix, and country metadata."""
+
+from dataclasses import dataclass
+from typing import Dict, Tuple
+
+RANDOM_SEED: int = 42
+
+# Remote Kaggle dataset & output paths
+RAW_DATA_PATH: str = (
+    "/kaggle/input/datasets/rupakroy/online-payments-fraud-detection-dataset/"
+    "PS_20174392719_1491204439457_log.csv"
+)
+ENRICHED_DATA_PATH: str = "/kaggle/working/data/synthetic/paysim_enriched.parquet"
+SYNTHETIC_SUMMARY_PATH: str = "/kaggle/working/reports/synthetic_generation_summary.json"
+EDA_SUMMARY_PATH: str = "/kaggle/working/reports/eda_summary.json"
+EDA_REPORT_PATH: str = "/kaggle/working/docs/eda_report.md"
+EDA_FIGURES_DIR: str = "/kaggle/working/reports/figures"
+DATA_DICTIONARY_MD_PATH: str = "/kaggle/working/docs/data_dictionary.md"
+DATA_DICTIONARY_XLSX_PATH: str = "/kaggle/working/docs/data_dictionary.xlsx"
+
+# Module 3–5 Option B Two-Regime Chronological Split boundaries (from EDA Stage 7)
+TRAIN_MAX_STEP: int = 280
+VAL_MAX_STEP: int = 340
+TEST_IN_REGIME_MAX_STEP: int = 400
+SPLIT_NAMES: Tuple[str, ...] = ("train", "val", "test_in_regime", "oot_drift_stream")
+
+# Module 3–5 Directories & Artifact/Report Paths
+PROCESSED_DATA_DIR: str = "/kaggle/working/data/processed"
+ARTIFACTS_DIR: str = "/kaggle/working/artifacts"
+PREDS_DIR: str = "/kaggle/working/artifacts/preds"
+
+CLEANING_SUMMARY_PATH: str = "/kaggle/working/reports/cleaning_summary.json"
+CLEANING_REPORT_PATH: str = "/kaggle/working/docs/cleaning_report.md"
+
+FEATURE_SUMMARY_PATH: str = "/kaggle/working/reports/feature_imbalance_summary.json"
+FEATURE_REPORT_PATH: str = "/kaggle/working/docs/feature_engineering_report.md"
+
+DL_HISTORY_PATH: str = "/kaggle/working/reports/dl_training_history.json"
+MODELING_SUMMARY_PATH: str = "/kaggle/working/reports/modeling_summary.json"
+MODELING_REPORT_PATH: str = "/kaggle/working/docs/modeling_report.md"
+
+
+@dataclass(frozen=True)
+class BusinessCostConfig:
+    """Cost matrix & operational constraints for E-Commerce Payment Risk."""
+
+    chargeback_fee_usd: float = 25.0
+    manual_review_cost_usd: float = 4.0
+    false_decline_friction_cost_usd: float = 15.0
+    target_max_fpr: float = 0.01
+    max_review_rate: float = 0.05
+
+
+COST_CONFIG = BusinessCostConfig()
+
+# E-commerce country lookup: ISO-2 -> (country_name, market_weight, lat, lon)
+COUNTRY_METADATA: Dict[str, Tuple[str, float, float, float]] = {
+    "US": ("United States", 0.30, 39.8283, -98.5795),
+    "GB": ("United Kingdom", 0.11, 55.3781, -3.4360),
+    "DE": ("Germany", 0.08, 51.1657, 10.4515),
+    "FR": ("France", 0.06, 46.2276, 2.2137),
+    "CA": ("Canada", 0.06, 56.1304, -106.3468),
+    "AU": ("Australia", 0.05, -25.2744, 133.7751),
+    "VN": ("Vietnam", 0.06, 14.0583, 108.2772),
+    "SG": ("Singapore", 0.04, 1.3521, 103.8198),
+    "JP": ("Japan", 0.05, 36.2048, 138.2529),
+    "BR": ("Brazil", 0.05, -14.2350, -51.9253),
+    "MX": ("Mexico", 0.03, 23.6345, -102.5528),
+    "IN": ("India", 0.05, 20.5937, 78.9629),
+    "NG": ("Nigeria", 0.02, 9.0820, 8.6753),
+    "RU": ("Russia", 0.02, 61.5240, 105.3188),
+    "ID": ("Indonesia", 0.02, -0.7893, 113.9213),
+}
+
+# Fraud cross-border destination tilt weights (still allows legit cross-border orders)
+FRAUD_COUNTRY_TILT: Dict[str, float] = {
+    "US": 0.16,
+    "GB": 0.08,
+    "DE": 0.05,
+    "FR": 0.04,
+    "CA": 0.04,
+    "AU": 0.03,
+    "VN": 0.05,
+    "SG": 0.04,
+    "JP": 0.03,
+    "BR": 0.09,
+    "MX": 0.07,
+    "IN": 0.07,
+    "NG": 0.11,
+    "RU": 0.09,
+    "ID": 0.05,
+}

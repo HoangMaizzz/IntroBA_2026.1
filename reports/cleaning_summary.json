@@ -1,0 +1,93 @@
+{
+  "before_audit": {
+    "rows": 6362620,
+    "cols": 26,
+    "fraud_count": 8213,
+    "exact_duplicates": 0,
+    "ip_country_missing": 95667,
+    "ip_distance_missing": 95667,
+    "browser_family_missing": 50461,
+    "account_age_negative_sentinel": 4988,
+    "ip_distance_negative_sentinel": 4492,
+    "channel_noncanonical": 25577,
+    "channel_unique_raw": 7,
+    "amount_le_zero_retained": 16,
+    "amount_le_zero_fraud_count": 16,
+    "leakage_and_post_settlement_dropped": [
+      "isFlaggedFraud",
+      "newbalanceOrig",
+      "newbalanceDest"
+    ]
+  },
+  "after_audit": {
+    "rows": 6362620,
+    "cols": 26,
+    "fraud_count": 8213,
+    "total_nan_cells": 0,
+    "account_age_negative_sentinel": 0,
+    "ip_distance_negative_sentinel": 0,
+    "channel_unique_clean": 3,
+    "leakage_cols_present": 0
+  },
+  "imputers": {
+    "numeric_medians_fit_on_train": {
+      "account_age_days": 164.3508,
+      "ip_to_billing_distance_km": 29.9282
+    },
+    "categorical_fill_values": {
+      "ip_country": "Unknown",
+      "browser_family": "Unknown"
+    },
+    "channel_normalization": "strip().lower()",
+    "dropped_columns": [
+      "isFlaggedFraud",
+      "newbalanceOrig",
+      "newbalanceDest"
+    ],
+    "retained_zero_amount_rows": 16,
+    "split_boundaries_step": {
+      "train_max_step": 280,
+      "val_max_step": 340,
+      "test_in_regime_max_step": 400
+    }
+  },
+  "splits": {
+    "train": {
+      "rows": 3792821,
+      "share_pct": 59.61,
+      "fraud_count": 3175,
+      "fraud_rate_pct": 0.0837,
+      "step_min": 1,
+      "step_max": 280,
+      "parquet_mb": 236.25
+    },
+    "val": {
+      "rows": 992823,
+      "share_pct": 15.6,
+      "fraud_count": 626,
+      "fraud_rate_pct": 0.0631,
+      "step_min": 281,
+      "step_max": 340,
+      "parquet_mb": 61.79
+    },
+    "test_in_regime": {
+      "rows": 1001386,
+      "share_pct": 15.74,
+      "fraud_count": 676,
+      "fraud_rate_pct": 0.0675,
+      "step_min": 341,
+      "step_max": 400,
+      "parquet_mb": 62.39
+    },
+    "oot_drift_stream": {
+      "rows": 575590,
+      "share_pct": 9.05,
+      "fraud_count": 3736,
+      "fraud_rate_pct": 0.6491,
+      "step_min": 401,
+      "step_max": 743,
+      "parquet_mb": 37.0
+    }
+  },
+  "elapsed_seconds": 51.99
+}

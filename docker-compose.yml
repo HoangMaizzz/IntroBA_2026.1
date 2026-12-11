@@ -1,0 +1,51 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ecommerce-fraud-app:latest
+    container_name: fraud-detection-api
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONPATH=/app
+      - FRAUD_DB_PATH=/app/data/runtime/fraud_ops.db
+    volumes:
+      - ./data/runtime:/app/data/runtime
+      - ./reports:/app/reports
+      - ./docs:/app/docs
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    restart: unless-stopped
+
+  ui:
+    image: ecommerce-fraud-app:latest
+    container_name: fraud-detection-ui
+    command:
+      [
+        "streamlit",
+        "run",
+        "app/ui/streamlit_app.py",
+        "--server.port",
+        "8501",
+        "--server.address",
+        "0.0.0.0",
+        "--server.headless",
+        "true"
+      ]
+    ports:
+      - "8501:8501"
+    environment:
+      - PYTHONPATH=/app
+      - API_BASE_URL=http://api:8000
+    volumes:
+      - ./reports:/app/reports
+      - ./docs:/app/docs
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped

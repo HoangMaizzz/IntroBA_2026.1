@@ -1,0 +1,30 @@
+{
+  "logreg": {
+    "tau_review": 0.000319,
+    "tau_block": 0.008083
+  },
+  "rf": {
+    "tau_review": 0.00069,
+    "tau_block": 0.7
+  },
+  "xgb": {
+    "tau_review": 7.9e-05,
+    "tau_block": 0.85
+  },
+  "lgbm": {
+    "tau_review": 1.4e-05,
+    "tau_block": 0.7
+  },
+  "dl_tabular_resnet_focal": {
+    "tau_review": 7.7e-05,
+    "tau_block": 0.85
+  },
+  "dl_tabular_resnet_bce": {
+    "tau_review": 0.000113,
+    "tau_block": 0.000531
+  },
+  "gbdt_dl_blend": {
+    "tau_review": 6e-05,
+    "tau_block": 0.7
+  }
+}

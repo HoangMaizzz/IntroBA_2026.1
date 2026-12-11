@@ -1,0 +1,44 @@
+# Module 3 — Data Cleaning & Chronological Split Report
+
+## 1. Executive Summary
+Following the Module 2 EDA specifications, we executed a strictly **zero-leakage** deterministic cleaning and chronological splitting pipeline over all **6,362,620 transactions** (8,213 frauds). Every anomalous telemetry artifact (missing GeoIP/User-Agent, negative sentinels, and `channel` formatting drift) was resolved, leakage/post-settlement columns were removed, and **100% of rows and fraud labels (including all 16 zero-amount `CASH_OUT` frauds)** were preserved.
+
+---
+
+## 2. Before vs. After Cleaning Audit
+
+| Audit Dimension | Before Cleaning | After Cleaning | Decision & Rationale |
+| --- | ---: | ---: | --- |
+| Total Rows | 6,362,620 | 6,362,620 | Zero rows dropped; preserves rare fraud labels |
+| Total Fraud Labels | 8,213 | 8,213 | 100% label integrity maintained |
+| Exact Duplicate Rows | 0 | 0 | Verified duplicate-free |
+| `ip_country` Missing | 95,667 | 0 | Imputed with `'Unknown'` + `is_missing_geoip` flag |
+| `ip_to_billing_distance_km` Missing | 95,667 | 0 | Train-median (`29.93 km`) + `is_missing_geoip` flag |
+| `browser_family` Missing | 50,461 | 0 | Imputed with `'Unknown'` + `is_missing_browser` flag |
+| `account_age_days < 0` Sentinel | 4,988 | 0 | Sentinel `-1.0` -> `NaN` -> Train-median (`164.35d`) + `is_missing_age_sentinel` |
+| `ip_to_billing_distance_km < 0` Sentinel | 4,492 | 0 | Sentinel `-999.0` -> `NaN` -> Train-median + `is_missing_geoip` |
+| `channel` Unique / Non-Canonical | 7 (25,577 noisy) | 3 (0 noisy) | Normalized via `strip().lower()` (`mobile_app`, `web`, `mobile_web`) |
+| `amount <= 0` Rows | 16 (16 fraud) | 16 | **Retained**: 100% are confirmed `CASH_OUT` frauds |
+| Leakage / Post-Settlement Columns | 3 (`isFlaggedFraud`, `newbalanceOrig`, `newbalanceDest`) | 0 | Dropped to prevent target/post-tx leakage in real-time scoring |
+| Total `NaN` Cells Across Dataset | 241,795 | 0 | Clean dataset ready for Module 4 |
+
+![Module 3 Before After Cleaning](../reports/figures/m3_cleaning_before_after.png)
+
+---
+
+## 3. Outlier Retention Policy
+In line with Module 2 Stage 3 findings (`amount > p99` exhibits **~24x fraud lift**, `ip_to_billing_distance_km > p99` exhibits **~4.3x lift**), **no upper-tail outliers were winsorized or removed** in Module 3. Instead, heavy-tailed skewness is handled cleanly in Module 4 via `log1p + RobustScaler` for Linear/DL models and explicit tail indicators (`is_extreme_amount`).
+
+---
+
+## 4. Option B Two-Regime Chronological Split & Fit-on-Train Imputation
+To guarantee zero temporal leakage, splits were partitioned **before** computing median imputation statistics strictly on `train`:
+
+| Split | Step Range | Rows (% Total) | Fraud Count | Fraud Rate | Parquet Size |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `train` | 1..280 | 3,792,821 (59.61%) | 3,175 | 0.0837% | 236.25 MB |
+| `val` | 281..340 | 992,823 (15.6%) | 626 | 0.0631% | 61.79 MB |
+| `test_in_regime` | 341..400 | 1,001,386 (15.74%) | 676 | 0.0675% | 62.39 MB |
+| `oot_drift_stream` | 401..743 | 575,590 (9.05%) | 3,736 | 0.6491% | 37.0 MB |
+
+- **Persisted Production Artifact:** `artifacts/cleaning_imputers.json` stores the exact Train medians (`account_age_days = 164.3508`, `ip_to_billing_distance_km = 29.9282`) and categorical fallback rules so Module 6 real-time inference applies identical cleaning logic.

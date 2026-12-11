@@ -1,0 +1,83 @@
+{
+  "raw_rows": 6362620,
+  "raw_fraud_count": 8213,
+  "raw_fraud_rate": 0.001291,
+  "raw_flagged_fraud_count": 16,
+  "enriched_columns": [
+    "step",
+    "type",
+    "amount",
+    "nameOrig",
+    "oldbalanceOrg",
+    "newbalanceOrig",
+    "nameDest",
+    "oldbalanceDest",
+    "newbalanceDest",
+    "isFraud",
+    "isFlaggedFraud",
+    "account_age_days",
+    "device_id",
+    "is_new_device",
+    "browser_family",
+    "channel",
+    "billing_country",
+    "shipping_country",
+    "shipping_billing_mismatch",
+    "ip_country",
+    "ip_to_billing_distance_km",
+    "failed_payment_attempts_24h",
+    "prior_tx_count_24h",
+    "time_since_last_tx_hours",
+    "tx_hour_of_day",
+    "is_night_tx"
+  ],
+  "num_columns": 26,
+  "parquet_size_mb": 448.45,
+  "imperfections_injected": {
+    "ip_country_missing_count": 95667,
+    "ip_distance_missing_count": 95667,
+    "browser_family_missing_count": 50461,
+    "channel_noncanonical_count": 25577,
+    "account_age_sentinel_count": 4988,
+    "ip_distance_sentinel_count": 4492
+  },
+  "anti_leakage_auc_sample": {
+    "account_age_days": {
+      "raw_roc_auc": 0.2402,
+      "directional_roc_auc": 0.7598
+    },
+    "is_new_device": {
+      "raw_roc_auc": 0.6697,
+      "directional_roc_auc": 0.6697
+    },
+    "shipping_billing_mismatch": {
+      "raw_roc_auc": 0.6598,
+      "directional_roc_auc": 0.6598
+    },
+    "ip_to_billing_distance_km": {
+      "raw_roc_auc": 0.627,
+      "directional_roc_auc": 0.627
+    },
+    "failed_payment_attempts_24h": {
+      "raw_roc_auc": 0.6766,
+      "directional_roc_auc": 0.6766
+    },
+    "prior_tx_count_24h": {
+      "raw_roc_auc": 0.71,
+      "directional_roc_auc": 0.71
+    },
+    "time_since_last_tx_hours": {
+      "raw_roc_auc": 0.3124,
+      "directional_roc_auc": 0.6876
+    },
+    "tx_hour_of_day": {
+      "raw_roc_auc": 0.3413,
+      "directional_roc_auc": 0.6587
+    },
+    "is_night_tx": {
+      "raw_roc_auc": 0.6127,
+      "directional_roc_auc": 0.6127
+    }
+  },
+  "elapsed_seconds": 31.45
+}

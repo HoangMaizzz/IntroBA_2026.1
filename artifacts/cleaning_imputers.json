@@ -1,0 +1,22 @@
+{
+  "numeric_medians_fit_on_train": {
+    "account_age_days": 164.3508,
+    "ip_to_billing_distance_km": 29.9282
+  },
+  "categorical_fill_values": {
+    "ip_country": "Unknown",
+    "browser_family": "Unknown"
+  },
+  "channel_normalization": "strip().lower()",
+  "dropped_columns": [
+    "isFlaggedFraud",
+    "newbalanceOrig",
+    "newbalanceDest"
+  ],
+  "retained_zero_amount_rows": 16,
+  "split_boundaries_step": {
+    "train_max_step": 280,
+    "val_max_step": 340,
+    "test_in_regime_max_step": 400
+  }
+}

@@ -1,0 +1,310 @@
+{
+  "winning_strategy": "SMOTE Hybrid (RUS 1:40 -> SMOTE 1:10)",
+  "winning_val_auc_pr": 0.9293,
+  "imbalance_benchmark": [
+    {
+      "strategy": "Unweighted (Baseline)",
+      "train_rows_used": 3792821,
+      "train_fraud_used": 3175,
+      "fit_seconds": 15.86,
+      "auc_pr": 0.46361,
+      "roc_auc": 0.81843,
+      "recall_at_fpr_1pct": 0.58786,
+      "best_f1": 0.53708,
+      "brier_score": 0.000532
+    },
+    {
+      "strategy": "Class Weights (scale_pos_weight)",
+      "train_rows_used": 3792821,
+      "train_fraud_used": 3175,
+      "fit_seconds": 19.28,
+      "auc_pr": 0.01619,
+      "roc_auc": 0.78218,
+      "recall_at_fpr_1pct": 0.0,
+      "best_f1": 0.03977,
+      "brier_score": 0.961849
+    },
+    {
+      "strategy": "Controlled Undersampling (1:20)",
+      "train_rows_used": 66675,
+      "train_fraud_used": 3175,
+      "fit_seconds": 35.48,
+      "auc_pr": 0.92098,
+      "roc_auc": 0.99952,
+      "recall_at_fpr_1pct": 0.98882,
+      "best_f1": 0.50021,
+      "brier_score": 0.000766
+    },
+    {
+      "strategy": "SMOTE Hybrid (RUS 1:40 -> SMOTE 1:10)",
+      "train_rows_used": 139700,
+      "train_fraud_used": 12700,
+      "fit_seconds": 71.13,
+      "auc_pr": 0.9293,
+      "roc_auc": 0.99956,
+      "recall_at_fpr_1pct": 0.99042,
+      "best_f1": 0.50021,
+      "brier_score": 0.000435
+    }
+  ],
+  "total_features": 42,
+  "zero_gain_features": [
+    "is_missing_browser",
+    "is_zero_amount"
+  ],
+  "feature_importance_audit": [
+    {
+      "feature": "oldbalanceOrg",
+      "gain_importance": 160601.84,
+      "split_count": 2760,
+      "perm_auc_pr_drop": 0.670182
+    },
+    {
+      "feature": "is_high_risk_type",
+      "gain_importance": 132355.22,
+      "split_count": 178,
+      "perm_auc_pr_drop": 0.534644
+    },
+    {
+      "feature": "amount",
+      "gain_importance": 128056.07,
+      "split_count": 2509,
+      "perm_auc_pr_drop": 0.295659
+    },
+    {
+      "feature": "type",
+      "gain_importance": 41819.97,
+      "split_count": 228,
+      "perm_auc_pr_drop": 0.044765
+    },
+    {
+      "feature": "ip_mismatch_div_account_age",
+      "gain_importance": 36074.67,
+      "split_count": 597,
+      "perm_auc_pr_drop": 0.018164
+    },
+    {
+      "feature": "oldbalanceDest",
+      "gain_importance": 29177.8,
+      "split_count": 1119,
+      "perm_auc_pr_drop": 0.021915
+    },
+    {
+      "feature": "tx_hour_of_day",
+      "gain_importance": 27333.3,
+      "split_count": 603,
+      "perm_auc_pr_drop": 0.006646
+    },
+    {
+      "feature": "velocity_burst_score",
+      "gain_importance": 26912.5,
+      "split_count": 1971,
+      "perm_auc_pr_drop": 0.048312
+    },
+    {
+      "feature": "is_zero_oldbalance_org",
+      "gain_importance": 21562.9,
+      "split_count": 99,
+      "perm_auc_pr_drop": 0.00221
+    },
+    {
+      "feature": "failed_attempts_x_log_amount",
+      "gain_importance": 20267.44,
+      "split_count": 872,
+      "perm_auc_pr_drop": 0.017796
+    },
+    {
+      "feature": "is_zero_oldbalance_dest",
+      "gain_importance": 11593.73,
+      "split_count": 81,
+      "perm_auc_pr_drop": 0.000221
+    },
+    {
+      "feature": "account_age_days",
+      "gain_importance": 11551.35,
+      "split_count": 1808,
+      "perm_auc_pr_drop": 0.020042
+    },
+    {
+      "feature": "ip_billing_mismatch",
+      "gain_importance": 10968.78,
+      "split_count": 104,
+      "perm_auc_pr_drop": 0.012296
+    },
+    {
+      "feature": "hour_cos",
+      "gain_importance": 9924.29,
+      "split_count": 1369,
+      "perm_auc_pr_drop": 0.037742
+    },
+    {
+      "feature": "dest_hist_tx_count",
+      "gain_importance": 9414.21,
+      "split_count": 789,
+      "perm_auc_pr_drop": 0.018046
+    },
+    {
+      "feature": "hour_sin",
+      "gain_importance": 8529.59,
+      "split_count": 1146,
+      "perm_auc_pr_drop": 0.042364
+    },
+    {
+      "feature": "is_extreme_amount",
+      "gain_importance": 6812.15,
+      "split_count": 18,
+      "perm_auc_pr_drop": -2.4e-05
+    },
+    {
+      "feature": "dev_hist_tx_count",
+      "gain_importance": 5868.2,
+      "split_count": 1258,
+      "perm_auc_pr_drop": 0.00427
+    },
+    {
+      "feature": "time_since_last_tx_hours",
+      "gain_importance": 5057.45,
+      "split_count": 1431,
+      "perm_auc_pr_drop": 0.016046
+    },
+    {
+      "feature": "dev_amount_ratio_to_hist",
+      "gain_importance": 4156.26,
+      "split_count": 1152,
+      "perm_auc_pr_drop": 0.000136
+    },
+    {
+      "feature": "is_new_device",
+      "gain_importance": 3147.66,
+      "split_count": 399,
+      "perm_auc_pr_drop": 0.006915
+    },
+    {
+      "feature": "dest_hist_amount_mean",
+      "gain_importance": 2911.08,
+      "split_count": 911,
+      "perm_auc_pr_drop": 0.000347
+    },
+    {
+      "feature": "browser_family",
+      "gain_importance": 2192.49,
+      "split_count": 173,
+      "perm_auc_pr_drop": 0.001101
+    },
+    {
+      "feature": "failed_payment_attempts_24h",
+      "gain_importance": 1979.18,
+      "split_count": 188,
+      "perm_auc_pr_drop": 0.004743
+    },
+    {
+      "feature": "is_merchant_dest",
+      "gain_importance": 1695.6,
+      "split_count": 28,
+      "perm_auc_pr_drop": 0.000129
+    },
+    {
+      "feature": "ip_to_billing_distance_km",
+      "gain_importance": 1605.31,
+      "split_count": 1239,
+      "perm_auc_pr_drop": 0.000741
+    },
+    {
+      "feature": "dev_hist_amount_mean",
+      "gain_importance": 1465.95,
+      "split_count": 1160,
+      "perm_auc_pr_drop": 6.4e-05
+    },
+    {
+      "feature": "channel",
+      "gain_importance": 1417.16,
+      "split_count": 423,
+      "perm_auc_pr_drop": 0.002134
+    },
+    {
+      "feature": "prior_tx_count_24h",
+      "gain_importance": 1248.29,
+      "split_count": 410,
+      "perm_auc_pr_drop": 0.000394
+    },
+    {
+      "feature": "shipping_billing_mismatch",
+      "gain_importance": 1053.55,
+      "split_count": 227,
+      "perm_auc_pr_drop": 0.001957
+    },
+    {
+      "feature": "dev_tx_prev_step",
+      "gain_importance": 947.12,
+      "split_count": 311,
+      "perm_auc_pr_drop": 0.000336
+    },
+    {
+      "feature": "new_device_x_shipping_mismatch",
+      "gain_importance": 906.15,
+      "split_count": 131,
+      "perm_auc_pr_drop": 0.000463
+    },
+    {
+      "feature": "shipping_country",
+      "gain_importance": 650.28,
+      "split_count": 129,
+      "perm_auc_pr_drop": -0.000278
+    },
+    {
+      "feature": "ip_country",
+      "gain_importance": 551.97,
+      "split_count": 112,
+      "perm_auc_pr_drop": 0.000461
+    },
+    {
+      "feature": "shipping_country_mismatch",
+      "gain_importance": 230.38,
+      "split_count": 131,
+      "perm_auc_pr_drop": 0.000407
+    },
+    {
+      "feature": "billing_country",
+      "gain_importance": 134.41,
+      "split_count": 54,
+      "perm_auc_pr_drop": 5.1e-05
+    },
+    {
+      "feature": "dest_is_new_counterparty",
+      "gain_importance": 92.67,
+      "split_count": 27,
+      "perm_auc_pr_drop": 0.000159
+    },
+    {
+      "feature": "is_missing_geoip",
+      "gain_importance": 17.26,
+      "split_count": 11,
+      "perm_auc_pr_drop": -1.6e-05
+    },
+    {
+      "feature": "is_night_tx",
+      "gain_importance": 4.59,
+      "split_count": 4,
+      "perm_auc_pr_drop": -3.4e-05
+    },
+    {
+      "feature": "is_missing_age_sentinel",
+      "gain_importance": 2.65,
+      "split_count": 4,
+      "perm_auc_pr_drop": 0.0
+    },
+    {
+      "feature": "is_missing_browser",
+      "gain_importance": 0.0,
+      "split_count": 0,
+      "perm_auc_pr_drop": 0.0
+    },
+    {
+      "feature": "is_zero_amount",
+      "gain_importance": 0.0,
+      "split_count": 0,
+      "perm_auc_pr_drop": 0.0
+    }
+  ],
+  "elapsed_seconds": 611.72
+}
