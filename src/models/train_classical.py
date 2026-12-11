@@ -22,6 +22,7 @@ from src.config import (
     PREDS_DIR,
     PROCESSED_DATA_DIR,
     RANDOM_SEED,
+    XGB_DEVICE,
 )
 from src.features.build_features import transform_for_dl_continuous
 from src.models.metrics_and_cost import compute_classification_metrics
@@ -241,7 +242,7 @@ def train_classical_models(
     for strat_name, X_c, y_c, spw in xgb_candidates:
         cand = XGBClassifier(
             tree_method="hist",
-            device="cuda",
+            device=XGB_DEVICE,
             n_estimators=1000,
             learning_rate=0.05,
             max_depth=6,
