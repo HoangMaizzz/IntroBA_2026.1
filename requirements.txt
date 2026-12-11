@@ -17,3 +17,7 @@ streamlit>=1.32.0
 evidently>=0.4.16
 requests>=2.31.0
 websocket-client>=1.7.0
+imbalanced-learn>=0.12
+onnx>=1.16
+onnxruntime>=1.18
+joblib>=1.3
