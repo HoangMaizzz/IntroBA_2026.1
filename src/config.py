@@ -27,6 +27,10 @@ EDA_FIGURES_DIR: str = f"{OUT_ROOT}/reports/figures"
 DATA_DICTIONARY_MD_PATH: str = f"{OUT_ROOT}/docs/data_dictionary.md"
 DATA_DICTIONARY_XLSX_PATH: str = f"{OUT_ROOT}/docs/data_dictionary.xlsx"
 
+DATA_QUALITY_PATH: str = f"{OUT_ROOT}/reports/data_quality.json"
+AUDIT_LOG_PATH: str = f"{OUT_ROOT}/reports/audit_log.csv"
+DATA_QUALITY_REPORT_PATH: str = f"{OUT_ROOT}/docs/data_quality_report.md"
+
 # Module 3–5 Option B Two-Regime Chronological Split boundaries (from EDA Stage 7)
 TRAIN_MAX_STEP: int = 280
 VAL_MAX_STEP: int = 340
