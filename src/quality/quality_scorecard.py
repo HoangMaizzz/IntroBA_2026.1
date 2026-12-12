@@ -8,6 +8,7 @@ import json
 from datetime import date
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from src.config import (
@@ -53,17 +54,47 @@ def paysim_checks(df: pd.DataFrame, label: str):
     recs.append(_rec("Validity", "step outside 1-743", int((~df["step"].between(1, 743)).sum()), 0))
     recs.append(_rec("Validity", "isFraud not in {0,1}", int((~df["isFraud"].isin([0, 1])).sum()), 0))
 
-    orig = float(((df["oldbalanceOrg"] - df["amount"] - df["newbalanceOrig"]).abs() > BAL_TOL).mean())
-    dest = float(((df["oldbalanceDest"] + df["amount"] - df["newbalanceDest"]).abs() > BAL_TOL).mean())
+    # Consistency: type-aware balance identities
+    amt, ob, nb = df["amount"], df["oldbalanceOrg"], df["newbalanceOrig"]
+    od, nd = df["oldbalanceDest"], df["newbalanceDest"]
+    is_in = df["type"] == "CASH_IN"
+    is_m = df["nameDest"].str.startswith("M")
+
+    # sender: CASH_IN adds to the balance, every other type subtracts
+    orig_bad = ((ob + amt - nb).abs() > BAL_TOL).where(is_in, (ob - amt - nb).abs() > BAL_TOL)
+    # receiver: only non-merchant destinations in TRANSFER / CASH_OUT / DEBIT
+    dest_scope = ~is_m & df["type"].isin(["TRANSFER", "CASH_OUT", "DEBIT"])
+    dest_bad = (od + amt - nd).abs() > BAL_TOL
+
+    orig = float(orig_bad.mean())
+    dest = float(dest_bad[dest_scope].mean())
     det["orig_balance_mismatch_pct"] = round(100 * orig, 4)
     det["dest_balance_mismatch_pct"] = round(100 * dest, 4)
-    note = "accepted: newbalance columns are dropped from the model (clean.py C07)"
-    recs.append(_rec("Consistency", "sender balance mismatch share", round(orig, 6), 0.01,
-                     on_fail="Fail (accepted)", note=note))
-    recs.append(_rec("Consistency", "receiver balance mismatch share", round(dest, 6), 0.01,
-                     on_fail="Fail (accepted)", note=note))
+    det["orig_mismatch_by_type_pct"] = (100 * orig_bad.groupby(df["type"]).mean()).round(4).to_dict()
+    det["dest_mismatch_by_type_pct"] = (
+        100 * dest_bad[~is_m].groupby(df.loc[~is_m, "type"]).mean()).round(4).to_dict()
 
-    is_m = df["nameDest"].str.startswith("M")
+    note = "type-aware identity; see details by type. newbalance columns are dropped from the model (C07)"
+    recs.append(_rec("Consistency", "sender balance mismatch share (type-aware)", round(orig, 6), 0.01,
+                     on_fail="Fail (accepted)", note=note))
+    recs.append(_rec("Consistency", "receiver balance mismatch share (TRANSFER/CASH_OUT/DEBIT, non-merchant)",
+                     round(dest, 6), 0.01, on_fail="Fail (accepted)", note=note))
+
+    # Informational: payer balance is zero but money moves (PaySim shortcut, relevant to leakage checklist)
+    zero = (ob == 0) & (amt > 0)
+    det["zero_oldbalance_org_share"] = round(float(zero.mean()), 6)
+    det["zero_oldbalance_org_by_type_pct"] = (100 * zero.groupby(df["type"]).mean()).round(4).to_dict()
+    det["fraud_rate_if_zero_oldbalance_org"] = round(float(df.loc[zero, "isFraud"].mean()), 6)
+    det["fraud_rate_if_nonzero_oldbalance_org"] = round(float(df.loc[~zero, "isFraud"].mean()), 6)
+    det["orig_mismatch_nonzero_oldbalance_by_type_pct"] = (
+        100 * orig_bad[~zero].groupby(df.loc[~zero, "type"]).mean()).round(4).to_dict()
+    cin_dest = is_in & ~is_m
+    det["dest_cash_in_reversed_identity_mismatch_pct"] = round(
+        100 * float((((od - amt - nd).abs() > BAL_TOL)[cin_dest]).mean()), 4)
+    recs.append({"dimension": "Consistency", "metric": "share of rows with oldbalanceOrg = 0 and amount > 0",
+                 "value": det["zero_oldbalance_org_share"], "threshold": "-", "verdict": "Info",
+                 "note": "fraud rate in this group vs the rest is in details"})
+
     det["merchant_dest_by_type"] = df.loc[is_m, "type"].value_counts().to_dict()
     recs.append(_rec("Integrity", "merchant (M...) destination with nonzero oldbalanceDest",
                      int((is_m & (df["oldbalanceDest"] != 0)).sum()), 0))
@@ -120,15 +151,22 @@ def _write_report(result: dict, path: str) -> None:
         "- **Timeliness: N/A.** Not measurable on simulated data. In production, measure the delay from "
         "transaction to feature availability and from transaction to chargeback label.\n"
     )
-    parts.append(
-        "## Decision: balance inconsistencies\n\n"
-        f"The sender balance identity fails on {o}% of rows and the receiver identity on {d}%. "
-        "The rows are kept. `newbalanceOrig` and `newbalanceDest` are already dropped from the model "
-        "(clean.py C07). The effect on `oldbalanceOrg`: where the identity fails, `oldbalanceOrg` is not a "
-        "clean measure of the payer's balance before the transaction, and it is still a model feature "
-        "(top SHAP in v1). The ablation in Job 11 shows how much the model relies on it.\n"
-        if o is not None else ""
-    )
+    if o is not None:
+        pct = lambda dct: ", ".join(f"{k} {v}%" for k, v in dct.items())
+        z = raw["zero_oldbalance_org_share"]
+        parts.append(
+            "## Decision: balance inconsistencies\n\n"
+            f"Using type-aware identities, the sender balance identity fails on {o}% of all rows "
+            f"(by type: {pct(raw['orig_mismatch_by_type_pct'])}). Rows with `oldbalanceOrg = 0` and "
+            f"`amount > 0` are {100 * z:.1f}% of rows and cannot satisfy it for outgoing types. Among rows with a nonzero old "
+            f"balance the mismatch is still: {pct(raw['orig_mismatch_nonzero_oldbalance_by_type_pct'])}.\n\n"
+            f"The receiver identity fails on {d}% of non-merchant TRANSFER/CASH_OUT/DEBIT rows "
+            f"(by type: {pct({k: v for k, v in raw['dest_mismatch_by_type_pct'].items() if k != 'CASH_IN'})}). "
+            f"CASH_IN receivers fail it on {raw['dest_mismatch_by_type_pct']['CASH_IN']}%. A reversed identity "
+            f"(`old - amount = new`) fits most of them, since it fails on only "
+            f"{raw['dest_cash_in_reversed_identity_mismatch_pct']}%, but not all, and the cause of the rest is "
+            f"not established.\n\n"
+        )
     parts.append(
         "## Missingness mechanism\n\n"
         f"- GeoIP timeout ({geo}% missing in `ip_country`): caused by the system, roughly MCAR. "
