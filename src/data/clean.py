@@ -51,6 +51,7 @@ def clean_and_split(
     summary_path: str = CLEANING_SUMMARY_PATH,
     report_path: str = CLEANING_REPORT_PATH,
     figures_dir: str = EDA_FIGURES_DIR,
+    audit_log_path: str = AUDIT_LOG_PATH,
 ) -> Dict[str, Any]:
     """Run Module 3 cleaning audit, deterministic transforms, Train-fit imputation, and split persistence."""
     t0 = time.time()
