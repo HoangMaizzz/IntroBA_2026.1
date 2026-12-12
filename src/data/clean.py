@@ -34,7 +34,11 @@ from src.config import (
     TEST_IN_REGIME_MAX_STEP,
     TRAIN_MAX_STEP,
     VAL_MAX_STEP,
+    AUDIT_LOG_PATH,
+    DATA_VERSION,
 )
+
+from src.quality.audit_log import AuditLog
 
 sns.set_theme(style="whitegrid", context="notebook")
 plt.rcParams["figure.dpi"] = 140
@@ -65,7 +69,10 @@ def clean_and_split(
     fraud_before = int((df["isFraud"] == 1).sum())
 
     # 1. Before-Cleaning Audit
-    dup_before = int(pd.util.hash_pandas_object(df, index=False).duplicated().sum())
+    dup_mask = pd.util.hash_pandas_object(df, index=False).duplicated().to_numpy()
+    dup_before = int(dup_mask.sum())
+    log = AuditLog(DATA_VERSION)
+    snap_raw = AuditLog.snapshot(df)
     before_audit = {
         "rows": int(n_rows_before),
         "cols": int(n_cols_before),
@@ -83,6 +90,16 @@ def clean_and_split(
         "leakage_and_post_settlement_dropped": ["isFlaggedFraud", "newbalanceOrig", "newbalanceDest"],
     }
     print(f"[m3-clean] Before audit: {n_rows_before:,} rows, {fraud_before:,} frauds")
+    
+    # 1b. Drop exact duplicate rows (first occurrence kept)
+    if dup_before:
+        df = df.loc[~dup_mask].reset_index(drop=True)
+    del dup_mask
+    snap = AuditLog.snapshot(df)
+    n_rows_clean = len(df)
+    fraud_clean = int((df["isFraud"] == 1).sum())
+    log.add("C00", "Exact duplicate rows", "Uniqueness",
+            "drop rows identical across all columns (keep first)", dup_before, snap_raw, snap)
 
     # 2. Deterministic Pre-Split Cleaning
     df["channel"] = df["channel"].astype("string").str.strip().str.lower()
@@ -106,7 +123,24 @@ def clean_and_split(
 
     # Drop leakage / post-settlement columns
     drop_cols = ["isFlaggedFraud", "newbalanceOrig", "newbalanceDest"]
+    n_leak_before = sum(c in df.columns for c in drop_cols)
     df = df.drop(columns=drop_cols)
+
+    # Steps C01-C07 change columns only, so rows and fraud totals stay equal to `snap`
+    log.add("C01", "channel whitespace/casing drift", "Consistency",
+            "strip().lower() -> 3 canonical values", before_audit["channel_noncanonical"], snap, snap)
+    log.add("C02", "Missing GeoIP or negative distance", "Completeness",
+            "flag is_missing_geoip before imputation", int(df["is_missing_geoip"].sum()), snap, snap)
+    log.add("C03", "Missing browser_family", "Completeness",
+            "flag is_missing_browser (kept as signal, possible MNAR)", int(df["is_missing_browser"].sum()), snap, snap)
+    log.add("C04", "Negative account_age sentinel", "Validity",
+            "flag is_missing_age_sentinel", int(df["is_missing_age_sentinel"].sum()), snap, snap)
+    log.add("C05", "account_age_days < 0", "Validity",
+            "set to NaN, imputed in C09", before_audit["account_age_negative_sentinel"], snap, snap)
+    log.add("C06", "ip_to_billing_distance_km < 0", "Validity",
+            "set to NaN, imputed in C10", before_audit["ip_distance_negative_sentinel"], snap, snap)
+    log.add("C07", "Leakage / post-settlement columns", "Integrity",
+            "drop isFlaggedFraud, newbalanceOrig, newbalanceDest (3 columns, 0 rows)", 0, snap, snap)
 
     # 3. Split Chronologically FIRST (Option B Two-Regime Protocol)
     step = df["step"].to_numpy()
@@ -119,6 +153,10 @@ def clean_and_split(
     splits: Dict[str, pd.DataFrame] = {
         name: df.loc[mask].copy() for name, mask in split_masks.items()
     }
+    snap_split = AuditLog.snapshot(splits.values())
+    log.add("C08", "Chronological split", "Integrity",
+            f"train<={TRAIN_MAX_STEP}, val<={VAL_MAX_STEP}, test<={TEST_IN_REGIME_MAX_STEP}, rest OOT",
+            snap_split["rows"], snap, snap_split)
     del df  # free RAM immediately
 
     # 4. Fit Imputers STRICTLY on Train & Apply Across All Splits
@@ -151,14 +189,28 @@ def clean_and_split(
     total_rows_after = 0
     total_fraud_after = 0
     total_nan_after = 0
+    
+    fills = {"account_age_days": 0, "ip_to_billing_distance_km": 0, "ip_country": 0, "browser_family": 0}
+    after_checks = {"ip_country_nan": 0, "ip_distance_nan": 0, "browser_nan": 0,
+                    "age_neg": 0, "dist_neg": 0, "channel_noncanonical": 0, "dup_rows": 0}
 
     for name, sdf in splits.items():
+        for c in fills:
+            fills[c] += int(sdf[c].isna().sum())
         sdf["account_age_days"] = sdf["account_age_days"].fillna(train_age_median).astype(np.float32)
         sdf["ip_to_billing_distance_km"] = (
             sdf["ip_to_billing_distance_km"].fillna(train_dist_median).astype(np.float32)
         )
         sdf["ip_country"] = sdf["ip_country"].fillna("Unknown").astype("string")
         sdf["browser_family"] = sdf["browser_family"].fillna("Unknown").astype("string")
+        
+        after_checks["ip_country_nan"] += int(sdf["ip_country"].isna().sum())
+        after_checks["ip_distance_nan"] += int(sdf["ip_to_billing_distance_km"].isna().sum())
+        after_checks["browser_nan"] += int(sdf["browser_family"].isna().sum())
+        after_checks["age_neg"] += int((sdf["account_age_days"] < 0).sum())
+        after_checks["dist_neg"] += int((sdf["ip_to_billing_distance_km"] < 0).sum())
+        after_checks["channel_noncanonical"] += int((~sdf["channel"].isin(canonical_channels)).sum())
+        after_checks["dup_rows"] += int(pd.util.hash_pandas_object(sdf, index=False).duplicated().sum())
 
         nans = int(sdf.isna().sum().sum())
         if nans != 0:
@@ -174,7 +226,7 @@ def clean_and_split(
         sdf.to_parquet(out_pq, index=False, compression="snappy")
         split_summary[name] = {
             "rows": int(rows_s),
-            "share_pct": round(100.0 * rows_s / n_rows_before, 2),
+            "share_pct": round(100.0 * rows_s / n_rows_clean, 2),
             "fraud_count": int(frauds_s),
             "fraud_rate_pct": round(100.0 * frauds_s / max(1, rows_s), 4),
             "step_min": int(sdf["step"].min()),
@@ -187,19 +239,35 @@ def clean_and_split(
             f"{split_summary[name]['parquet_mb']} MB"
         )
 
-    assert total_rows_after == n_rows_before, (total_rows_after, n_rows_before)
-    assert total_fraud_after == fraud_before, (total_fraud_after, fraud_before)
+    assert total_rows_after == n_rows_clean, (total_rows_after, n_rows_before)
+    assert total_fraud_after == fraud_clean, (total_fraud_after, fraud_before)
 
     after_audit = {
         "rows": int(total_rows_after),
         "cols": int(len(splits["train"].columns)),
         "fraud_count": int(total_fraud_after),
         "total_nan_cells": int(total_nan_after),
-        "account_age_negative_sentinel": int(sum((s["account_age_days"] < 0).sum() for s in splits.values())),
-        "ip_distance_negative_sentinel": int(sum((s["ip_to_billing_distance_km"] < 0).sum() for s in splits.values())),
+        "exact_duplicates": after_checks["dup_rows"],
+        "account_age_negative_sentinel": after_checks["age_neg"],
+        "ip_distance_negative_sentinel": after_checks["dist_neg"],
         "channel_unique_clean": int(splits["train"]["channel"].nunique()),
-        "leakage_cols_present": 0,
+        "leakage_cols_present": len([c for c in drop_cols if c in splits["train"].columns]),
     }
+
+    snap_after = AuditLog.snapshot(splits.values())
+    log.add("C09", "account_age_days NaN", "Completeness", "fill with Train median",
+            fills["account_age_days"], snap_split, snap_after)
+    log.add("C10", "ip_to_billing_distance_km NaN", "Completeness", "fill with Train median",
+            fills["ip_to_billing_distance_km"], snap_split, snap_after)
+    log.add("C11", "ip_country NaN", "Completeness", "fill with 'Unknown'",
+            fills["ip_country"], snap_split, snap_after)
+    log.add("C12", "browser_family NaN", "Completeness", "fill with 'Unknown'",
+            fills["browser_family"], snap_split, snap_after)
+    log.add("C13", "amount <= 0 rows", "Validity", "retain (all CASH_OUT fraud), no change",
+            0, snap_after, snap_after)
+    log.add("C14", "Exact duplicates re-check after cleaning", "Uniqueness", "count per split",
+            after_checks["dup_rows"], snap_after, snap_after)
+    log.save(audit_log_path)
 
     # 5. Before vs. After Diagnostic Chart
     fig, axes = plt.subplots(1, 2, figsize=(13.5, 4.8))
@@ -219,12 +287,17 @@ def clean_and_split(
         before_audit["account_age_negative_sentinel"],
         before_audit["ip_distance_negative_sentinel"],
         before_audit["channel_noncanonical"],
-        3,
+        n_leak_before,
     ]
+    after_vals = [after_checks["ip_country_nan"], after_checks["ip_distance_nan"],
+        after_checks["browser_nan"], after_checks["age_neg"],
+        after_checks["dist_neg"], after_checks["channel_noncanonical"],
+        after_audit["leakage_cols_present"]]
+    
     after_vals = [0, 0, 0, 0, 0, 0, 0]
     y_idx = np.arange(len(issues))
     axes[0].barh(y_idx - 0.18, before_vals, height=0.35, color="#C53030", label="Before Cleaning")
-    axes[0].barh(y_idx + 0.18, after_vals, height=0.35, color="#2F855A", label="After Cleaning (0 issues)")
+    axes[0].barh(y_idx + 0.18, after_vals, height=0.35, color="#2F855A", label="After Cleaning")
     axes[0].set_yticks(y_idx)
     axes[0].set_yticklabels(issues)
     axes[0].invert_yaxis()
@@ -298,7 +371,7 @@ Following the Module 2 EDA specifications, we executed a strictly **zero-leakage
 | --- | ---: | ---: | --- |
 | Total Rows | {b['rows']:,} | {a['rows']:,} | Zero rows dropped; preserves rare fraud labels |
 | Total Fraud Labels | {b['fraud_count']:,} | {a['fraud_count']:,} | 100% label integrity maintained |
-| Exact Duplicate Rows | {b['exact_duplicates']:,} | 0 | Verified duplicate-free |
+| Exact Duplicate Rows | {b['exact_duplicates']:,} | {a['exact_duplicates']:,} | Exact duplicates dropped (first kept), recomputed after cleaning |
 | `ip_country` Missing | {b['ip_country_missing']:,} | 0 | Imputed with `'Unknown'` + `is_missing_geoip` flag |
 | `ip_to_billing_distance_km` Missing | {b['ip_distance_missing']:,} | 0 | Train-median (`{imp['ip_to_billing_distance_km']:.2f} km`) + `is_missing_geoip` flag |
 | `browser_family` Missing | {b['browser_family_missing']:,} | 0 | Imputed with `'Unknown'` + `is_missing_browser` flag |
