@@ -11,7 +11,7 @@ Following the Module 2 EDA specifications, we executed a strictly **zero-leakage
 | --- | ---: | ---: | --- |
 | Total Rows | 6,362,620 | 6,362,620 | Zero rows dropped; preserves rare fraud labels |
 | Total Fraud Labels | 8,213 | 8,213 | 100% label integrity maintained |
-| Exact Duplicate Rows | 0 | 0 | Verified duplicate-free |
+| Exact Duplicate Rows | 0 | 0 | Exact duplicates dropped (first kept), recomputed after cleaning |
 | `ip_country` Missing | 95,667 | 0 | Imputed with `'Unknown'` + `is_missing_geoip` flag |
 | `ip_to_billing_distance_km` Missing | 95,667 | 0 | Train-median (`29.93 km`) + `is_missing_geoip` flag |
 | `browser_family` Missing | 50,461 | 0 | Imputed with `'Unknown'` + `is_missing_browser` flag |
