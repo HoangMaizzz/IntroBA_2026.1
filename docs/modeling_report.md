@@ -1,6 +1,24 @@
 # Module 5 — Model Development, Deep Learning (`TabularResNet`), Cost Optimization & Explainability Report
 
-## 1. Executive Summary
+## B21 — Cost-based replay of the saved v1 benchmark
+
+The selector evaluated all seven saved validation policies under the 5% review and 1% false-block limits. LightGBM has the lowest eligible validation cost. The historical training run below used XGBoost for serving and error analysis. B24 will determine the deployable v2 model.
+
+| Candidate | Val cost (USD) | Test cost (USD) | Review val / test / OOT | Block FPR val / test / OOT | OOT limits |
+| --- | ---: | ---: | --- | --- | --- |
+| logreg | 397,385.80 | 1,976,080.31 | 4.99% / 5.43% / 5.56% | 0.6811% / 0.7315% / 0.7276% | Exceeded |
+| rf | 187,000.77 | 1,284,285.63 | 2.31% / 2.46% / 2.90% | 0.0012% / 0.0024% / 0.0031% | Pass |
+| xgb | 144,856.68 | 132,594.00 | 3.15% / 3.31% / 4.33% | 0.0005% / 0.0010% / 0.0059% | Pass |
+| lgbm | 134,652.68 | 104,033.00 | 2.45% / 2.59% / 3.30% | 0.0018% / 0.0015% / 0.0047% | Pass |
+| dl_tabular_resnet_focal | 1,123,630.68 | 1,083,141.69 | 3.93% / 4.06% / 3.99% | 0.0008% / 0.0022% / 0.0035% | Pass |
+| dl_tabular_resnet_bce | 1,273,447.91 | 2,184,199.67 | 4.95% / 5.67% / 5.37% | 0.9179% / 0.4490% / 0.4798% | Exceeded |
+| gbdt_dl_blend | 171,154.00 | 176,621.00 | 4.31% / 4.40% / 5.32% | 0.0006% / 0.0015% / 0.0063% | Exceeded |
+
+Validation supports early stopping, model strategy, calibration, blending and threshold selection. Freeze the policy before test evaluation. OOT provides a capacity and drift check. The JSON includes calibrated AP, fraud prevalence and AP divided by prevalence on each split. [Replay results](../reports/cost_champion_v1.json)
+
+Reproduce with `python -m src.models.champion_selection --output reports/cost_champion_v1.json`.
+
+## 1. Historical v1 run with XGBoost
 - **Multi-Paradigm Benchmark:** We trained and evaluated **4 distinct model families** across 3.79M training transactions: **Logistic Regression** (Linear), **Random Forest** (Bagging), **XGBoost & LightGBM** (Gradient Boosted Trees), and a 100% original PyTorch **Deep Learning `TabularResNet` with Entity Embeddings** (comparing **Binary Focal Loss** vs. **Weighted BCE**), plus a **Hybrid GBDT + TabularResNet Blend**.
 - **Champion Model (`XGBoost (GBDT CUDA)`):** Selected strictly on Validation expected business cost and calibrated AUC-PR. On untouched **`test_in_regime` (`step 341..400`, 1,001,386 tx, 676 frauds)**:
   - **Test AUC-PR:** **0.92503** (vs. random baseline `0.00068`)
@@ -12,15 +30,15 @@
 
 ## 2. Classification & Calibration Benchmark (`Test In-Regime: step 341..400`)
 
-| Model | Test AUC-PR | Test ROC-AUC | Recall @ FPR<=1% | Best F1 | Brier (Raw -> OOF-Cal) | CPU Latency | Artifact Size |
-| --- | ---: | ---: | ---: | ---: | --- | ---: | ---: |
-| Logistic Regression (Linear) | **0.67709** | 0.99626 | 0.9112 | 0.6203 | 0.02703 -> 0.00033 | 0.191 ms | 0.00 MB |
-| Random Forest (Bagging) | **0.83375** | 0.99846 | 0.9615 | 0.7622 | 0.00515 -> 0.00021 | 36.415 ms | 4.20 MB |
-| XGBoost (GBDT CUDA) | **0.92503** | 0.99959 | 0.9852 | 0.8540 | 0.00012 -> 0.00012 | 5.834 ms | 0.60 MB |
-| LightGBM (GBDT) | **0.91812** | 0.99956 | 0.9882 | 0.8517 | 0.00051 -> 0.00013 | 3.643 ms | 1.60 MB |
-| TabularResNet DL (Focal Loss) | **0.88779** | 0.99735 | 0.9630 | 0.8229 | 0.00037 -> 0.00015 | 0.533 ms | 1.67 MB |
-| TabularResNet DL (Weighted BCE) | **0.85857** | 0.99565 | 0.9423 | 0.7780 | 0.00083 -> 0.00018 | 0.518 ms | 1.67 MB |
-| Hybrid Blend (80%XGB+20%DL) | **0.93060** | 0.99963 | 0.9896 | 0.8626 | 0.00011 -> 0.00011 | 6.367 ms | 2.27 MB |
+| Model | Test AUC-PR | Fraud rate | AP / fraud rate | Test ROC-AUC | Recall @ FPR<=1% | Maximum swept F1 (reference) | Brier (Raw -> OOF-Cal) | CPU Latency | Artifact Size |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: |
+| Logistic Regression (Linear) | **0.67709** | 0.0675% | 1003.0 | 0.99626 | 0.9112 | 0.6203 | 0.02703 -> 0.00033 | 0.191 ms | 0.00 MB |
+| Random Forest (Bagging) | **0.83375** | 0.0675% | 1235.1 | 0.99846 | 0.9615 | 0.7622 | 0.00515 -> 0.00021 | 36.415 ms | 4.20 MB |
+| XGBoost (GBDT CUDA) | **0.92503** | 0.0675% | 1370.3 | 0.99959 | 0.9852 | 0.8540 | 0.00012 -> 0.00012 | 5.834 ms | 0.60 MB |
+| LightGBM (GBDT) | **0.91812** | 0.0675% | 1360.0 | 0.99956 | 0.9882 | 0.8517 | 0.00051 -> 0.00013 | 3.643 ms | 1.60 MB |
+| TabularResNet DL (Focal Loss) | **0.88779** | 0.0675% | 1315.1 | 0.99735 | 0.9630 | 0.8229 | 0.00037 -> 0.00015 | 0.533 ms | 1.67 MB |
+| TabularResNet DL (Weighted BCE) | **0.85857** | 0.0675% | 1271.8 | 0.99565 | 0.9423 | 0.7780 | 0.00083 -> 0.00018 | 0.518 ms | 1.67 MB |
+| Hybrid Blend (80%XGB+20%DL) | **0.93060** | 0.0675% | 1378.5 | 0.99963 | 0.9896 | 0.8626 | 0.00011 -> 0.00011 | 6.367 ms | 2.27 MB |
 
 ![Module 5 PR Curves and AUC-PR](../reports/figures/m5_01_pr_curves_and_auc_pr.png)
 
@@ -85,13 +103,13 @@ On `test_in_regime`, the Champion model (`xgb`) misses **0** frauds (median miss
 ### 5.2 Out-of-Time Regime Collapse (`OOT Drift Stream: step 401..743`)
 Evaluating the frozen models and `Val`-calibrated thresholds on `oot_drift_stream` (where legitimate volume drops 4.8x and fraud rate jumps to `0.6491%`):
 
-| Model | OOT AUC-PR | Combined Catch Rate | OOT Auto-Block FPR | OOT Review Rate | OOT Net Loss Avoided (% $) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Logistic Regression (Linear) | 0.85903 | 99.14% | 0.7276% | 5.56% | $5,764,355,013 (99.8%) |
-| Random Forest (Bagging) | 0.93279 | 98.77% | 0.0031% | 2.90% | $5,769,437,687 (99.9%) |
-| XGBoost (GBDT CUDA) | 0.96369 | 99.81% | 0.0059% | 4.33% | $5,772,506,840 (100.0%) |
-| TabularResNet DL (Focal Loss) | 0.95473 | 99.17% | 0.0035% | 3.99% | $5,769,812,096 (100.0%) |
-| Hybrid Blend (80%XGB+20%DL) | 0.97029 | 99.84% | 0.0063% | 5.32% | $5,772,514,965 (100.0%) |
+| Model | OOT AUC-PR | Fraud rate | AP / fraud rate | Combined Catch Rate | OOT Auto-Block FPR | OOT Review Rate | OOT Net Loss Avoided (% $) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Logistic Regression (Linear) | 0.85903 | 0.6491% | 132.3 | 99.14% | 0.7276% | 5.56% | $5,764,355,013 (99.8%) |
+| Random Forest (Bagging) | 0.93279 | 0.6491% | 143.7 | 98.77% | 0.0031% | 2.90% | $5,769,437,687 (99.9%) |
+| XGBoost (GBDT CUDA) | 0.96369 | 0.6491% | 148.5 | 99.81% | 0.0059% | 4.33% | $5,772,506,840 (100.0%) |
+| TabularResNet DL (Focal Loss) | 0.95473 | 0.6491% | 147.1 | 99.17% | 0.0035% | 3.99% | $5,769,812,096 (100.0%) |
+| Hybrid Blend (80%XGB+20%DL) | 0.97029 | 0.6491% | 149.5 | 99.84% | 0.0063% | 5.32% | $5,772,514,965 (100.0%) |
 
 ![Module 5 Error Analysis and OOT Shift](../reports/figures/m5_05_error_analysis_and_oot_shift.png)
 

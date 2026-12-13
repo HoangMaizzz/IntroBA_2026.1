@@ -55,6 +55,8 @@ def compute_classification_metrics(y_true: np.ndarray, y_prob: np.ndarray) -> Di
     best_f1 = max(float(f1_score(y_true, y_prob >= t, zero_division=0)) for t in qs)
     return {
         "auc_pr": round(auc_pr, 5),
+        "fraud_rate": float(np.mean(y_true)),
+        "ap_over_fraud_rate": auc_pr / float(np.mean(y_true)),
         "roc_auc": round(roc, 5),
         "recall_at_fpr_1pct": round(rec_1pct, 5),
         "recall_at_fpr_0_5pct": round(rec_05pct, 5),
@@ -140,6 +142,8 @@ def evaluate_policy(
     tau_review: float,
     tau_block: float,
     cost_cfg: BusinessCostConfig = COST_CONFIG,
+    analyst_catch_rate: float = 1.0,
+    fn_multiplier: float = 1.0,
 ) -> Dict[str, Any]:
     """Evaluate 3-tier decisioning policy (Auto-Approve / Manual Review / Auto-Block)."""
     is_fraud = y_true == 1
@@ -154,24 +158,29 @@ def evaluate_policy(
     tp_block_mask = auto_block & is_fraud
     tp_review_mask = manual_review & is_fraud
 
-    missed_fraud_cost = float((amounts[fn_mask] + cost_cfg.chargeback_fee_usd).sum())
+    _validate_cost_assumptions(analyst_catch_rate, fn_multiplier)
+    review_miss_loss = (1 - analyst_catch_rate) * float(
+        (amounts[tp_review_mask] + cost_cfg.chargeback_fee_usd).sum()
+    )
+    missed_fraud_cost = fn_multiplier * (float((amounts[fn_mask] + cost_cfg.chargeback_fee_usd).sum())
+                                         + review_miss_loss)
     review_cost = float(manual_review.sum()) * cost_cfg.manual_review_cost_usd
     friction_cost = float(fp_block_mask.sum()) * cost_cfg.false_decline_friction_cost_usd
     total_cost = missed_fraud_cost + review_cost + friction_cost
 
-    do_nothing_loss = float((amounts[is_fraud] + cost_cfg.chargeback_fee_usd).sum())
+    do_nothing_loss = fn_multiplier * float((amounts[is_fraud] + cost_cfg.chargeback_fee_usd).sum())
     net_loss_avoided = do_nothing_loss - total_cost
 
     total_fraud_dollars = max(1.0, float(amounts[is_fraud].sum()))
-    prevented_fraud_dollars = float(amounts[tp_block_mask | tp_review_mask].sum())
+    prevented_fraud_dollars = float(amounts[tp_block_mask].sum()) + analyst_catch_rate * float(amounts[tp_review_mask].sum())
 
     n_total = max(1, len(y_true))
     n_legit = max(1, int(is_legit.sum()))
     n_fraud = max(1, int(is_fraud.sum()))
 
     return {
-        "tau_review": round(float(tau_review), 6),
-        "tau_block": round(float(tau_block), 6),
+        "tau_review": float(tau_review),
+        "tau_block": float(tau_block),
         "total_cost_usd": round(total_cost, 2),
         "missed_fraud_cost_usd": round(missed_fraud_cost, 2),
         "review_cost_usd": round(review_cost, 2),
@@ -179,10 +188,10 @@ def evaluate_policy(
         "do_nothing_loss_usd": round(do_nothing_loss, 2),
         "net_loss_avoided_usd": round(net_loss_avoided, 2),
         "fraud_dollars_prevented_pct": round(100.0 * prevented_fraud_dollars / total_fraud_dollars, 2),
-        "auto_block_fpr": round(float(fp_block_mask.sum()) / n_legit, 6),
-        "review_rate": round(float(manual_review.sum()) / n_total, 6),
+        "auto_block_fpr": float(fp_block_mask.sum()) / n_legit,
+        "review_rate": float(manual_review.sum()) / n_total,
         "auto_block_rate": round(float(auto_block.sum()) / n_total, 6),
-        "fraud_catch_rate_combined": round(float((tp_block_mask | tp_review_mask).sum()) / n_fraud, 5),
+        "fraud_catch_rate_combined": round((tp_block_mask.sum() + analyst_catch_rate * tp_review_mask.sum()) / n_fraud, 5),
         "fraud_catch_rate_auto_block": round(float(tp_block_mask.sum()) / n_fraud, 5),
         "precision_auto_block": round(float(tp_block_mask.sum()) / max(1, int(auto_block.sum())), 5),
         "auto_block_count": int(auto_block.sum()),
@@ -193,13 +202,21 @@ def evaluate_policy(
     }
 
 
+def _validate_cost_assumptions(analyst_catch_rate, fn_multiplier):
+    if not 0 <= analyst_catch_rate <= 1 or not np.isfinite(fn_multiplier) or fn_multiplier < 0:
+        raise ValueError("Expected analyst_catch_rate in [0, 1] and finite fn_multiplier >= 0")
+
+
 def optimize_dual_thresholds(
     y_val: np.ndarray,
     cal_val_prob: np.ndarray,
     amounts_val: np.ndarray,
     cost_cfg: BusinessCostConfig = COST_CONFIG,
+    analyst_catch_rate: float = 1.0,
+    fn_multiplier: float = 1.0,
 ) -> Dict[str, Any]:
     """Vectorized O(N log N + M^2) search for (tau_review, tau_block) minimizing Total Cost."""
+    _validate_cost_assumptions(analyst_catch_rate, fn_multiplier)
     n = len(y_val)
     order = np.argsort(-cal_val_prob, kind="mergesort")
     p_sorted = cal_val_prob[order]
@@ -244,7 +261,9 @@ def optimize_dual_thresholds(
             rev_count = k_rev - k_block
             if (rev_count / max(1, n)) > cost_cfg.max_review_rate:
                 continue
-            missed_cost = total_fraud_loss - float(cum_fraud_loss[k_rev])
+            review_loss = cum_fraud_loss[k_rev] - cum_fraud_loss[k_block]
+            missed_cost = fn_multiplier * (total_fraud_loss - float(cum_fraud_loss[k_rev])
+                                           + (1 - analyst_catch_rate) * review_loss)
             rev_cost = rev_count * cost_cfg.manual_review_cost_usd
             tot_cost = missed_cost + rev_cost + friction_cost
             if tot_cost < best_cost:
@@ -258,4 +277,6 @@ def optimize_dual_thresholds(
         tau_review=best_pair[0],
         tau_block=best_pair[1],
         cost_cfg=cost_cfg,
+        analyst_catch_rate=analyst_catch_rate,
+        fn_multiplier=fn_multiplier,
     )
