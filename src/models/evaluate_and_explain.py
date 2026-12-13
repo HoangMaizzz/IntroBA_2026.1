@@ -32,6 +32,7 @@ from src.config import (
 )
 from src.features.build_features import encode_categorical_indices, transform_for_dl_continuous
 from src.models.champion_selection import meets_guardrails, select_champion
+from src.models.decision_evidence import write_decision_evidence
 from src.models.metrics_and_cost import (
     apply_calibrator,
     compute_classification_metrics,
@@ -427,7 +428,12 @@ def evaluate_and_explain(
         COST_CONFIG,
     )
 
+    decision_evidence = write_decision_evidence(
+        y_test, {key: splits["test"] for key, splits in cal_preds.items()},
+        champion_key, thresholds_map[champion_key], fig_p,
+    )
     summary = {
+        "decision_evidence": decision_evidence,
         "elapsed_seconds": round(time.time() - t0, 2),
         "selection_metadata": selection_meta,
         "benchmark": benchmark_rows,
@@ -658,6 +664,11 @@ def _write_modeling_report(
         for r in ea["by_amount_bracket"]
     )
 
+    operating_rows = "\n".join(
+        f"| {name} | {m['tp']} | {m['fp']} | {m['fn']} | {m['tn']} | "
+        f"{m['precision']:.2%} | {m['recall']:.2%} | {m['specificity']:.2%} | {m['f1']:.4f} |"
+        for name, m in s["decision_evidence"]["operating_metrics"].items()
+    )
     md = f"""# Module 5 — Model Development, Deep Learning (`TabularResNet`), Cost Optimization & Explainability Report
 
 ## 1. Executive Summary
@@ -695,6 +706,18 @@ Using the business cost matrix (`Missed Fraud = amount + $25`, `Manual Review = 
 {cost_rows}
 
 ![Module 5 Business Cost and Thresholds](../reports/figures/m5_03_business_cost_and_thresholds.png)
+
+### Champion at frozen validation thresholds
+
+| Positive decision | TP | FP | FN | TN | Precision | Recall | Specificity | F1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+{operating_rows}
+
+![Test confusion matrices](../reports/figures/m5_06_confusion_matrix.png)
+
+![Test gain at six review depths](../reports/figures/m5_06_gain_chart.png)
+
+[Decision memo](decision_memo.md) · [Pilot design](pilot_ab.md)
 
 ---
 
