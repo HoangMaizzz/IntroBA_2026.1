@@ -37,7 +37,7 @@ A model can only move to Deployment if all of these hold on the **validation** s
 | Review rate ≤ 5% | Analyst capacity | 3.15% on val, 3.31% on test: passes |
 | Auto-block FPR ≤ 1% | Customer friction guardrail | 0.0005% on val: passes |
 | Total cost below the approve-all baseline | The model must reduce the KPI-tree loss | 144,857 USD against 830 million on val: passes |
-| Total cost below the legacy rule `isFlaggedFraud` | The model must beat the rule already in place | Not computed yet. The rule only flags 16 of 8,213 frauds, so it is expected to pass. To be added in the EDA work (B11). |
+| Total cost below the legacy rule `isFlaggedFraud` | The model must beat the rule already in place | Used alone on test, the rule blocks 1 of 676 frauds and costs 1,155,529,633 USD, against 132,594 for the champion: passes (`reports/eda_findings_facts.json`, finding F06) |
 | Review rate still ≤ 5% on the out-of-time stream | Capacity must hold when the fraud rate rises | 4.33%: passes, but close to the limit |
 | Shadow mode before any real blocking | Checks behaviour on live traffic without affecting customers | Not done. Part of the pilot design (task 22). |
 
