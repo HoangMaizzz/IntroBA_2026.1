@@ -4,7 +4,7 @@ An end-to-end Business Analytics capstone project covering synthetic contextual 
 
 ## 1. Live Demo
 
-- **Live app:** _TODO: link from Job 2 (Hugging Face Space)_
+- **Live app:** https://introba-fraud-detection.streamlit.app (Streamlit Community Cloud, deployed from branch `de`, entry `deploy/streamlit_app.py`; if the app was idle it may take ~30 s to wake up)
 - **Demo screenshot:** _TODO: add `docs/img/demo.png`_
 
 ## 2. Run the Demo with Prebuilt Artifacts (Docker Compose, no Kaggle needed)
