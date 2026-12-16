@@ -18,6 +18,7 @@ from torch.utils.data import DataLoader, TensorDataset
 
 from src.config import (
     ARTIFACTS_DIR,
+    DATA_VERSION,
     DL_HISTORY_PATH,
     PREDS_DIR,
     PROCESSED_DATA_DIR,
@@ -341,6 +342,7 @@ def train_dl_models(
     hist_bce["test_raw_metrics"] = compute_classification_metrics(y_te, p_te_b)
 
     summary = {
+        "data_version": DATA_VERSION,
         "device": str(device),
         "gpu_name": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU",
         "dl_tabular_resnet_focal": hist_focal,
