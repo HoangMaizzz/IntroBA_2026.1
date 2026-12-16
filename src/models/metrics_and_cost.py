@@ -214,6 +214,7 @@ def optimize_dual_thresholds(
     cost_cfg: BusinessCostConfig = COST_CONFIG,
     analyst_catch_rate: float = 1.0,
     fn_multiplier: float = 1.0,
+    extra_thresholds: Tuple[float, ...] = (),
 ) -> Dict[str, Any]:
     """Vectorized O(N log N + M^2) search for (tau_review, tau_block) minimizing Total Cost."""
     _validate_cost_assumptions(analyst_catch_rate, fn_multiplier)
@@ -238,6 +239,7 @@ def optimize_dual_thresholds(
     cand_probs = np.unique(
         np.concatenate([
             np.quantile(cal_val_prob, q_grid),
+            np.asarray(extra_thresholds, dtype=float),
             np.array([0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.35, 0.5, 0.7, 0.85, 0.95, 0.99, 1.0001]),
         ])
     )

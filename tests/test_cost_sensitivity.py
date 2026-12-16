@@ -53,6 +53,24 @@ def test_baseline_and_no_test_leakage():
     assert baseline["test_policy"] == evaluate_policy(*test, expected["tau_review"], expected["tau_block"])
 
 
+def test_v2_uses_exported_scores_and_thresholds(tmp_path, predictions):
+    predictions.write_text(json.dumps({
+        "data_version": "v2", "champion_contract": {"model_name": "gbdt_dl_blend"},
+        "selection_metadata": {"champion_thresholds": {"tau_review": .000075, "tau_block": .65}},
+    }))
+    with np.load(tmp_path / "lgbm.npz") as raw:
+        np.savez(tmp_path / "champion_calibrated.npz", val=raw["val"], test=raw["test"])
+        scores = raw["val"]
+    data = run_sensitivity(tmp_path, predictions, "v2", calibrated=True,
+                           targets_path=tmp_path / "targets_and_amounts.npz")
+    assert data["champion"] == "gbdt_dl_blend"
+    assert len(data["scenarios"]) == 36
+    with np.load(tmp_path / "targets_and_amounts.npz") as targets:
+        expected = optimize_dual_thresholds(targets["y_val"], scores, targets["amt_val"],
+                                            extra_thresholds=(.000075, .65))
+    assert data["scenarios"][7]["val_policy"] == expected
+
+
 def test_input_checks(tmp_path, predictions):
     with pytest.raises(ValueError, match="version"):
         run_sensitivity(tmp_path, predictions, "v2")
