@@ -28,6 +28,7 @@ class TransactionRequest(BaseModel):
     prior_tx_count_24h: int = Field(default=0, ge=0)
     time_since_last_tx_hours: float = Field(default=24.0, ge=0.0)
     tx_hour_of_day: int = Field(default=14, ge=0, le=23)
+    is_first_customer_tx: int = Field(default=0, ge=0, le=1, description="1 if this is the customer's first transaction (v2 feature)")
 
     # Optional entity / pre-computed causal history fields (default 0 if new entity)
     device_id: Optional[str] = Field(default=None)
