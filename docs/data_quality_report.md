@@ -17,14 +17,14 @@ Data version: **v2**, generated 2026-12-17.
 | Consistency | sender balance mismatch share (type-aware) | 0.566046 | <= 0.01 | Fail (accepted) | type-aware identity; see details by type. newbalance columns are dropped from the model (C07) |
 | Consistency | receiver balance mismatch share (TRANSFER/CASH_OUT/DEBIT, non-merchant) | 0.097148 | <= 0.01 | Fail (accepted) | type-aware identity; see details by type. newbalance columns are dropped from the model (C07) |
 | Consistency | share of rows with oldbalanceOrg = 0 and amount > 0 | 0.330435 | - | Info | fraud rate in this group vs the rest is in details |
-| Integrity | merchant (M...) destination with nonzero oldbalanceDest | 0 | <= 0 | Pass |  |
+| Integrity | merchant (M...) destination with a nonzero balance | 0 | <= 0 | Pass |  |
 | Integrity | merchant destination outside PAYMENT | 0 | <= 0 | Pass |  |
 | Accuracy | - | - | - | N/A | simulated data, no ground-truth source |
 | Timeliness | - | - | - | N/A | simulated data, not measurable; measure feature and label delay in production |
 
 ## Scorecard: enriched (6,362,620 rows)
 
-`out_v2/data/synthetic/v2/paysim_enriched.parquet`
+`./data/synthetic/v2/paysim_enriched.parquet`
 
 | Dimension | Metric | Value | Threshold | Verdict | Note |
 | --- | --- | ---: | --- | --- | --- |
@@ -37,7 +37,7 @@ Data version: **v2**, generated 2026-12-17.
 | Consistency | sender balance mismatch share (type-aware) | 0.566046 | <= 0.01 | Fail (accepted) | type-aware identity; see details by type. newbalance columns are dropped from the model (C07) |
 | Consistency | receiver balance mismatch share (TRANSFER/CASH_OUT/DEBIT, non-merchant) | 0.097148 | <= 0.01 | Fail (accepted) | type-aware identity; see details by type. newbalance columns are dropped from the model (C07) |
 | Consistency | share of rows with oldbalanceOrg = 0 and amount > 0 | 0.330435 | - | Info | fraud rate in this group vs the rest is in details |
-| Integrity | merchant (M...) destination with nonzero oldbalanceDest | 0 | <= 0 | Pass |  |
+| Integrity | merchant (M...) destination with a nonzero balance | 0 | <= 0 | Pass |  |
 | Integrity | merchant destination outside PAYMENT | 0 | <= 0 | Pass |  |
 | Completeness | ip_country missing share | 0.014913 | <= 0.01 | Fail (fixed in cleaning) | imputed + missing flag in clean.py |
 | Completeness | browser_family missing share | 0.007949 | <= 0.01 | Pass | imputed + missing flag in clean.py |
