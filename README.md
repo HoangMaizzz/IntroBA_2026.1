@@ -102,6 +102,8 @@ uv export --no-hashes --no-dev -o requirements.txt
 
 ## Repository Structure
 
+See the [data architecture](docs/data_architecture.md) for the Bronze, Silver, Gold and Serving layers and the proposed warehouse schema.
+
 ```text
 ├── run_pipeline.py                   # Runs the 9 pipeline stages (--from-step / --to-step)
 ├── Dockerfile
