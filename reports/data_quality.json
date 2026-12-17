@@ -1,5 +1,6 @@
 {
   "data_version": "v2",
+  "created_at": "2026-12-17T14:42:01+00:00",
   "generated_on": "2026-12-17",
   "datasets": {
     "raw": {
@@ -80,7 +81,7 @@
         },
         {
           "dimension": "Integrity",
-          "metric": "merchant (M...) destination with nonzero oldbalanceDest",
+          "metric": "merchant (M...) destination with a nonzero balance",
           "value": 0,
           "threshold": "<= 0",
           "verdict": "Pass",
@@ -164,7 +165,7 @@
       }
     },
     "enriched": {
-      "path": "out_v2/data/synthetic/v2/paysim_enriched.parquet",
+      "path": "./data/synthetic/v2/paysim_enriched.parquet",
       "rows": 6362620,
       "records": [
         {
@@ -241,7 +242,7 @@
         },
         {
           "dimension": "Integrity",
-          "metric": "merchant (M...) destination with nonzero oldbalanceDest",
+          "metric": "merchant (M...) destination with a nonzero balance",
           "value": 0,
           "threshold": "<= 0",
           "verdict": "Pass",

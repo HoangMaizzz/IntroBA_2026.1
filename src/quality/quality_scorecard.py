@@ -5,7 +5,7 @@ Run: python -m src.quality.quality_scorecard
 from __future__ import annotations
 
 import json
-from datetime import date
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -96,8 +96,9 @@ def paysim_checks(df: pd.DataFrame, label: str):
                  "note": "fraud rate in this group vs the rest is in details"})
 
     det["merchant_dest_by_type"] = df.loc[is_m, "type"].value_counts().to_dict()
-    recs.append(_rec("Integrity", "merchant (M...) destination with nonzero oldbalanceDest",
-                     int((is_m & (df["oldbalanceDest"] != 0)).sum()), 0))
+    nonzero_merchant_balance = od.ne(0) | nd.ne(0)
+    recs.append(_rec("Integrity", "merchant (M...) destination with a nonzero balance",
+                     int((is_m & nonzero_merchant_balance).sum()), 0))
     recs.append(_rec("Integrity", "merchant destination outside PAYMENT",
                      int((is_m & (df["type"] != "PAYMENT")).sum()), 0))
     return recs, det
@@ -183,7 +184,13 @@ def _write_report(result: dict, path: str) -> None:
 
 def run_scorecard(raw_path=RAW_DATA_PATH, enriched_path=ENRICHED_DATA_PATH,
                   out_json=DATA_QUALITY_PATH, out_md=DATA_QUALITY_REPORT_PATH) -> dict:
-    result = {"data_version": DATA_VERSION, "generated_on": date.today().isoformat(), "datasets": {}}
+    now = datetime.now(timezone.utc)
+    result = {
+        "data_version": DATA_VERSION,
+        "created_at": now.isoformat(timespec="seconds"),
+        "generated_on": now.date().isoformat(),
+        "datasets": {},
+    }
     for label, path in (("raw", raw_path), ("enriched", enriched_path)):
         if not Path(path).is_file():
             print(f"[quality] {label}: {path} not found, skipping")
