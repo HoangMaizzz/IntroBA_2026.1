@@ -1,0 +1,14 @@
+{
+  "data_version": "v2",
+  "synthetic_only_multivariate": {
+    "roc_auc": 0.7169,
+    "ap_on_sample": 0.0875,
+    "holdout_fraud_rate_on_sample": 0.035,
+    "no_event_floor_roc_auc": 0.6411,
+    "no_event_floor_ap": 0.0528,
+    "event_lift_over_floor_auc": 0.0758,
+    "within_target": true,
+    "v1_baseline_roc_auc": 0.889
+  },
+  "note": "v1_baseline_roc_auc is the earlier team figure, not recomputed"
+}
