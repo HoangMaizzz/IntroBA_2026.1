@@ -1,0 +1,394 @@
+{
+  "data_version": "v2",
+  "generated_on": "2026-12-17",
+  "datasets": {
+    "raw": {
+      "path": "data/raw/PS_20174392719_1491204439457_log.csv",
+      "rows": 6362620,
+      "records": [
+        {
+          "dimension": "Completeness",
+          "metric": "min non-null share over all columns",
+          "value": 1.0,
+          "threshold": ">= 0.99",
+          "verdict": "Pass",
+          "note": "worst column: step"
+        },
+        {
+          "dimension": "Uniqueness",
+          "metric": "exact duplicate rows",
+          "value": 0,
+          "threshold": "<= 0",
+          "verdict": "Pass",
+          "note": ""
+        },
+        {
+          "dimension": "Validity",
+          "metric": "amount < 0",
+          "value": 0,
+          "threshold": "<= 0",
+          "verdict": "Pass",
+          "note": ""
+        },
+        {
+          "dimension": "Validity",
+          "metric": "type outside the 5 PaySim types",
+          "value": 0,
+          "threshold": "<= 0",
+          "verdict": "Pass",
+          "note": ""
+        },
+        {
+          "dimension": "Validity",
+          "metric": "step outside 1-743",
+          "value": 0,
+          "threshold": "<= 0",
+          "verdict": "Pass",
+          "note": ""
+        },
+        {
+          "dimension": "Validity",
+          "metric": "isFraud not in {0,1}",
+          "value": 0,
+          "threshold": "<= 0",
+          "verdict": "Pass",
+          "note": ""
+        },
+        {
+          "dimension": "Consistency",
+          "metric": "sender balance mismatch share (type-aware)",
+          "value": 0.566046,
+          "threshold": "<= 0.01",
+          "verdict": "Fail (accepted)",
+          "note": "type-aware identity; see details by type. newbalance columns are dropped from the model (C07)"
+        },
+        {
+          "dimension": "Consistency",
+          "metric": "receiver balance mismatch share (TRANSFER/CASH_OUT/DEBIT, non-merchant)",
+          "value": 0.097148,
+          "threshold": "<= 0.01",
+          "verdict": "Fail (accepted)",
+          "note": "type-aware identity; see details by type. newbalance columns are dropped from the model (C07)"
+        },
+        {
+          "dimension": "Consistency",
+          "metric": "share of rows with oldbalanceOrg = 0 and amount > 0",
+          "value": 0.330435,
+          "threshold": "-",
+          "verdict": "Info",
+          "note": "fraud rate in this group vs the rest is in details"
+        },
+        {
+          "dimension": "Integrity",
+          "metric": "merchant (M...) destination with nonzero oldbalanceDest",
+          "value": 0,
+          "threshold": "<= 0",
+          "verdict": "Pass",
+          "note": ""
+        },
+        {
+          "dimension": "Integrity",
+          "metric": "merchant destination outside PAYMENT",
+          "value": 0,
+          "threshold": "<= 0",
+          "verdict": "Pass",
+          "note": ""
+        },
+        {
+          "dimension": "Accuracy",
+          "metric": "-",
+          "value": null,
+          "threshold": "-",
+          "verdict": "N/A",
+          "note": "simulated data, no ground-truth source"
+        },
+        {
+          "dimension": "Timeliness",
+          "metric": "-",
+          "value": null,
+          "threshold": "-",
+          "verdict": "N/A",
+          "note": "simulated data, not measurable; measure feature and label delay in production"
+        }
+      ],
+      "details": {
+        "nonnull_pct": {
+          "step": 100.0,
+          "type": 100.0,
+          "amount": 100.0,
+          "nameOrig": 100.0,
+          "oldbalanceOrg": 100.0,
+          "newbalanceOrig": 100.0,
+          "nameDest": 100.0,
+          "oldbalanceDest": 100.0,
+          "newbalanceDest": 100.0,
+          "isFraud": 100.0,
+          "isFlaggedFraud": 100.0
+        },
+        "orig_balance_mismatch_pct": 56.6046,
+        "dest_balance_mismatch_pct": 9.7148,
+        "orig_mismatch_by_type_pct": {
+          "CASH_IN": 0.0024,
+          "CASH_OUT": 88.5418,
+          "DEBIT": 28.4394,
+          "PAYMENT": 51.1769,
+          "TRANSFER": 95.2375
+        },
+        "dest_mismatch_by_type_pct": {
+          "CASH_IN": 99.9997,
+          "CASH_OUT": 9.4596,
+          "DEBIT": 8.3148,
+          "TRANSFER": 10.8955
+        },
+        "zero_oldbalance_org_share": 0.330435,
+        "zero_oldbalance_org_by_type_pct": {
+          "CASH_IN": 0.9622,
+          "CASH_OUT": 45.8451,
+          "DEBIT": 14.8629,
+          "PAYMENT": 35.9864,
+          "TRANSFER": 53.064
+        },
+        "fraud_rate_if_zero_oldbalance_org": 1.2e-05,
+        "fraud_rate_if_nonzero_oldbalance_org": 0.001922,
+        "orig_mismatch_nonzero_oldbalance_by_type_pct": {
+          "CASH_IN": 0.0024,
+          "CASH_OUT": 78.8419,
+          "DEBIT": 15.9494,
+          "PAYMENT": 23.7329,
+          "TRANSFER": 89.8531
+        },
+        "dest_cash_in_reversed_identity_mismatch_pct": 26.2451,
+        "merchant_dest_by_type": {
+          "PAYMENT": 2151495
+        }
+      }
+    },
+    "enriched": {
+      "path": "out_v2/data/synthetic/v2/paysim_enriched.parquet",
+      "rows": 6362620,
+      "records": [
+        {
+          "dimension": "Completeness",
+          "metric": "min non-null share over all columns",
+          "value": 0.985087,
+          "threshold": ">= 0.99",
+          "verdict": "Fail (fixed in cleaning)",
+          "note": "worst column: ip_country"
+        },
+        {
+          "dimension": "Uniqueness",
+          "metric": "exact duplicate rows",
+          "value": 0,
+          "threshold": "<= 0",
+          "verdict": "Pass",
+          "note": "dropped in clean.py step C00"
+        },
+        {
+          "dimension": "Validity",
+          "metric": "amount < 0",
+          "value": 0,
+          "threshold": "<= 0",
+          "verdict": "Pass",
+          "note": ""
+        },
+        {
+          "dimension": "Validity",
+          "metric": "type outside the 5 PaySim types",
+          "value": 0,
+          "threshold": "<= 0",
+          "verdict": "Pass",
+          "note": ""
+        },
+        {
+          "dimension": "Validity",
+          "metric": "step outside 1-743",
+          "value": 0,
+          "threshold": "<= 0",
+          "verdict": "Pass",
+          "note": ""
+        },
+        {
+          "dimension": "Validity",
+          "metric": "isFraud not in {0,1}",
+          "value": 0,
+          "threshold": "<= 0",
+          "verdict": "Pass",
+          "note": ""
+        },
+        {
+          "dimension": "Consistency",
+          "metric": "sender balance mismatch share (type-aware)",
+          "value": 0.566046,
+          "threshold": "<= 0.01",
+          "verdict": "Fail (accepted)",
+          "note": "type-aware identity; see details by type. newbalance columns are dropped from the model (C07)"
+        },
+        {
+          "dimension": "Consistency",
+          "metric": "receiver balance mismatch share (TRANSFER/CASH_OUT/DEBIT, non-merchant)",
+          "value": 0.097148,
+          "threshold": "<= 0.01",
+          "verdict": "Fail (accepted)",
+          "note": "type-aware identity; see details by type. newbalance columns are dropped from the model (C07)"
+        },
+        {
+          "dimension": "Consistency",
+          "metric": "share of rows with oldbalanceOrg = 0 and amount > 0",
+          "value": 0.330435,
+          "threshold": "-",
+          "verdict": "Info",
+          "note": "fraud rate in this group vs the rest is in details"
+        },
+        {
+          "dimension": "Integrity",
+          "metric": "merchant (M...) destination with nonzero oldbalanceDest",
+          "value": 0,
+          "threshold": "<= 0",
+          "verdict": "Pass",
+          "note": ""
+        },
+        {
+          "dimension": "Integrity",
+          "metric": "merchant destination outside PAYMENT",
+          "value": 0,
+          "threshold": "<= 0",
+          "verdict": "Pass",
+          "note": ""
+        },
+        {
+          "dimension": "Completeness",
+          "metric": "ip_country missing share",
+          "value": 0.014913,
+          "threshold": "<= 0.01",
+          "verdict": "Fail (fixed in cleaning)",
+          "note": "imputed + missing flag in clean.py"
+        },
+        {
+          "dimension": "Completeness",
+          "metric": "browser_family missing share",
+          "value": 0.007949,
+          "threshold": "<= 0.01",
+          "verdict": "Pass",
+          "note": "imputed + missing flag in clean.py"
+        },
+        {
+          "dimension": "Completeness",
+          "metric": "ip_to_billing_distance_km missing share",
+          "value": 0.014913,
+          "threshold": "<= 0.01",
+          "verdict": "Fail (fixed in cleaning)",
+          "note": "imputed + missing flag in clean.py"
+        },
+        {
+          "dimension": "Validity",
+          "metric": "account_age_days < 0 (sentinel)",
+          "value": 5064,
+          "threshold": "<= 0",
+          "verdict": "Fail (fixed in cleaning)",
+          "note": "C05"
+        },
+        {
+          "dimension": "Validity",
+          "metric": "ip_to_billing_distance_km < 0 (sentinel)",
+          "value": 4342,
+          "threshold": "<= 0",
+          "verdict": "Fail (fixed in cleaning)",
+          "note": "C06"
+        },
+        {
+          "dimension": "Validity",
+          "metric": "channel outside 3 canonical values",
+          "value": 25553,
+          "threshold": "<= 0",
+          "verdict": "Fail (fixed in cleaning)",
+          "note": "C01"
+        },
+        {
+          "dimension": "Accuracy",
+          "metric": "-",
+          "value": null,
+          "threshold": "-",
+          "verdict": "N/A",
+          "note": "simulated data, no ground-truth source"
+        },
+        {
+          "dimension": "Timeliness",
+          "metric": "-",
+          "value": null,
+          "threshold": "-",
+          "verdict": "N/A",
+          "note": "simulated data, not measurable; measure feature and label delay in production"
+        }
+      ],
+      "details": {
+        "nonnull_pct": {
+          "step": 100.0,
+          "type": 100.0,
+          "amount": 100.0,
+          "nameOrig": 100.0,
+          "oldbalanceOrg": 100.0,
+          "newbalanceOrig": 100.0,
+          "nameDest": 100.0,
+          "oldbalanceDest": 100.0,
+          "newbalanceDest": 100.0,
+          "isFraud": 100.0,
+          "isFlaggedFraud": 100.0,
+          "account_age_days": 100.0,
+          "device_id": 100.0,
+          "is_new_device": 100.0,
+          "browser_family": 99.2051,
+          "channel": 100.0,
+          "billing_country": 100.0,
+          "shipping_country": 100.0,
+          "shipping_billing_mismatch": 100.0,
+          "ip_country": 98.5087,
+          "ip_to_billing_distance_km": 98.5087,
+          "failed_payment_attempts_24h": 100.0,
+          "prior_tx_count_24h": 100.0,
+          "time_since_last_tx_hours": 100.0,
+          "tx_hour_of_day": 100.0,
+          "is_night_tx": 100.0
+        },
+        "orig_balance_mismatch_pct": 56.6046,
+        "dest_balance_mismatch_pct": 9.7148,
+        "orig_mismatch_by_type_pct": {
+          "CASH_IN": 0.0024,
+          "CASH_OUT": 88.5418,
+          "DEBIT": 28.4394,
+          "PAYMENT": 51.1769,
+          "TRANSFER": 95.2375
+        },
+        "dest_mismatch_by_type_pct": {
+          "CASH_IN": 99.9997,
+          "CASH_OUT": 9.4596,
+          "DEBIT": 8.3148,
+          "TRANSFER": 10.8955
+        },
+        "zero_oldbalance_org_share": 0.330435,
+        "zero_oldbalance_org_by_type_pct": {
+          "CASH_IN": 0.9622,
+          "CASH_OUT": 45.8451,
+          "DEBIT": 14.8629,
+          "PAYMENT": 35.9864,
+          "TRANSFER": 53.064
+        },
+        "fraud_rate_if_zero_oldbalance_org": 1.2e-05,
+        "fraud_rate_if_nonzero_oldbalance_org": 0.001922,
+        "orig_mismatch_nonzero_oldbalance_by_type_pct": {
+          "CASH_IN": 0.0024,
+          "CASH_OUT": 78.8419,
+          "DEBIT": 15.9494,
+          "PAYMENT": 23.7329,
+          "TRANSFER": 89.8531
+        },
+        "dest_cash_in_reversed_identity_mismatch_pct": 26.2451,
+        "merchant_dest_by_type": {
+          "PAYMENT": 2151495
+        },
+        "ip_country_missing_pct": 1.4913,
+        "browser_family_missing_pct": 0.7949,
+        "ip_to_billing_distance_km_missing_pct": 1.4913
+      }
+    }
+  }
+}
