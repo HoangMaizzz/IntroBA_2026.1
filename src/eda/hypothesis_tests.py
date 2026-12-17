@@ -27,7 +27,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from src.eda.raw_paysim import REPORTS_DIR, load_raw
+from src.eda.raw_paysim import REPORTS_DIR, load_raw, report_metadata
 
 ALPHA = 0.05
 EDA_TESTS_PATH = f"{REPORTS_DIR}/eda_tests.json"
@@ -193,7 +193,7 @@ def run_hypothesis_tests(df: pd.DataFrame, alpha: float = ALPHA) -> Dict[str, An
 
 def main() -> None:
     df = load_raw(columns=("step", "type", "amount", "isFraud"))
-    out = run_hypothesis_tests(df)
+    out = {**report_metadata(), **run_hypothesis_tests(df)}
     Path(EDA_TESTS_PATH).parent.mkdir(parents=True, exist_ok=True)
     Path(EDA_TESTS_PATH).write_text(json.dumps(out, indent=2))
     for t in out["tests"]:
