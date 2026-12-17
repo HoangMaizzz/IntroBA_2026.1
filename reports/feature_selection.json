@@ -1,0 +1,667 @@
+{
+  "data_version": "v2",
+  "created_at": "2026-12-17T14:56:16.010942+00:00",
+  "sources": [
+    "artifacts/feature_spec.json",
+    "docs/feature_leakage_checklist.md"
+  ],
+  "features": [
+    {
+      "feature": "account_age_days",
+      "source": "Synthetic v2 Design",
+      "available_at": "Created -> t",
+      "risk_level": "**Caution** (Synth v2)",
+      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "amount",
+      "source": "PaySim Raw",
+      "available_at": "At step t",
+      "risk_level": "Safe",
+      "reason": "Keep — Standard pre-authorization checkout attribute.",
+      "keep": true,
+      "ablation_groups": [
+        "A_paysim_only",
+        "C_full",
+        "D_full_no_balance",
+        "E_paysim_no_balance"
+      ]
+    },
+    {
+      "feature": "amount_to_oldbalance_org_ratio",
+      "source": "Derived Simulator Shortcut",
+      "available_at": "At step t",
+      "risk_level": "**LEAKAGE / Artifact**",
+      "reason": "Dropped — Encodes PaySim exact-balance-drain shortcut.",
+      "keep": false,
+      "ablation_groups": []
+    },
+    {
+      "feature": "billing_country",
+      "source": "Synthetic v2 Design",
+      "available_at": "Session at step t",
+      "risk_level": "**Caution** (Synth v2)",
+      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "browser_family",
+      "source": "Synthetic v2 Design",
+      "available_at": "Session at step t",
+      "risk_level": "**Caution** (Synth v2)",
+      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "channel",
+      "source": "Synthetic v2 Design",
+      "available_at": "Session at step t",
+      "risk_level": "**Caution** (Synth v2)",
+      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "customer_id",
+      "source": "Synthetic v2 ID",
+      "available_at": "At step t",
+      "risk_level": "Identifier",
+      "reason": "Dropped — Entity history anchor only, never fed directly to models.",
+      "keep": false,
+      "ablation_groups": []
+    },
+    {
+      "feature": "dest_hist_amount_mean",
+      "source": "Derived (PaySim nameDest)",
+      "available_at": "step <= t - 1 (past-only)",
+      "risk_level": "Safe",
+      "reason": "Keep — Strictly causal cumulative summary excluding step >= t; zero target leakage (requires Redis/Feast in prod).",
+      "keep": true,
+      "ablation_groups": [
+        "A_paysim_only",
+        "C_full",
+        "D_full_no_balance",
+        "E_paysim_no_balance"
+      ]
+    },
+    {
+      "feature": "dest_hist_tx_count",
+      "source": "Derived (PaySim nameDest)",
+      "available_at": "step <= t - 1 (past-only)",
+      "risk_level": "Safe",
+      "reason": "Keep — Strictly causal cumulative summary excluding step >= t; zero target leakage (requires Redis/Feast in prod).",
+      "keep": true,
+      "ablation_groups": [
+        "A_paysim_only",
+        "C_full",
+        "D_full_no_balance",
+        "E_paysim_no_balance"
+      ]
+    },
+    {
+      "feature": "dest_is_new_counterparty",
+      "source": "Derived (PaySim nameDest)",
+      "available_at": "step <= t - 1 (past-only)",
+      "risk_level": "Safe",
+      "reason": "Keep — Strictly causal cumulative summary excluding step >= t; zero target leakage (requires Redis/Feast in prod).",
+      "keep": true,
+      "ablation_groups": [
+        "A_paysim_only",
+        "C_full",
+        "D_full_no_balance",
+        "E_paysim_no_balance"
+      ]
+    },
+    {
+      "feature": "dev_amount_ratio_to_hist",
+      "source": "Derived (Synthetic device_id)",
+      "available_at": "step <= t - 1 (past-only)",
+      "risk_level": "**Caution** (Synth entity)",
+      "reason": "Keep — Strictly causal cumulative summary excluding step >= t; zero target leakage (requires Redis/Feast in prod).",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "dev_hist_amount_mean",
+      "source": "Derived (Synthetic device_id)",
+      "available_at": "step <= t - 1 (past-only)",
+      "risk_level": "**Caution** (Synth entity)",
+      "reason": "Keep — Strictly causal cumulative summary excluding step >= t; zero target leakage (requires Redis/Feast in prod).",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "dev_hist_tx_count",
+      "source": "Derived (Synthetic device_id)",
+      "available_at": "step <= t - 1 (past-only)",
+      "risk_level": "**Caution** (Synth entity)",
+      "reason": "Keep — Strictly causal cumulative summary excluding step >= t; zero target leakage (requires Redis/Feast in prod).",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "dev_tx_prev_step",
+      "source": "Derived (Synthetic device_id)",
+      "available_at": "step <= t - 1 (past-only)",
+      "risk_level": "**Caution** (Synth entity)",
+      "reason": "Keep — Strictly causal cumulative summary excluding step >= t; zero target leakage (requires Redis/Feast in prod).",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "device_id",
+      "source": "Synthetic v2 ID",
+      "available_at": "At step t",
+      "risk_level": "Identifier",
+      "reason": "Dropped — Used strictly for past-only velocity, never raw.",
+      "keep": false,
+      "ablation_groups": []
+    },
+    {
+      "feature": "failed_attempts_x_log_amount",
+      "source": "Derived (Mixed/Synth)",
+      "available_at": "At step t",
+      "risk_level": "**Caution** (Synth v2)",
+      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v2 design assumptions.",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "failed_payment_attempts_24h",
+      "source": "Synthetic v2 Design",
+      "available_at": "Rolling 24h < t",
+      "risk_level": "**Caution** (Synth v2)",
+      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "hour_cos",
+      "source": "Derived (PaySim Raw)",
+      "available_at": "At step t",
+      "risk_level": "Safe",
+      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs.",
+      "keep": true,
+      "ablation_groups": [
+        "A_paysim_only",
+        "C_full",
+        "D_full_no_balance",
+        "E_paysim_no_balance"
+      ]
+    },
+    {
+      "feature": "hour_sin",
+      "source": "Derived (PaySim Raw)",
+      "available_at": "At step t",
+      "risk_level": "Safe",
+      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs.",
+      "keep": true,
+      "ablation_groups": [
+        "A_paysim_only",
+        "C_full",
+        "D_full_no_balance",
+        "E_paysim_no_balance"
+      ]
+    },
+    {
+      "feature": "ip_billing_mismatch",
+      "source": "Derived (Mixed/Synth)",
+      "available_at": "At step t",
+      "risk_level": "**Caution** (Synth v2)",
+      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v2 design assumptions.",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "ip_country",
+      "source": "Synthetic v2 Design",
+      "available_at": "Session at step t",
+      "risk_level": "**Caution** (Synth v2)",
+      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "ip_mismatch_div_account_age",
+      "source": "Derived (Mixed/Synth)",
+      "available_at": "At step t",
+      "risk_level": "**Caution** (Synth v2)",
+      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v2 design assumptions.",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "ip_to_billing_distance_km",
+      "source": "Synthetic v2 Design",
+      "available_at": "Session at step t",
+      "risk_level": "**Caution** (Synth v2)",
+      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "isFlaggedFraud",
+      "source": "PaySim Raw",
+      "available_at": "Legacy post-rule",
+      "risk_level": "**LEAKAGE**",
+      "reason": "Dropped — Legacy system flag (0.19% recall).",
+      "keep": false,
+      "ablation_groups": []
+    },
+    {
+      "feature": "is_amount_gt_oldbalance_org",
+      "source": "Derived Simulator Shortcut",
+      "available_at": "At step t",
+      "risk_level": "**LEAKAGE / Artifact**",
+      "reason": "Dropped — Encodes PaySim exact-balance-drain shortcut.",
+      "keep": false,
+      "ablation_groups": []
+    },
+    {
+      "feature": "is_exact_balance_drain_attempt",
+      "source": "Derived Simulator Shortcut",
+      "available_at": "At step t",
+      "risk_level": "**LEAKAGE / Artifact**",
+      "reason": "Dropped — Hard-coded PaySim rule (99.04% fraud vs 0.0008% legit).",
+      "keep": false,
+      "ablation_groups": []
+    },
+    {
+      "feature": "is_extreme_amount",
+      "source": "Derived (PaySim Raw)",
+      "available_at": "At step t",
+      "risk_level": "Safe",
+      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs.",
+      "keep": true,
+      "ablation_groups": [
+        "A_paysim_only",
+        "C_full",
+        "D_full_no_balance",
+        "E_paysim_no_balance"
+      ]
+    },
+    {
+      "feature": "is_first_customer_tx",
+      "source": "Derived (Mixed/Synth)",
+      "available_at": "At step t",
+      "risk_level": "**Caution** (Synth v2)",
+      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v2 design assumptions.",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "is_high_risk_type",
+      "source": "Derived (PaySim Raw)",
+      "available_at": "At step t",
+      "risk_level": "Safe",
+      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs.",
+      "keep": true,
+      "ablation_groups": [
+        "A_paysim_only",
+        "C_full",
+        "D_full_no_balance",
+        "E_paysim_no_balance"
+      ]
+    },
+    {
+      "feature": "is_merchant_dest",
+      "source": "Derived (PaySim Raw)",
+      "available_at": "At step t",
+      "risk_level": "Safe",
+      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs.",
+      "keep": true,
+      "ablation_groups": [
+        "A_paysim_only",
+        "C_full",
+        "D_full_no_balance",
+        "E_paysim_no_balance"
+      ]
+    },
+    {
+      "feature": "is_missing_age_sentinel",
+      "source": "Derived (Mixed/Synth)",
+      "available_at": "At step t",
+      "risk_level": "**Caution** (Synth v2)",
+      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v2 design assumptions.",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "is_missing_browser",
+      "source": "Derived (Mixed/Synth)",
+      "available_at": "At step t",
+      "risk_level": "**Caution** (Synth v2)",
+      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v2 design assumptions.",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "is_missing_geoip",
+      "source": "Derived (Mixed/Synth)",
+      "available_at": "At step t",
+      "risk_level": "**Caution** (Synth v2)",
+      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v2 design assumptions.",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "is_new_device",
+      "source": "Synthetic v2 Design",
+      "available_at": "Customer device history < t",
+      "risk_level": "**Caution** (Synth v2)",
+      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "is_night_tx",
+      "source": "Synthetic v2 Design",
+      "available_at": "Session at step t",
+      "risk_level": "**Caution** (Synth v2)",
+      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "is_zero_amount",
+      "source": "Derived (PaySim Raw)",
+      "available_at": "At step t",
+      "risk_level": "Safe",
+      "reason": "Pruned (Zero-Gain / <=0 Perm) — Computed strictly from pre-auth inputs / Train cutoffs.",
+      "keep": false,
+      "ablation_groups": [
+        "A_paysim_only",
+        "C_full",
+        "D_full_no_balance",
+        "E_paysim_no_balance"
+      ]
+    },
+    {
+      "feature": "is_zero_oldbalance_dest",
+      "source": "Derived (Pre-Auth)",
+      "available_at": "At step t (pre-tx)",
+      "risk_level": "**Caution**",
+      "reason": "Keep — Retail checkout gateways often lack issuing/beneficiary bank balances pre-auth; audited in sensitivity/checklist.",
+      "keep": true,
+      "ablation_groups": [
+        "A_paysim_only",
+        "C_full"
+      ]
+    },
+    {
+      "feature": "is_zero_oldbalance_org",
+      "source": "Derived (Pre-Auth)",
+      "available_at": "At step t (pre-tx)",
+      "risk_level": "**Caution**",
+      "reason": "Keep — Retail checkout gateways often lack issuing/beneficiary bank balances pre-auth; audited in sensitivity/checklist.",
+      "keep": true,
+      "ablation_groups": [
+        "A_paysim_only",
+        "C_full"
+      ]
+    },
+    {
+      "feature": "nameDest",
+      "source": "PaySim Raw ID",
+      "available_at": "At step t",
+      "risk_level": "Identifier",
+      "reason": "Dropped — Used strictly for past-only RFM/velocity, never raw.",
+      "keep": false,
+      "ablation_groups": []
+    },
+    {
+      "feature": "nameOrig",
+      "source": "PaySim Raw ID",
+      "available_at": "At step t",
+      "risk_level": "Identifier",
+      "reason": "Dropped — Raw sender ID (0.29% repeat).",
+      "keep": false,
+      "ablation_groups": []
+    },
+    {
+      "feature": "new_device_x_shipping_mismatch",
+      "source": "Derived (Mixed/Synth)",
+      "available_at": "At step t",
+      "risk_level": "**Caution** (Synth v2)",
+      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v2 design assumptions.",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "newbalanceDest",
+      "source": "PaySim Raw",
+      "available_at": "Post-settlement (> T)",
+      "risk_level": "**LEAKAGE**",
+      "reason": "Dropped — Only known after settlement.",
+      "keep": false,
+      "ablation_groups": []
+    },
+    {
+      "feature": "newbalanceOrig",
+      "source": "PaySim Raw",
+      "available_at": "Post-settlement (> T)",
+      "risk_level": "**LEAKAGE**",
+      "reason": "Dropped — Only known after settlement.",
+      "keep": false,
+      "ablation_groups": []
+    },
+    {
+      "feature": "oldbalanceDest",
+      "source": "PaySim Raw",
+      "available_at": "At step t (pre-tx)",
+      "risk_level": "**Caution**",
+      "reason": "Keep — Retail checkout gateways often lack issuing/beneficiary bank balances pre-auth; audited in sensitivity/checklist.",
+      "keep": true,
+      "ablation_groups": [
+        "A_paysim_only",
+        "C_full"
+      ]
+    },
+    {
+      "feature": "oldbalanceOrg",
+      "source": "PaySim Raw",
+      "available_at": "At step t (pre-tx)",
+      "risk_level": "**Caution**",
+      "reason": "Keep — Retail checkout gateways often lack issuing/beneficiary bank balances pre-auth; audited in sensitivity/checklist.",
+      "keep": true,
+      "ablation_groups": [
+        "A_paysim_only",
+        "C_full"
+      ]
+    },
+    {
+      "feature": "prior_tx_count_24h",
+      "source": "Synthetic v2 Design",
+      "available_at": "Rolling 24h < t",
+      "risk_level": "**Caution** (Synth v2)",
+      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "shipping_billing_mismatch",
+      "source": "Synthetic v2 Design",
+      "available_at": "Session at step t",
+      "risk_level": "**Caution** (Synth v2)",
+      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "shipping_country",
+      "source": "Synthetic v2 Design",
+      "available_at": "Session at step t",
+      "risk_level": "**Caution** (Synth v2)",
+      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "shipping_country_mismatch",
+      "source": "Derived (Mixed/Synth)",
+      "available_at": "At step t",
+      "risk_level": "**Caution** (Synth v2)",
+      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v2 design assumptions.",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "time_since_last_tx_hours",
+      "source": "Synthetic v2 Design",
+      "available_at": "step(t) - step(prev)",
+      "risk_level": "**Caution** (Synth v2)",
+      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "tx_hour_of_day",
+      "source": "PaySim Raw",
+      "available_at": "At step t",
+      "risk_level": "Safe",
+      "reason": "Keep — Standard pre-authorization checkout attribute.",
+      "keep": true,
+      "ablation_groups": [
+        "A_paysim_only",
+        "C_full",
+        "D_full_no_balance",
+        "E_paysim_no_balance"
+      ]
+    },
+    {
+      "feature": "type",
+      "source": "PaySim Raw",
+      "available_at": "At step t",
+      "risk_level": "Safe",
+      "reason": "Keep — Standard pre-authorization checkout attribute.",
+      "keep": true,
+      "ablation_groups": [
+        "A_paysim_only",
+        "C_full",
+        "D_full_no_balance",
+        "E_paysim_no_balance"
+      ]
+    },
+    {
+      "feature": "velocity_burst_score",
+      "source": "Derived (Mixed/Synth)",
+      "available_at": "24h prior + t",
+      "risk_level": "**Caution** (Synth v2)",
+      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v2 design assumptions.",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    }
+  ]
+}
