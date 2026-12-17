@@ -1,6 +1,39 @@
 {
   "data_version": "v2",
+  "created_at": "2026-12-17T14:43:09+00:00",
   "synthetic_only_multivariate": {
+    "columns": [
+      "account_age_days",
+      "is_new_device",
+      "shipping_billing_mismatch",
+      "ip_to_billing_distance_km",
+      "failed_payment_attempts_24h",
+      "prior_tx_count_24h",
+      "time_since_last_tx_hours",
+      "browser_family",
+      "channel",
+      "billing_country",
+      "shipping_country",
+      "ip_country"
+    ],
+    "train_step_max": 340,
+    "test_step_min": 341,
+    "test_step_max": 400,
+    "train_rows": 253801,
+    "test_rows": 1001386,
+    "train_fraud_rows": 3801,
+    "train_legit_sampling_rate": 0.05228109747643325,
+    "test_legit_sampling_rate": 1.0,
+    "test_fraud_rate": 0.0006750643607959368,
+    "roc_auc": 0.6921036478301589,
+    "average_precision": 0.0020470758599247345,
+    "recall_at_5pct": 0.21745562130177515,
+    "baseline": {
+      "v1_roc_auc": 0.889,
+      "method_note": "Historical team figure; v1 was not rerun on this test window."
+    }
+  },
+  "generator_validation": {
     "roc_auc": 0.7169,
     "ap_on_sample": 0.0875,
     "holdout_fraud_rate_on_sample": 0.035,
@@ -9,6 +42,5 @@
     "event_lift_over_floor_auc": 0.0758,
     "within_target": true,
     "v1_baseline_roc_auc": 0.889
-  },
-  "note": "v1_baseline_roc_auc is the earlier team figure, not recomputed"
+  }
 }
