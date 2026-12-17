@@ -31,3 +31,5 @@ flowchart TD
 The model-only KPI results use the published benchmark and its approve-all baseline. `operations` uses a baseline that retains auto-blocks. Differences under the two baselines answer different business questions. The capacity report keeps score AP and fraud prevalence beside the queue results. Preserve both count recall and value recall when evaluating the priority rule.
 
 `python -m src.business.kpi_tree` records the champion benchmark from `reports/modeling_summary.json` and imports queue outcomes when `reports/ops_capacity_v2.json` is available. See the [capacity methodology](../ops_capacity.md) for PaySim assumptions and evidence status. Customer complaints and measured production outcomes need live operational data.
+
+The validation-selected policy produces a simulated queue wait p95 of **5 hours** and **69,262.56 USD net saved per analyst-hour** on test. Read the KPI alongside the SLA breach rate and assumptions before applying it to staffing (reports/kpi_tree.json, reports/ops_capacity_v2.json).

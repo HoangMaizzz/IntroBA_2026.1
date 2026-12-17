@@ -48,7 +48,12 @@ python -m src.business.kpi_tree
 
 The capacity command generates `reports/ops_capacity_v2.json`, `artifacts/ops_policy.json`, and the three capacity and queue figures under `reports/figures/`. Use the report's test rows for the case count and USD comparison, the validation curve for marginal benefit above the recommended staffing, and its timeline for backlog and SLA breaches.
 
-**Actual v2 queue results: CHƯA CHẠY.** The queue test suite uses synthetic input. Staff recommendations, differences in USD saved and case count, and wait times require the aligned v2 feature Parquets and calibrated champion scores.
+The matched inputs contain 992,823 validation rows, 1,001,386 test rows, and 575,590 OOT rows. Recomputed test AP was 0.904700, which agrees with the published champion contract (reports/ops_capacity_v2.json, reports/modeling_summary.json).
+
+- Validation selected expected-loss priority at **8 analysts** with a **4-hour SLA** and step-up OTP. The ninth analyst would reduce marginal net savings by **2,745.89 USD per staffed hour** in the same validation simulation. The rule compares that marginal benefit against the team assumption of 25 USD per analyst-hour (reports/ops_capacity_v2.json, artifacts/ops_policy.json).
+- On test at the selected staffing, expected-loss priority stopped **658** frauds and saved an estimated **33,246,029.74 USD net**, or **69,262.56 USD per analyst-hour**. Ranking by probability stopped **660** frauds and saved **33,172,187.08 USD net**. Expected-loss priority therefore stopped two fewer cases while increasing estimated net savings by **73,842.66 USD**. The two queues use the same champion scores, so score AP is **0.904700** in both (reports/ops_capacity_v2.json).
+- The SLA breach rate was **69.22%** on test and **28.58%** on OOT, with a **5-hour** p95 across completed cases in both splits. The staffing recommendation optimizes marginal savings and leaves a substantial queue risk. A pilot should treat wait time and OTP volume as constraints when assessing staffing (reports/ops_capacity_v2.json).
+- Lowering the assumed OTP stopping rate from **0.7** to **0.5** raised the recommended headcount from **8** to **64** in validation. This sensitivity makes the OTP rate important to measure before operational use (reports/ops_capacity_v2.json).
 
 ## Limitations
 
