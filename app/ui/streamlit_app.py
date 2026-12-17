@@ -473,7 +473,7 @@ with tab_try:
             human = humanize_factors(res["top_risk_factors"], tx)
             cl, cr = st.columns(2)
             with cl:
-                st.markdown("#### Why")
+                st.markdown("#### Yếu tố đóng góp vào điểm của mô hình (không phải nguyên nhân)")
                 for r in human["up"]:
                     st.markdown(f"- 🔺 {md(r['text'])}")
                 for r in human["down"]:

@@ -25,17 +25,17 @@ class TransactionRequest(BaseModel):
     ip_country: Optional[str] = Field(default="US")
     ip_to_billing_distance_km: Optional[float] = Field(default=25.0)
     failed_payment_attempts_24h: int = Field(default=0, ge=0)
-    prior_tx_count_24h: int = Field(default=0, ge=0)
-    time_since_last_tx_hours: float = Field(default=24.0, ge=0.0)
+    prior_tx_count_24h: Optional[int] = Field(default=None, ge=0)
+    time_since_last_tx_hours: Optional[float] = Field(default=None, ge=0.0)
     tx_hour_of_day: int = Field(default=14, ge=0, le=23)
     is_first_customer_tx: int = Field(default=0, ge=0, le=1, description="1 if this is the customer's first transaction (v2 feature)")
 
-    # Optional entity / pre-computed causal history fields (default 0 if new entity)
+    # None denotes unavailable history. An explicit zero denotes known empty history.
     device_id: Optional[str] = Field(default=None)
     nameDest: Optional[str] = Field(default=None)
-    dev_hist_tx_count: float = Field(default=0.0, ge=0.0)
-    dev_hist_amount_mean: float = Field(default=0.0, ge=0.0)
-    dev_tx_prev_step: float = Field(default=0.0, ge=0.0)
+    dev_hist_tx_count: Optional[float] = Field(default=None, ge=0.0)
+    dev_hist_amount_mean: Optional[float] = Field(default=None, ge=0.0)
+    dev_tx_prev_step: Optional[float] = Field(default=None, ge=0.0)
     dest_hist_tx_count: float = Field(default=0.0, ge=0.0)
     dest_hist_amount_mean: float = Field(default=0.0, ge=0.0)
 
@@ -83,6 +83,7 @@ class PredictResponse(BaseModel):
     comparison_scores: Dict[str, float]
     top_risk_factors: List[RiskFactor]
     latency_ms: float
+    history_available: bool
 
 
 class DispositionRequest(BaseModel):

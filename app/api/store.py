@@ -10,14 +10,14 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 
-DEFAULT_DB_PATH = os.environ.get("FRAUD_DB_PATH", "data/runtime/fraud_ops.db")
+DEFAULT_DB_PATH = "data/runtime/fraud_ops.db"
 
 
 class FraudOpsStore:
     """Thread-safe lightweight SQLite store for review queue & analyst dispositions."""
 
     def __init__(self, db_path: Optional[str] = None) -> None:
-        self.db_path = Path(db_path or DEFAULT_DB_PATH)
+        self.db_path = Path(db_path or os.environ.get("FRAUD_DB_PATH") or DEFAULT_DB_PATH)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_schema()
 
