@@ -1,5 +1,7 @@
 # Real-Time Payment Fraud Detection for an E-Commerce Platform
 
+[![Tests](https://github.com/HoangMaizzz/IntroBA_2026.1/actions/workflows/test.yml/badge.svg?branch=de)](https://github.com/HoangMaizzz/IntroBA_2026.1/actions/workflows/test.yml)
+
 An end-to-end Business Analytics capstone project covering synthetic contextual data engineering, downstream-oriented EDA, cleaning, causal feature engineering, imbalanced learning (Classical ML + **PyTorch TabularResNet Deep Learning**), containerized FastAPI + Streamlit deployment, Evidently AI monitoring, and risk-policy design.
 
 ## 1. Live Demo
@@ -99,6 +101,13 @@ uv export --no-hashes --no-dev -o requirements.txt
 ```
 
 `requirements-serving.txt` is the lightweight set used by the Docker image.
+
+## Quy ước làm việc
+
+- Tạo một nhánh `fix/<mã>-<mô-tả>` từ `origin/de` cho mỗi việc. Dùng tên commit dạng `fix(<mã>): <mô tả ngắn>`.
+- Trước khi mở PR, chạy `git pull --rebase origin de` và `python -m pytest -q`. Mở một PR vào `de` cho mỗi việc.
+- Ghi trong PR vấn đề, thay đổi, lệnh kiểm tra cùng kết quả, và việc còn dang dở. Trưởng nhóm duyệt và merge.
+- Theo dõi nội dung và bằng chứng của tám module trong [khung báo cáo](report/outline.md).
 
 ## Repository Structure
 
