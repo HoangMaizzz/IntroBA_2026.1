@@ -58,5 +58,5 @@ Send payments to a recipient seen for the first time with amount above 2,580,050
 ## 6. Limitations
 
 - PaySim recipients are simulated. In a real shop the recipient would be the merchant or the seller's payout account, so the same segment would need to be rebuilt on the platform's own account IDs.
-- RFM uses raw PaySim columns only, so it does not depend on the synthetic data version (v1/v2).
+- RFM uses original PaySim columns in both versions. This report was generated with the v2 pipeline context.
 - "First time seen" is measured from step 1 of this dataset. A real platform has a longer history, so fewer recipients would look new.
