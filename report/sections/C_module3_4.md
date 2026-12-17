@@ -92,3 +92,23 @@ To explain *what drives model scores* without equating attribution to causal pro
 Both tree and neural models agree strongly on the core PaySim risk signature (`oldbalanceOrg`, `amount`, `type`, `is_high_risk_type`), while the residual network places additional continuous attribution on contextual `channel` embeddings and temporal/session signals (`hour_sin`, `ip_country`), explaining why blending both families improves grey-zone separation.
 
 ![TreeSHAP vs Integrated Gradients](../../reports/figures/m5_04_explainability_shap_vs_ig.png)
+
+---
+
+## C.5 Feature-group ablation
+
+All five models use the same LightGBM settings and the same rebuilt v2 time splits. The numbers below use 3,792,821 train, 992,823 validation, and 1,001,386 in-regime test rows (`reports/ablation_v2.json`). The full feature candidate set includes `is_zero_amount`, as specified for PaySim-only. Its official keep/drop status stays **pruned**. Production feature decisions and pre-authorization availability are recorded in `reports/feature_selection.json`, based on `artifacts/feature_spec.json` and `docs/feature_leakage_checklist.md`.
+
+| Configuration |  Features |  Val AP |  Val fraud rate |  Test AP |  Test fraud rate |  AP / rate |  Case recall @5% |  USD recall @1% |  USD recall @5% |  Test cost (USD) |  Review rate |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `A_paysim_only` | 16 | 0.61909 | 0.0631% | 0.67142 | 0.0675% | 994.6× | 76.48% | 96.52% | 96.61% | 41,664,970.88 | 0.06% |
+| `B_synthetic_only` | 27 | 0.00806 | 0.0631% | 0.02985 | 0.0675% | 44.2× | 49.26% | 65.01% | 80.52% | 224,982,604.03 | 4.64% |
+| `C_full` | 43 | 0.61852 | 0.0631% | 0.66308 | 0.0675% | 982.2× | 76.48% | 96.52% | 96.61% | 41,397,285.03 | 0.09% |
+| `D_full_no_balance` | 39 | 0.32134 | 0.0631% | 0.39198 | 0.0675% | 580.7× | 77.81% | 74.58% | 78.23% | 251,984,474.49 | 5.10% |
+| `E_paysim_no_balance` | 12 | 0.25696 | 0.0631% | 0.34394 | 0.0675% | 509.5× | 78.70% | 88.04% | 90.78% | 106,297,573.35 | 5.03% |
+
+PaySim-only reached **0.67142 AP**. Adding synthetic features changed full-model AP to **0.66308**, while synthetic-only scored **0.02985**. Removing the four pre-transaction balance fields and flags changed full-model AP to **0.39198**, and PaySim-only AP to **0.34394**. The differences describe this set of counterfactual feature configurations under the team's data generation assumptions, including whether a gateway could observe bank balances (`reports/ablation_v2.json`).
+
+The top-k measures rank the same test transactions by model score, with ties resolved in original file order. Early stopping retained one tree in A and C. Interpret their tied rankings accordingly. Case recall uses positive transaction counts and value recall uses fraudulent amount. Comparing the two no-balance configurations, D has higher AP, while E captures more fraud USD in the top 5%. Both exceed the 5% review cap on test despite validation-only threshold selection (`reports/ablation_v2.json`). The saved production artifacts require a separate provenance and parity check with the rebuilt context.
+
+![TreeSHAP for configuration D](../../reports/figures/m5_06_ablation_shap_no_balance.png)
