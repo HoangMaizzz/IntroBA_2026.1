@@ -25,6 +25,8 @@ docker compose up -d
 - Streamlit Fraud Analyst Console: `http://localhost:8501`
 - FastAPI Swagger Docs: `http://localhost:8000/docs`
 - Health Check: `http://localhost:8000/health`
+- Local API benchmark: p50 86.2 ms, p95 343.1 ms across 500 sequential champion requests on the development machine ([latency run](reports/latency.json)). Re-run from the checkout with `python -m scripts.measure_latency`.
+- The API regression fixture uses an independent offline replay of the deployed XGBoost and PyTorch checkpoints. Its feature snapshot was reconstructed with the historical context generator and the v2 feature pipeline. The [fixture provenance](tests/fixtures/golden_20.metadata.json) records differences from the historical score archive. The current v2 generator needs a matched set of training and serving artifacts before deployment.
 
 ## 3. Retrain from Scratch
 

@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 from fastapi import FastAPI, HTTPException, Query
 
-from app.api.predictor import FraudPredictor
+from app.api.predictor import FraudPredictor, has_velocity_history
 from app.api.schemas import (
     BatchPredictRequest,
     DispositionRequest,
@@ -168,6 +168,7 @@ def predict_batch(req: BatchPredictRequest) -> Dict[str, Any]:
             "expected_dollar_risk": exp_risk,
             "comparison_scores": comp,
             "top_risk_factors": factors,
+            "history_available": has_velocity_history(rec),
         })
     return {"count": len(results), "results": results}
 
