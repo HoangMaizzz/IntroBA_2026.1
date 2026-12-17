@@ -139,7 +139,7 @@ The selector evaluated all seven saved validation policies under the 5% review a
 
 Validation supports early stopping, model strategy, calibration, blending and threshold selection. Freeze the policy before test evaluation. OOT provides a capacity and drift check. The JSON includes calibrated AP, fraud prevalence and AP divided by prevalence on each split. [Replay results](../reports/cost_champion_v1.json)
 
-Reproduce with `python -m src.models.champion_selection --output reports/cost_champion_v1.json`.
+Reproduce with `python -m src.models.champion_selection --benchmark reports/modeling_summary_v1.json --output reports/cost_champion_v1.json` (the v1 benchmark was saved as `reports/modeling_summary_v1.json` when the v2 run replaced `reports/modeling_summary.json`).
 
 ### A.2 Historical v1 run with XGBoost (v1 results)
 - **Multi-Paradigm Benchmark:** We trained and evaluated **4 distinct model families** across 3.79M training transactions: **Logistic Regression** (Linear), **Random Forest** (Bagging), **XGBoost & LightGBM** (Gradient Boosted Trees), and a 100% original PyTorch **Deep Learning `TabularResNet` with Entity Embeddings** (comparing **Binary Focal Loss** vs. **Weighted BCE**), plus a **Hybrid GBDT + TabularResNet Blend**.

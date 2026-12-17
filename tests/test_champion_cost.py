@@ -10,7 +10,7 @@ from src.models.metrics_and_cost import evaluate_policy, optimize_dual_threshold
 
 def test_v1_selection_and_holdout_warning():
     reports = Path(__file__).resolve().parents[1] / "reports"
-    result = replay_benchmark(reports / "modeling_summary.json", reports / "cleaning_summary.json")
+    result = replay_benchmark(reports / "modeling_summary_v1.json", reports / "cleaning_summary.json")
     assert result["champion"] == "lgbm"
     assert len(result["candidates"]) == 7
     assert result["candidates"]["lgbm"]["val"]["total_cost_usd"] == 134652.68
