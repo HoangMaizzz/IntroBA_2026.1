@@ -43,7 +43,7 @@ Total Columns: **26** (11 Base Kaggle PaySim + 15 Synthetic / Derived Contextual
 | aspect | assumption_and_justification |
 | --- | --- |
 | Fraud Archetype Mixture | Fraudulent orders are split 40% New-Account Fraud, 40% Account Takeover (established accounts), and 20% Velocity/Card-Testing so no single synthetic attribute trivially separates fraud. |
-| Anti-Leakage Guardrail | Every individual synthetic feature is validated to have directional single-feature ROC-AUC <= 0.85 on a 500k stratified sample, ensuring models must combine non-linear signals. |
+| Anti-Leakage Guardrail | The generator checks individual synthetic columns. A separate model checks their joint signal on steps 341–400 and excludes out-of-time data. See [the test-window report](../reports/leakage_multivariate.json). The Synthetic_Parameters workbook sheet identifies base-behaviour assumptions and fraud-event assumptions. |
 | Telemetry Noise Injection | Realistic production flaws (~1.5% GeoIP NaN, ~0.8% UA NaN, ~0.4% channel casing drift, ~0.15% sentinel -1/-999) are explicitly injected and audited in Module 2 -> cleaned in Module 3. |
 | Temporal Consistency | Pre-transaction counters (prior_tx_count_24h, failed_payment_attempts_24h, time_since_last_tx_hours) represent strictly pre-authorization history available before approval. |
 

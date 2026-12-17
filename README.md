@@ -160,7 +160,7 @@ uv export --no-hashes --no-dev -o requirements.txt
 | 8. Final report | `docs/final_report.tex`, `docs/presentation_slide_outline.md` |
 
 ## Module Progress
-- **Module 1 (Business Understanding, Synthetic Data & Data Dictionary):** Complete — 6,362,620 rows enriched to 26 columns, anti-leakage verified (`ROC-AUC <= 0.85`).
+- **Module 1 (Business Understanding, Synthetic Data & Data Dictionary):** Complete — 6,362,620 rows enriched to 26 columns, per-column checks plus a synthetic-only combination check on test steps 341–400 with ROC-AUC 0.6921 ([leakage report](reports/leakage_multivariate.json)).
 - **Module 2 (Exploratory Data Analysis):** Complete — 8-stage audit, Conditional EDA (`TRANSFER+CASH_OUT`), Two-Regime split specification.
 - **Module 3 (Data Cleaning & Split):** Complete — zero NaNs, exact row/fraud preservation, Train-fit median imputers, leakage/post-settlement drop.
 - **Module 4 (Causal Feature Engineering & Imbalance):** Complete — 42 pre-auth features (PaySim exact-drain shortcuts audited & excluded), dual preprocessors, 4-strategy imbalance benchmark.
