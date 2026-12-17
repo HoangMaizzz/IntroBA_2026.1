@@ -1,0 +1,108 @@
+{
+  "data": "raw PaySim CSV (independent of the synthetic data version)",
+  "n_rows": 6362620,
+  "alpha": 0.05,
+  "alpha_set_before_testing": true,
+  "large_sample_note": "With n = 6,362,620, even a tiny difference gives p < 0.05, so all three p-values are effectively 0. The p-value only tells us the difference is not chance; the effect size and the cost tell us whether it matters. Decisions in this project are based on the effect size and on the KPI tree, not on p-values.",
+  "synthetic_columns_note": "Synthetic columns are not tested. Their differences between fraud and legit were set by the data generator, so a significant result would only confirm the generator's parameters.",
+  "tests": [
+    {
+      "id": "H-a",
+      "question": "Q1 (KPI node D1)",
+      "scope": "TRANSFER + CASH_OUT only (n = 2,770,409); the other 3 types have no fraud at all",
+      "H0": "Within TRANSFER and CASH_OUT, the fraud rate does not depend on the transaction type.",
+      "H1": "The fraud rate differs between TRANSFER and CASH_OUT.",
+      "test": "Pearson chi-square test of independence (2 x 2, dof = 1)",
+      "result": {
+        "n": 2770409,
+        "chi2": 4980.62,
+        "dof": 1,
+        "p_value": 0.0,
+        "min_expected_count": 1579.8,
+        "cramers_v": 0.0424,
+        "risk_ratio": 4.18,
+        "reject_h0": true,
+        "groups": {
+          "CASH_OUT": {
+            "count": 2237500,
+            "fraud_count": 4116,
+            "fraud_rate_pct": 0.184
+          },
+          "TRANSFER": {
+            "count": 532909,
+            "fraud_count": 4097,
+            "fraud_rate_pct": 0.7688
+          }
+        }
+      },
+      "effect_size": "Cramer's V = 0.0424 (negligible); risk ratio = 4.18x",
+      "conclusion": "Reject H0 at alpha = 0.05. TRANSFER has a fraud rate of 0.7688% against 0.184% for CASH_OUT, 4.18 times higher. Cramer's V is negligible because fraud is rare in both groups, but the risk ratio is what matters for the review queue: a TRANSFER is several times more likely to be fraud, so it deserves more review capacity per transaction."
+    },
+    {
+      "id": "H-b",
+      "question": "Q1 (KPI node D1)",
+      "scope": "All transactions (fraud n = 8,213, legit n = 6,354,407)",
+      "H0": "Fraud and legitimate transactions have the same distribution of amount.",
+      "H1": "The amount distributions differ (two-sided).",
+      "test": "Mann-Whitney U test, two-sided (amount is heavily skewed, so no t-test)",
+      "result": {
+        "n_fraud": 8213,
+        "n_legit": 6354407,
+        "U": 41224999611.0,
+        "p_value": 0.0,
+        "prob_fraud_gt_legit": 0.7899,
+        "rank_biserial_r": 0.5798,
+        "median_fraud": 441423.44,
+        "median_legit": 74684.72,
+        "median_ratio": 5.91,
+        "reject_h0": true
+      },
+      "result_within_transfer_cash_out": {
+        "n_fraud": 8213,
+        "n_legit": 2762196,
+        "U": 15502887890.0,
+        "p_value": 0.0,
+        "prob_fraud_gt_legit": 0.6834,
+        "rank_biserial_r": 0.3667,
+        "median_fraud": 441423.44,
+        "median_legit": 171034.46,
+        "median_ratio": 2.58,
+        "reject_h0": true
+      },
+      "effect_size": "rank-biserial r = +0.5798 (large); P(fraud amount > legit amount) = 0.7899",
+      "conclusion": "Reject H0 at alpha = 0.05. The median fraud is 441,423 against 74,685 for legit (5.91x). A random fraud is larger than a random legit transaction 79% of the time. Inside TRANSFER + CASH_OUT the effect is r = +0.3667 (medium), so part of the difference comes from fraud only happening in the high-value types. Because each missed fraud costs its amount, the review queue should be ordered by expected loss (probability x amount), not by probability alone."
+    },
+    {
+      "id": "H-c",
+      "question": "Q2 (KPI nodes D1, L1)",
+      "scope": "All transactions (n = 6,362,620), step <= 400 against step > 400",
+      "H0": "The fraud rate is the same before and after step 400.",
+      "H1": "The fraud rate differs before and after step 400.",
+      "test": "Pearson chi-square test of independence (2 x 2, dof = 1)",
+      "result": {
+        "n": 6362620,
+        "chi2": 13273.35,
+        "dof": 1,
+        "p_value": 0.0,
+        "min_expected_count": 743.0,
+        "cramers_v": 0.0457,
+        "risk_ratio": 8.39,
+        "reject_h0": true,
+        "groups": {
+          "after_step_400": {
+            "count": 575590,
+            "fraud_count": 3736,
+            "fraud_rate_pct": 0.6491
+          },
+          "up_to_step_400": {
+            "count": 5787030,
+            "fraud_count": 4477,
+            "fraud_rate_pct": 0.0774
+          }
+        }
+      },
+      "effect_size": "Cramer's V = 0.0457 (negligible); risk ratio = 8.39x",
+      "conclusion": "Reject H0 at alpha = 0.05. The fraud rate goes from 0.0774% to 0.6491% (8.39x). Hourly counts show why: legitimate traffic falls while fraud keeps its pace (EDA stage 7). A random train/test split would mix the two periods, so the data is split by time and steps after 400 are kept as an out-of-time stream for monitoring. A model whose review queue is sized for the first period will be under pressure in the second."
+    }
+  ]
+}
