@@ -19,6 +19,7 @@ from sklearn.preprocessing import OneHotEncoder, RobustScaler
 
 from src.config import (
     ARTIFACTS_DIR,
+    DATA_VERSION,
     PROCESSED_DATA_DIR,
     SPLIT_NAMES,
 )
@@ -67,6 +68,7 @@ NUMERIC_FEATURE_COLS: List[str] = [
     "is_missing_geoip",
     "is_missing_browser",
     "is_missing_age_sentinel",
+    "is_first_customer_tx",
     # Causal entity velocity & counterparty features
     "dev_hist_tx_count",
     "dev_hist_amount_mean",
@@ -246,8 +248,15 @@ def build_features(
     df["hour_sin"] = np.sin(hour_rad).astype(np.float32)
     df["hour_cos"] = np.cos(hour_rad).astype(np.float32)
 
+    # Ensure v2 missingness indicator exists even on minimal fixtures
+    if "is_first_customer_tx" not in df.columns:
+        df["is_first_customer_tx"] = np.int8(0)
+    else:
+        df["is_first_customer_tx"] = df["is_first_customer_tx"].fillna(0).astype(np.int8)
+
     # Drop raw entity IDs (never fed directly to models)
-    df = df.drop(columns=["nameOrig", "nameDest", "device_id"])
+    drop_id_cols = [c for c in ["nameOrig", "nameDest", "device_id", "customer_id"] if c in df.columns]
+    df = df.drop(columns=drop_id_cols)
 
     # Downcast float64 monetary cols slightly? Keep 'amount' float64 for exact cost calculation; cast others to float32
     for c in ["oldbalanceOrg", "oldbalanceDest"]:
@@ -271,7 +280,9 @@ def build_features(
         }
 
     feature_spec: Dict[str, Any] = {
-        "numeric_cols": NUMERIC_FEATURE_COLS,
+        "data_version": DATA_VERSION,
+        "all_candidate_numeric_cols": list(NUMERIC_FEATURE_COLS),
+        "numeric_cols": list(NUMERIC_FEATURE_COLS),
         "log1p_cols": LOG1P_COLS,
         "categorical_cols": CATEGORICAL_COLS,
         "categorical_vocabs": cat_vocabs,
@@ -285,6 +296,7 @@ def build_features(
             "nameOrig",
             "nameDest",
             "device_id",
+            "customer_id",
         ],
         "excluded_paysim_simulator_shortcuts": {
             "columns": [

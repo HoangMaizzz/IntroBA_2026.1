@@ -1,0 +1,18 @@
+# The Four Types of Analytics in This Project (Task 8 / B10)
+
+**Owner:** P2 (Data Analyst)
+
+The course separates analytics into four types, each answering a different question. Every type appears in this project. The table shows where each one sits and gives one concrete example.
+
+| Type | Question it answers | Where in the project | Example from this project | Files and figures |
+|---|---|---|---|---|
+| **Descriptive** | What happened? | EDA stages 1–3: integrity, class imbalance, distributions | 8,213 of 6,362,620 transactions are fraud (0.129%), and all of them are TRANSFER or CASH_OUT. TRANSFER has the highest fraud rate: 4,097 of 532,909 (0.77%). | `docs/eda_report.md` §2–4, `reports/eda_summary.json`, `reports/figures/eda_01_*`, `eda_02_*`, `eda_03_*` |
+| **Diagnostic** | Why did it happen? | EDA stages 4–7 (risk lift, interactions, leakage, time), leakage checklist (task 18), ablation (task 11) | The fraud rate rises from 0.077% to 0.649% after step 400. The cause is that legitimate traffic falls by a factor of 8.6, not that there is more fraud: fraud stays at about 11 per hour. | `docs/eda_report.md` §5–8, `reports/figures/eda_04_*` to `eda_08_*`, `docs/feature_engineering_report.md` |
+| **Predictive** | What is likely to happen? | Module 5 models: a calibrated probability that a new transaction is fraud | XGBoost reaches AUC-PR 0.925 on the test split with calibrated probabilities, against 0.0007 for random guessing (the fraud rate on test). | `src/models/train_classical.py`, `src/models/train_dl.py`, `docs/modeling_report.md`, `reports/modeling_summary.json`, `reports/figures/m5_01_*`, `m5_02_*` |
+| **Prescriptive** | What should we do? | 3-tier decision policy (approve / review / block), review queue ordered by expected loss (probability × amount), KPI-tree levers, cost decision tree (task 9), decision memo (task 22) | Approve if the score is below 0.000079, block if it is 0.85 or above, review otherwise. On test this costs 132,594 USD against 1.16 billion for approving everything. Inside the review queue, cases are ranked by `expected_dollar_risk` = probability × amount. | `src/models/metrics_and_cost.py` (`optimize_dual_thresholds`), `artifacts/thresholds.json`, `app/api/predictor.py`, `app/ui/explain.py`, `docs/business/kpi_tree.md`, `reports/figures/m5_03_*` |
+
+## How they build on each other
+
+Descriptive work showed where fraud is concentrated. Diagnostic work explained two traps: post-settlement balances that leak the answer, and the regime shift after step 400. Those findings shaped the predictive model through the feature list and the time split. The prescriptive layer turns the model's probability into a decision whose cost can be read off the KPI tree.
+
+Sources: `reports/eda_summary.json`, `reports/modeling_summary.json`, `reports/kpi_tree.json`.

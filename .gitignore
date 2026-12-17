@@ -1,4 +1,6 @@
-reports/
-artifacts/
-.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/
 out_v2/
+.venv/

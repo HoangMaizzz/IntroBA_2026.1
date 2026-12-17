@@ -1,4 +1,44 @@
 {
+  "data_version": "v2",
+  "all_candidate_numeric_cols": [
+    "amount",
+    "oldbalanceOrg",
+    "oldbalanceDest",
+    "account_age_days",
+    "is_new_device",
+    "shipping_billing_mismatch",
+    "ip_to_billing_distance_km",
+    "failed_payment_attempts_24h",
+    "prior_tx_count_24h",
+    "time_since_last_tx_hours",
+    "tx_hour_of_day",
+    "is_night_tx",
+    "is_missing_geoip",
+    "is_missing_browser",
+    "is_missing_age_sentinel",
+    "is_first_customer_tx",
+    "dev_hist_tx_count",
+    "dev_hist_amount_mean",
+    "dev_amount_ratio_to_hist",
+    "dev_tx_prev_step",
+    "dest_hist_tx_count",
+    "dest_hist_amount_mean",
+    "dest_is_new_counterparty",
+    "is_merchant_dest",
+    "is_zero_oldbalance_org",
+    "is_zero_oldbalance_dest",
+    "is_zero_amount",
+    "is_extreme_amount",
+    "is_high_risk_type",
+    "ip_billing_mismatch",
+    "shipping_country_mismatch",
+    "new_device_x_shipping_mismatch",
+    "failed_attempts_x_log_amount",
+    "ip_mismatch_div_account_age",
+    "velocity_burst_score",
+    "hour_sin",
+    "hour_cos"
+  ],
   "numeric_cols": [
     "amount",
     "oldbalanceOrg",
@@ -15,6 +55,7 @@
     "is_missing_geoip",
     "is_missing_browser",
     "is_missing_age_sentinel",
+    "is_first_customer_tx",
     "dev_hist_tx_count",
     "dev_hist_amount_mean",
     "dev_amount_ratio_to_hist",
@@ -25,7 +66,6 @@
     "is_merchant_dest",
     "is_zero_oldbalance_org",
     "is_zero_oldbalance_dest",
-    "is_zero_amount",
     "is_extreme_amount",
     "is_high_risk_type",
     "ip_billing_mismatch",
@@ -177,7 +217,8 @@
     "newbalanceDest",
     "nameOrig",
     "nameDest",
-    "device_id"
+    "device_id",
+    "customer_id"
   ],
   "excluded_paysim_simulator_shortcuts": {
     "columns": [
@@ -203,6 +244,7 @@
     "is_missing_geoip",
     "is_missing_browser",
     "is_missing_age_sentinel",
+    "is_first_customer_tx",
     "dev_hist_tx_count",
     "dev_hist_amount_mean",
     "dev_amount_ratio_to_hist",
@@ -213,7 +255,6 @@
     "is_merchant_dest",
     "is_zero_oldbalance_org",
     "is_zero_oldbalance_dest",
-    "is_zero_amount",
     "is_extreme_amount",
     "is_high_risk_type",
     "ip_billing_mismatch",
@@ -285,5 +326,8 @@
     "ip_country_US",
     "ip_country_Unknown",
     "ip_country_VN"
+  ],
+  "pruned_zero_gain_features": [
+    "is_zero_amount"
   ]
 }

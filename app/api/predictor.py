@@ -167,6 +167,12 @@ class FraudPredictor:
         df["time_since_last_tx_hours"] = tsl
         df["tx_hour_of_day"] = tx_hr
         df["is_night_tx"] = ((tx_hr >= 0) & (tx_hr <= 5)).astype(np.int8)
+        # v2 feature (src/features/build_features.py): first transaction of the customer; 0 when unknown
+        if "is_first_customer_tx" not in df.columns:
+            df["is_first_customer_tx"] = 0
+        df["is_first_customer_tx"] = (
+            pd.to_numeric(df["is_first_customer_tx"], errors="coerce").fillna(0).astype(np.int8)
+        )
 
         df["failed_attempts_x_log_amount"] = (failed_att * np.log1p(np.clip(amt, 0.0, None)).astype(np.float32)).astype(np.float32)
         df["ip_mismatch_div_account_age"] = (

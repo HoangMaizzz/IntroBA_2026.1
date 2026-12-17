@@ -1,0 +1,311 @@
+{
+  "n": 6362620,
+  "n_fraud": 8213,
+  "by_type": {
+    "CASH_IN": {
+      "tx": 1399284,
+      "fraud": 0
+    },
+    "CASH_OUT": {
+      "tx": 2237500,
+      "fraud": 4116
+    },
+    "DEBIT": {
+      "tx": 41432,
+      "fraud": 0
+    },
+    "PAYMENT": {
+      "tx": 2151495,
+      "fraud": 0
+    },
+    "TRANSFER": {
+      "tx": 532909,
+      "fraud": 4097
+    }
+  },
+  "no_fraud_types": [
+    "CASH_IN",
+    "DEBIT",
+    "PAYMENT"
+  ],
+  "no_fraud_type_tx": 3592211,
+  "total_amount": 1144392944759.77,
+  "fraud_amount": 12056415427.84,
+  "amount_p99": 1615979.4715999917,
+  "top1pct_tx": 63627,
+  "top1pct_fraud": 1969,
+  "top1pct_lift": 23.97,
+  "fraud_amount_max": 10000000.0,
+  "fraud_at_max": 287,
+  "legit_amount_max": 92445516.64,
+  "legit_above_fraud_max": 2443,
+  "amount_bands": {
+    "<p50": {
+      "tx": 3181310,
+      "fraud": 1406,
+      "rate_pct": 0.0442,
+      "lift": 0.34
+    },
+    "p50-p90": {
+      "tx": 2545048,
+      "fraud": 2395,
+      "rate_pct": 0.0941,
+      "lift": 0.73
+    },
+    "p90-p95": {
+      "tx": 318131,
+      "fraud": 609,
+      "rate_pct": 0.1914,
+      "lift": 1.48
+    },
+    "p95-p99": {
+      "tx": 254504,
+      "fraud": 1834,
+      "rate_pct": 0.7206,
+      "lift": 5.58
+    },
+    ">p99": {
+      "tx": 63627,
+      "fraud": 1969,
+      "rate_pct": 3.0946,
+      "lift": 23.97
+    }
+  },
+  "night_tx": 112605,
+  "night_fraud": 1996,
+  "max_step": 743,
+  "pre_tx_per_hour": 14468.0,
+  "post_tx_per_hour": 1678.0,
+  "pre_fraud_per_hour": 11.19,
+  "post_fraud_per_hour": 10.89,
+  "night_lift": 13.73,
+  "hour_rates": {
+    "0": {
+      "tx": 71587,
+      "fraud": 300,
+      "rate_pct": 0.4191,
+      "lift": 3.25
+    },
+    "1": {
+      "tx": 27111,
+      "fraud": 358,
+      "rate_pct": 1.3205,
+      "lift": 10.23
+    },
+    "2": {
+      "tx": 9018,
+      "fraud": 372,
+      "rate_pct": 4.1251,
+      "lift": 31.96
+    },
+    "3": {
+      "tx": 2007,
+      "fraud": 326,
+      "rate_pct": 16.2431,
+      "lift": 125.84
+    },
+    "4": {
+      "tx": 1241,
+      "fraud": 274,
+      "rate_pct": 22.079,
+      "lift": 171.05
+    },
+    "5": {
+      "tx": 1641,
+      "fraud": 366,
+      "rate_pct": 22.3035,
+      "lift": 172.79
+    },
+    "6": {
+      "tx": 3420,
+      "fraud": 358,
+      "rate_pct": 10.4678,
+      "lift": 81.09
+    },
+    "7": {
+      "tx": 8988,
+      "fraud": 328,
+      "rate_pct": 3.6493,
+      "lift": 28.27
+    },
+    "8": {
+      "tx": 26915,
+      "fraud": 368,
+      "rate_pct": 1.3673,
+      "lift": 10.59
+    },
+    "9": {
+      "tx": 283518,
+      "fraud": 341,
+      "rate_pct": 0.1203,
+      "lift": 0.93
+    },
+    "10": {
+      "tx": 425729,
+      "fraud": 375,
+      "rate_pct": 0.0881,
+      "lift": 0.68
+    },
+    "11": {
+      "tx": 445992,
+      "fraud": 324,
+      "rate_pct": 0.0726,
+      "lift": 0.56
+    },
+    "12": {
+      "tx": 483418,
+      "fraud": 339,
+      "rate_pct": 0.0701,
+      "lift": 0.54
+    },
+    "13": {
+      "tx": 468474,
+      "fraud": 346,
+      "rate_pct": 0.0739,
+      "lift": 0.57
+    },
+    "14": {
+      "tx": 439653,
+      "fraud": 353,
+      "rate_pct": 0.0803,
+      "lift": 0.62
+    },
+    "15": {
+      "tx": 416686,
+      "fraud": 341,
+      "rate_pct": 0.0818,
+      "lift": 0.63
+    },
+    "16": {
+      "tx": 441612,
+      "fraud": 345,
+      "rate_pct": 0.0781,
+      "lift": 0.61
+    },
+    "17": {
+      "tx": 439941,
+      "fraud": 353,
+      "rate_pct": 0.0802,
+      "lift": 0.62
+    },
+    "18": {
+      "tx": 580509,
+      "fraud": 343,
+      "rate_pct": 0.0591,
+      "lift": 0.46
+    },
+    "19": {
+      "tx": 647814,
+      "fraud": 342,
+      "rate_pct": 0.0528,
+      "lift": 0.41
+    },
+    "20": {
+      "tx": 553728,
+      "fraud": 340,
+      "rate_pct": 0.0614,
+      "lift": 0.48
+    },
+    "21": {
+      "tx": 247806,
+      "fraud": 347,
+      "rate_pct": 0.14,
+      "lift": 1.08
+    },
+    "22": {
+      "tx": 194555,
+      "fraud": 351,
+      "rate_pct": 0.1804,
+      "lift": 1.4
+    },
+    "23": {
+      "tx": 141257,
+      "fraud": 323,
+      "rate_pct": 0.2287,
+      "lift": 1.77
+    }
+  },
+  "rails_tx": 2770409,
+  "rails_fraud": 8213,
+  "rails_sender_balance_bands": {
+    "0": {
+      "tx": 1308582,
+      "fraud": 41,
+      "rate_pct": 0.0031,
+      "lift": 0.01
+    },
+    "0-10k": {
+      "tx": 346384,
+      "fraud": 264,
+      "rate_pct": 0.0762,
+      "lift": 0.26
+    },
+    "10k-100k": {
+      "tx": 779856,
+      "fraud": 1424,
+      "rate_pct": 0.1826,
+      "lift": 0.62
+    },
+    "100k-1M": {
+      "tx": 329512,
+      "fraud": 3779,
+      "rate_pct": 1.1468,
+      "lift": 3.87
+    },
+    ">1M": {
+      "tx": 6075,
+      "fraud": 2705,
+      "rate_pct": 44.5267,
+      "lift": 150.2
+    }
+  },
+  "rails_new_recipient": {
+    "new recipient": {
+      "tx": 391463,
+      "fraud": 5174,
+      "rate_pct": 1.3217,
+      "lift": 4.46
+    },
+    "seen before": {
+      "tx": 2378946,
+      "fraud": 3039,
+      "rate_pct": 0.1277,
+      "lift": 0.43
+    }
+  },
+  "flagged_tx": 16,
+  "flagged_fraud": 16,
+  "legacy_rule_cost": {
+    "val": {
+      "steps": "281-340",
+      "policy": "block if isFlaggedFraud = 1, approve everything else, no review",
+      "frauds": 626,
+      "frauds_blocked": 0,
+      "missed_fraud_cost_usd": 830133625.66,
+      "false_decline_cost_usd": 0.0,
+      "total_cost_usd": 830133625.66
+    },
+    "test": {
+      "steps": "341-400",
+      "policy": "block if isFlaggedFraud = 1, approve everything else, no review",
+      "frauds": 676,
+      "frauds_blocked": 1,
+      "missed_fraud_cost_usd": 1155529633.16,
+      "false_decline_cost_usd": 0.0,
+      "total_cost_usd": 1155529633.16
+    }
+  },
+  "amount_le_0": 16,
+  "amount_le_0_fraud": 16,
+  "exact_drain_fraud": 8034,
+  "exact_drain_legit": 81,
+  "error_balance_orig_auc_raw": 0.0939,
+  "error_balance_orig_auc": 0.9061,
+  "error_balance_orig_fraud_has_smaller_error": true,
+  "orig_balance_mismatch_tx": 5000784,
+  "merchant_tx": 2151495,
+  "merchant_fraud": 0,
+  "merchant_nonzero_dest_balance": 0,
+  "nameOrig_repeat_pct": 0.29,
+  "nameDest_repeat_pct": 64.44
+}

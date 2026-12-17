@@ -1,0 +1,109 @@
+{
+  "source": "./reports/modeling_summary.json",
+  "champion_model_key": "xgb",
+  "champion_model_label": "XGBoost (GBDT CUDA)",
+  "cost_matrix": {
+    "chargeback_fee_usd": 25.0,
+    "manual_review_cost_usd": 4.0,
+    "false_decline_friction_cost_usd": 15.0
+  },
+  "guardrails": {
+    "max_review_rate": 0.05,
+    "target_max_auto_block_fpr": 0.01
+  },
+  "assumptions": [
+    "Analysts catch 100% of fraud sent to review (analyst_catch_rate = 1.0).",
+    "Fraud loss = amount + chargeback fee; amounts are PaySim units, not real e-commerce order values.",
+    "Values are simulated on PaySim, not measured in production."
+  ],
+  "splits": {
+    "val": {
+      "n_transactions": 992823,
+      "O_net_fraud_loss_usd": 144856.68,
+      "O_net_fraud_loss_per_1k_tx_usd": 145.9,
+      "D1_missed_fraud_cost_usd": 19717.68,
+      "D2_review_cost_usd": 125064.0,
+      "D3_false_decline_cost_usd": 75.0,
+      "baseline_approve_all_loss_usd": 830133625.66,
+      "baseline_approve_all_loss_per_1k_tx_usd": 836134.56,
+      "net_loss_avoided_vs_baseline_usd": 829988768.98,
+      "leading": {
+        "L1_fraud_catch_rate_combined": 0.9984,
+        "L1_fraud_missed_count": 1,
+        "L2_review_rate": 0.031492,
+        "L2_review_count": 31266,
+        "L3_auto_block_rate": 0.000504,
+        "L3_auto_block_fpr": 5e-06,
+        "L3_false_block_count": 5,
+        "L3_precision_auto_block": 0.99
+      },
+      "guardrails_ok": {
+        "review_rate_le_max": true,
+        "auto_block_fpr_le_max": true
+      },
+      "levers": {
+        "tau_review": 7.9e-05,
+        "tau_block": 0.85
+      }
+    },
+    "test": {
+      "n_transactions": 1001386,
+      "O_net_fraud_loss_usd": 132594.0,
+      "O_net_fraud_loss_per_1k_tx_usd": 132.41,
+      "D1_missed_fraud_cost_usd": 0.0,
+      "D2_review_cost_usd": 132444.0,
+      "D3_false_decline_cost_usd": 150.0,
+      "baseline_approve_all_loss_usd": 1160421851.25,
+      "baseline_approve_all_loss_per_1k_tx_usd": 1158815.73,
+      "net_loss_avoided_vs_baseline_usd": 1160289257.25,
+      "leading": {
+        "L1_fraud_catch_rate_combined": 1.0,
+        "L1_fraud_missed_count": 0,
+        "L2_review_rate": 0.033065,
+        "L2_review_count": 33111,
+        "L3_auto_block_rate": 0.000542,
+        "L3_auto_block_fpr": 1e-05,
+        "L3_false_block_count": 10,
+        "L3_precision_auto_block": 0.98158,
+        "L1_fraud_count": 676
+      },
+      "guardrails_ok": {
+        "review_rate_le_max": true,
+        "auto_block_fpr_le_max": true
+      },
+      "levers": {
+        "tau_review": 7.9e-05,
+        "tau_block": 0.85
+      }
+    },
+    "oot": {
+      "n_transactions": 575590,
+      "O_net_fraud_loss_usd": 558926.23,
+      "O_net_fraud_loss_per_1k_tx_usd": 971.05,
+      "D1_missed_fraud_cost_usd": 458620.23,
+      "D2_review_cost_usd": 99796.0,
+      "D3_false_decline_cost_usd": 510.0,
+      "baseline_approve_all_loss_usd": 5773065766.57,
+      "baseline_approve_all_loss_per_1k_tx_usd": 10029822.91,
+      "net_loss_avoided_vs_baseline_usd": 5772506840.34,
+      "leading": {
+        "L1_fraud_catch_rate_combined": 0.99813,
+        "L1_fraud_missed_count": 7,
+        "L2_review_rate": 0.043345,
+        "L2_review_count": 24949,
+        "L3_auto_block_rate": 0.005203,
+        "L3_auto_block_fpr": 5.9e-05,
+        "L3_false_block_count": 34,
+        "L3_precision_auto_block": 0.98865
+      },
+      "guardrails_ok": {
+        "review_rate_le_max": true,
+        "auto_block_fpr_le_max": true
+      },
+      "levers": {
+        "tau_review": 7.9e-05,
+        "tau_block": 0.85
+      }
+    }
+  }
+}
