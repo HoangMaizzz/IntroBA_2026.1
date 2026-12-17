@@ -24,7 +24,8 @@ STAGES = [
     (6, "train_classical_models", "src.models.train_classical"),
     (7, "train_dl_models", "src.models.train_dl"),
     (8, "evaluate_and_explain", "src.models.evaluate_and_explain"),
-    (9, "run_monitoring", "src.monitoring.run_monitoring"),
+    (9, "ops_capacity", "src.ops.run_capacity"),
+    (10, "run_monitoring", "src.monitoring.run_monitoring"),
 ]
 
 
@@ -39,7 +40,7 @@ def resolve(value: str) -> int:
 def main() -> None:
     ap = argparse.ArgumentParser(description="Fraud detection pipeline runner")
     ap.add_argument("--from-step", default="1", help="stage number or name (default 1)")
-    ap.add_argument("--to-step", default=str(len(STAGES)), help="stage number or name (default 9)")
+    ap.add_argument("--to-step", default=str(len(STAGES)), help="stage number or name (default last)")
     ap.add_argument("--list", action="store_true", help="print stages and exit")
     args = ap.parse_args()
 
@@ -70,6 +71,9 @@ def main() -> None:
     t_all = time.time()
     for num, name, module in STAGES:
         if not start <= num <= end:
+            continue
+        if name == "ops_capacity" and env["DATA_VERSION"] != "v2":
+            print("Skipping ops_capacity: the checked-in champion contract is for v2.")
             continue
         print(f"\n=== Stage {num}/{len(STAGES)}: {name} ({module}) ===", flush=True)
         t0 = time.time()
