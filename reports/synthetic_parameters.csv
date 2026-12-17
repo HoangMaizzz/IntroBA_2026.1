@@ -1,0 +1,43 @@
+parameter,value,source,reason
+tx_per_customer_min,5,team assumption,Minimum transactions per customer
+tx_per_customer_max,30,team assumption,Maximum transactions per customer
+known_devices_weights,"[0.6, 0.3, 0.1]",team assumption,"Share of customers with 1, 2, 3 known devices"
+shared_device_share,0.06,team assumption,Share of known-device slots that map to a shared (household/corporate) device
+shared_pool_size,6000,team assumption,Number of shared devices
+shared_geometric_p,0.002,team assumption,Heavy-head sampling inside the shared pool
+p_new_device_event,0.07,team assumption,Per-transaction chance of using a one-off device not in the known list
+new_account_share,0.035,team assumption,Share of customers whose account is under 30 days old at first transaction
+new_account_age_scale_days,5.0,team assumption,Exponential scale for young account age (days)
+established_age_lognorm_mean,5.15,team assumption,Lognormal mean of established account age (log days)
+established_age_lognorm_sigma,1.02,team assumption,Lognormal sigma of established account age
+age_max_days,2500.0,team assumption,Cap on account age (days)
+browser_probs,"[0.44, 0.24, 0.16, 0.08, 0.06, 0.02]",team assumption,"Chrome, Safari, MobileWebView, Edge, Firefox, Other_Headless"
+browser_stickiness,0.85,team assumption,Chance a transaction uses the customer's preferred browser
+channel_probs,"[0.5, 0.32, 0.18]",team assumption,"mobile_app, web, mobile_web"
+channel_stickiness,0.85,team assumption,Chance a transaction uses the customer's preferred channel
+ship_country_diff,0.06,team assumption,Shipping country differs from billing country
+domestic_mismatch,0.08,team assumption,"Domestic shipping/billing address mismatch (gifts, offices)"
+ip_country_diff,0.08,team assumption,"IP country differs from billing country (VPN, travel)"
+ip_same_country_lognorm_mean,3.3,team assumption,Lognormal mean of IP distance within the same country (log km)
+ip_same_country_lognorm_sigma,1.05,team assumption,Lognormal sigma of IP distance within the same country
+failed_attempt_share,0.17,team assumption,Transactions with at least one failed attempt in the last 24h
+failed_attempt_poisson_lam,0.85,team assumption,"Extra failed attempts, 1 + Poisson(lam)"
+geoip_timeout_rate,0.015,team assumption,"GeoIP lookup timeout (ip_country and distance missing), about MCAR"
+ua_blocked_rate,0.008,team assumption,Blocked user agent (browser_family missing)
+channel_noise_rate,0.004,team assumption,Casing/whitespace drift in channel
+age_sentinel_rate,0.0008,team assumption,account_age_days parsing error sentinel -1
+dist_sentinel_rate,0.0007,team assumption,ip distance parsing error sentinel -999
+fraud_archetype_probs,"[0.4, 0.4, 0.2]",team assumption,"Account takeover, new mule account, velocity/card testing"
+ato_p_unknown_device,0.15,team assumption,ATO: fraud transaction comes from a device outside the known list
+ato_p_foreign_ip,0.1,team assumption,ATO: IP country redrawn from the fraud destination tilt
+mule_age_lognorm_mean,3.5,team assumption,Mule account age at fraud (log days)
+mule_age_lognorm_sigma,1.05,team assumption,Mule account age sigma
+mule_p_shipping_diff,0.15,team assumption,Mule: shipping country differs from billing (drop address)
+velocity_p_failed,0.3,team assumption,Velocity: transaction preceded by failed attempts
+velocity_failed_lam,1.5,team assumption,Velocity: failed attempts are 1 + Poisson(lam)
+velocity_p_unknown_device,0.12,team assumption,Velocity: transaction comes from an unknown device
+mule_p_unknown_device,0.2,team assumption,Mule: fraud transaction comes from a device outside the known list
+target_auc_low,0.7,team assumption,Lower end of the intended synthetic-only multivariate AUC
+target_auc_high,0.75,team assumption,Upper end of the intended synthetic-only multivariate AUC
+max_auc_hard,0.85,team assumption,Hard ceiling: generation fails above this AUC
+validation_legit_sample,491787,team assumption,Legit rows in the validation sample (all fraud rows are included)
