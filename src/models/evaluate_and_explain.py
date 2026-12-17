@@ -31,6 +31,8 @@ from src.config import (
     RANDOM_SEED,
 )
 from src.features.build_features import encode_categorical_indices, transform_for_dl_continuous
+from src.models.champion_selection import meets_guardrails, select_champion
+from src.models.decision_evidence import write_decision_evidence
 from src.models.metrics_and_cost import (
     apply_calibrator,
     compute_classification_metrics,
@@ -297,6 +299,7 @@ def evaluate_and_explain(
             "test_policy": test_policy,
             "oot_calibrated_metrics": oot_cls_cal,
             "oot_policy": oot_policy,
+            "oot_guardrail_ok": meets_guardrails(oot_policy),
         })
         print(
             f"  [{key:24s}] Test AUC-PR={test_cls_cal['auc_pr']:.5f} | "
@@ -305,11 +308,7 @@ def evaluate_and_explain(
             f"({test_policy['fraud_dollars_prevented_pct']:.1f}% $)"
         )
 
-    # Select Production Champion strictly by Val Cost / AUC-PR (choosing lowest Val Total Cost among top-tier candidates)
-    champion_row = min(
-        [r for r in benchmark_rows if r["model_key"] in (best_gbdt_key, "dl_tabular_resnet_focal", "gbdt_dl_blend")],
-        key=lambda r: r["val_policy"]["total_cost_usd"],
-    )
+    champion_row = select_champion(benchmark_rows)
     champion_key = champion_row["model_key"]
     print(f"[m5-eval] Selected Champion: {champion_key} (lowest Val Expected Cost=${champion_row['val_policy']['total_cost_usd']:,.2f})")
 
@@ -429,7 +428,12 @@ def evaluate_and_explain(
         COST_CONFIG,
     )
 
+    decision_evidence = write_decision_evidence(
+        y_test, {key: splits["test"] for key, splits in cal_preds.items()},
+        champion_key, thresholds_map[champion_key], fig_p,
+    )
     summary = {
+        "decision_evidence": decision_evidence,
         "elapsed_seconds": round(time.time() - t0, 2),
         "selection_metadata": selection_meta,
         "benchmark": benchmark_rows,
@@ -620,6 +624,7 @@ def _write_modeling_report(
 
     bench_rows = "\n".join(
         f"| {r['model_label']} | **{r['test_calibrated_metrics']['auc_pr']:.5f}** | "
+        f"{r['test_calibrated_metrics']['fraud_rate']:.4%} | {r['test_calibrated_metrics']['ap_over_fraud_rate']:.1f} | "
         f"{r['test_calibrated_metrics']['roc_auc']:.5f} | "
         f"{r['test_calibrated_metrics']['recall_at_fpr_1pct']:.4f} | "
         f"{r['test_calibrated_metrics']['best_f1']:.4f} | "
@@ -629,7 +634,8 @@ def _write_modeling_report(
     )
 
     cost_rows = "\n".join(
-        f"| {r['model_label']} | `{r['test_policy']['tau_review']:.4f}` / `{r['test_policy']['tau_block']:.4f}` | "
+        f"| {r['model_label']} | `{r['test_policy']['tau_review']:.8g}` / `{r['test_policy']['tau_block']:.8g}` | "
+        f"${r['val_policy']['total_cost_usd']:,.2f} | {r['val_policy']['review_rate']:.2%} | {r['val_policy']['auto_block_fpr']:.4%} | "
         f"{r['test_policy']['fraud_catch_rate_combined']:.2%} | {r['test_policy']['auto_block_fpr']:.4%} | "
         f"{r['test_policy']['review_rate']:.2%} | **${r['test_policy']['total_cost_usd']:,.0f}** | "
         f"**${r['test_policy']['net_loss_avoided_usd']:,.0f}** ({r['test_policy']['fraud_dollars_prevented_pct']:.1f}%) |"
@@ -638,9 +644,11 @@ def _write_modeling_report(
 
     oot_rows = "\n".join(
         f"| {r['model_label']} | {r['oot_calibrated_metrics']['auc_pr']:.5f} | "
+        f"{r['oot_calibrated_metrics']['fraud_rate']:.4%} | {r['oot_calibrated_metrics']['ap_over_fraud_rate']:.1f} | "
+        f"{'Pass' if r['oot_guardrail_ok'] else 'Exceeded'} | "
         f"{r['oot_policy']['fraud_catch_rate_combined']:.2%} | {r['oot_policy']['auto_block_fpr']:.4%} | "
         f"{r['oot_policy']['review_rate']:.2%} | ${r['oot_policy']['net_loss_avoided_usd']:,.0f} ({r['oot_policy']['fraud_dollars_prevented_pct']:.1f}%) |"
-        for r in [bm_map["logreg"], bm_map["rf"], best_gbdt, dl_f, bm_map["gbdt_dl_blend"]]
+        for r in bm
     )
 
     shap_top = s["explainability"]["shap_top15"]
@@ -656,11 +664,16 @@ def _write_modeling_report(
         for r in ea["by_amount_bracket"]
     )
 
+    operating_rows = "\n".join(
+        f"| {name} | {m['tp']} | {m['fp']} | {m['fn']} | {m['tn']} | "
+        f"{m['precision']:.2%} | {m['recall']:.2%} | {m['specificity']:.2%} | {m['f1']:.4f} |"
+        for name, m in s["decision_evidence"]["operating_metrics"].items()
+    )
     md = f"""# Module 5 — Model Development, Deep Learning (`TabularResNet`), Cost Optimization & Explainability Report
 
 ## 1. Executive Summary
 - **Multi-Paradigm Benchmark:** We trained and evaluated **4 distinct model families** across 3.79M training transactions: **Logistic Regression** (Linear), **Random Forest** (Bagging), **XGBoost & LightGBM** (Gradient Boosted Trees), and a 100% original PyTorch **Deep Learning `TabularResNet` with Entity Embeddings** (comparing **Binary Focal Loss** vs. **Weighted BCE**), plus a **Hybrid GBDT + TabularResNet Blend**.
-- **Champion Model (`{champ['model_label']}`):** Selected strictly on Validation expected business cost and calibrated AUC-PR. On untouched **`test_in_regime` (`step 341..400`, 1,001,386 tx, 676 frauds)**:
+- **Champion Model (`{champ['model_label']}`):** Lowest validation cost among all candidates meeting both operating limits. Higher validation AP breaks a cost tie. Validation supports early stopping, strategy selection, calibration, blending and threshold choice. Evaluate the locked policy once on test. OOT checks monitor drift. On untouched **`test_in_regime` (`step 341..400`, 1,001,386 tx, 676 frauds)**:
   - **Test AUC-PR:** **{champ['test_calibrated_metrics']['auc_pr']:.5f}** (vs. random baseline `0.00068`)
   - **Recall @ FPR <= 1.0%:** **{champ['test_calibrated_metrics']['recall_at_fpr_1pct']:.2%}**
   - **Net Financial Loss Avoided:** **${champ['test_policy']['net_loss_avoided_usd']:,.2f}** (**{champ['test_policy']['fraud_dollars_prevented_pct']:.1f}%** of fraudulent dollar exposure prevented, cutting total expected cost from `${champ['test_policy']['do_nothing_loss_usd']:,.2f}` down to `${champ['test_policy']['total_cost_usd']:,.2f}`).
@@ -670,8 +683,8 @@ def _write_modeling_report(
 
 ## 2. Classification & Calibration Benchmark (`Test In-Regime: step 341..400`)
 
-| Model | Test AUC-PR | Test ROC-AUC | Recall @ FPR<=1% | Best F1 | Brier (Raw -> OOF-Cal) | CPU Latency | Artifact Size |
-| --- | ---: | ---: | ---: | ---: | --- | ---: | ---: |
+| Model | Test AP | Fraud rate | AP / fraud rate | Test ROC-AUC | Recall @ FPR<=1% | Maximum swept F1 (reference) | Brier (Raw -> OOF-Cal) | CPU Latency | Artifact Size |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 {bench_rows}
 
 ![Module 5 PR Curves and AUC-PR](../reports/figures/m5_01_pr_curves_and_auc_pr.png)
@@ -688,11 +701,23 @@ def _write_modeling_report(
 ## 3. Cost-Based 3-Tier Operating Thresholds (`Test In-Regime`)
 Using the business cost matrix (`Missed Fraud = amount + $25`, `Manual Review = $4`, `False Decline = $15`) subject to `Auto-Block FPR <= 1.0%` and `Manual Review Rate <= 5.0%` (optimized strictly on OOF-calibrated `Val`):
 
-| Model | (`tau_review` / `tau_block`) | Combined Catch Rate | Auto-Block FPR | Review Rate | Total Cost ($) | Net Loss Avoided (% $) |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Model | (`tau_review` / `tau_block`) | Val cost ($) | Val review | Val block FPR | Test catch | Auto-Block FPR | Review Rate | Total Cost ($) | Net Loss Avoided (% $) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 {cost_rows}
 
 ![Module 5 Business Cost and Thresholds](../reports/figures/m5_03_business_cost_and_thresholds.png)
+
+### Champion at frozen validation thresholds
+
+| Positive decision | TP | FP | FN | TN | Precision | Recall | Specificity | F1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+{operating_rows}
+
+![Test confusion matrices](../reports/figures/m5_06_confusion_matrix.png)
+
+![Test gain at six review depths](../reports/figures/m5_06_gain_chart.png)
+
+[Decision memo](decision_memo.md) · [Pilot design](pilot_ab.md)
 
 ---
 
@@ -719,13 +744,13 @@ On `test_in_regime`, the Champion model (`{ea['champion_key']}`) misses **{ea['t
 ### 5.2 Out-of-Time Regime Collapse (`OOT Drift Stream: step 401..743`)
 Evaluating the frozen models and `Val`-calibrated thresholds on `oot_drift_stream` (where legitimate volume drops 4.8x and fraud rate jumps to `0.6491%`):
 
-| Model | OOT AUC-PR | Combined Catch Rate | OOT Auto-Block FPR | OOT Review Rate | OOT Net Loss Avoided (% $) |
-| --- | ---: | ---: | ---: | ---: | ---: |
+| Model | OOT AP | Fraud rate | AP / fraud rate | OOT guardrails | Combined Catch Rate | OOT Auto-Block FPR | OOT Review Rate | OOT Net Loss Avoided (% $) |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |
 {oot_rows}
 
 ![Module 5 Error Analysis and OOT Shift](../reports/figures/m5_05_error_analysis_and_oot_shift.png)
 
-**Critical Handoff to Modules 6 & 7:** While AUC-PR remains high on `oot_drift_stream`, the sharp label-prior shift alters review queue rates and calibration slopes — proving why **Module 7 (Evidently Monitoring)** must track both covariate PSI and rolling review-queue / prediction drift to trigger timely recalibration or retraining.
+**Critical Handoff to Modules 6 & 7:** The shift in fraud prevalence changes the random AP baseline and the review workload — proving why **Module 7 (Evidently Monitoring)** must track both covariate PSI and rolling review-queue / prediction drift to trigger timely recalibration or retraining.
 """
     Path(report_path).write_text(md, encoding="utf-8")
     print(f"[m5-eval] Wrote modeling report to {report_path}")
