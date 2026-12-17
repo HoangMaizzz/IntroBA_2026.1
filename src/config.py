@@ -66,6 +66,19 @@ class BusinessCostConfig:
 
 COST_CONFIG = BusinessCostConfig()
 
+
+@dataclass(frozen=True)
+class OpsConfig:
+    """Team assumptions for the PaySim analyst queue simulation."""
+
+    cases_per_analyst_hour: int = 10
+    analyst_hour_cost_usd: float = 25.0
+    analyst_catch_rate: float = 0.9
+    sla_hours: int = 4
+    otp_fraud_stop_rate: float = 0.7
+    otp_friction_usd: float = 1.0
+
+
 # E-commerce country lookup: ISO-2 -> (country_name, market_weight, lat, lon)
 COUNTRY_METADATA: Dict[str, Tuple[str, float, float, float]] = {
     "US": ("United States", 0.30, 39.8283, -98.5795),
