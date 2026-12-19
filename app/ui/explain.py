@@ -23,7 +23,7 @@ PRIORITY_BANDS: List[Tuple[float, str]] = [
 MODEL_LABELS = {
     "xgb": "XGBoost (champion)",
     "dl_tabular_resnet_focal": "TabularResNet (deep learning)",
-    "gbdt_dl_blend": "Hybrid blend (80% XGB + 20% DL)",
+    "gbdt_dl_blend": "Hybrid blend (20% XGB + 80% DL)",
 }
 
 # SHAP feature name -> reasoning group (several engineered features describe the same real-world signal)

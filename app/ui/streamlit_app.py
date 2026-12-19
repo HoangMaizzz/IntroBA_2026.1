@@ -162,7 +162,7 @@ with st.sidebar.expander("How to read this console", expanded=False):
 blocked, and the *uncertain middle* is sent to you.
 
 **Your workflow (tab 1)**
-1. Work the queue **top-down** – it is sorted by *expected loss* = fraud probability × amount.
+1. Work the queue **top-down** – it is sorted by *expected loss* = fraud probability × (amount + chargeback fee).
 2. Click a row → read **Why this was flagged** and the context.
 3. Decide **Fraud** or **Legitimate**, pick a reason, submit. The case closes and the next one moves up.
 
@@ -265,7 +265,7 @@ def render_case_detail(case: Dict[str, Any], thresholds: Dict[str, Any], qv: int
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Fraud probability", fmt_prob(case["calibrated_prob"]),
               help="Calibrated model estimate that this payment is fraud. Typical payment ≈ 0.07%.")
-    m2.metric("Expected loss", usd(case["expected_loss_usd"]), help="Probability × amount. Drives queue order.")
+    m2.metric("Expected loss", usd(case["expected_loss_usd"]), help="Probability × (amount + chargeback fee). Drives queue order.")
     m3.metric("Waiting", fmt_age(mins), delta=sla_label(mins) if case["disposition"] == "PENDING" else None, delta_color="off")
     m4.metric("Models that would escalate", f"{n_esc} of {len(agree)}",
               help="How many of the three serving models (XGBoost, deep learning, blend) would send this to a human.")
@@ -321,7 +321,7 @@ with tab_queue:
 
     st.markdown(
         "**Cases the model could not clear automatically land here.** Work from the top: the list is sorted by "
-        "*expected loss* (probability × amount). Click a row to investigate and decide."
+        "*expected loss* (probability × (amount + chargeback fee)). Click a row to investigate and decide."
     )
 
     oldest_min = age_minutes(stats["oldest_pending_at"]) if stats["oldest_pending_at"] else 0.0
