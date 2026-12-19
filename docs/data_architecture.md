@@ -1,109 +1,101 @@
 # Data Architecture
 
-Layered view of the fraud-detection data, from raw PaySim to the analyst console. Layer paths are real folders in this repo.
+The pipeline turns raw PaySim transactions into features and scores. Academic and model evaluation use those offline outputs. The analyst console uses the serving store to manage scored transactions and review decisions.
 
-## 1. Layers
+## Medallion layers
 
-| Layer | Content | Path | Produced by |
+| Layer | Content | Repository paths | Producer |
 | --- | --- | --- | --- |
-| Bronze | Raw PaySim, unchanged | `data/raw/` | downloaded from Kaggle |
-| Bronze-enriched (synthetic) | PaySim plus 15 generated e-commerce columns (device, IP, address, account age, velocity). Design: `docs/synthetic_data_design.md` | `data/synthetic/paysim_enriched.parquet` | stage 1, `src/data/generate_synthetic.py` |
-| Silver | Cleaned, deduplicated, imputed, split by step (train, val, test_in_regime, oot_drift_stream) | `data/processed/*_clean.parquet` | stage 3, `src/data/clean.py` |
-| Gold | Model-ready feature tables per split | `data/processed/*_features.parquet` | stage 4, `src/features/build_features.py` |
-| Serving | SQLite table `transactions`: one row per scored transaction, including the analyst review status (`disposition`, `analyst_note`, `reviewed_at`) | `data/runtime/fraud_ops.db` (override with `FRAUD_DB_PATH`) | `app/api/store.py` |
+| Bronze | Original PaySim data | `data/raw/PS_20174392719_1491204439457_log.csv` | Kaggle download configured by `RAW_DATA_PATH` |
+| Silver | Transactions enriched with synthetic context, then cleaned and split by PaySim step | `data/synthetic/v2/paysim_enriched.parquet`, `data/processed/v2/*_clean.parquet` | `src/data/generate_synthetic.py`, `src/data/clean.py` |
+| Gold | Features by split, saved scores and model evaluation | `data/processed/v2/*_features.parquet`, `artifacts/preds/champion_calibrated.npz`, `reports/modeling_summary.json` | `src/features/build_features.py`, `src/models/evaluate_and_explain.py` |
+| Serving | SQLite prediction log and analyst review queue backed by the `transactions` table | `data/runtime/fraud_ops.db` | `app/api/store.py`, called by the FastAPI service |
 
-### Data versions
-`DATA_VERSION` selects the generator output. `v1` is stored in `data/synthetic/` and `data/processed/`. Any other value (for example `v2`) is stored in `data/synthetic/<version>/` and `data/processed/<version>/`. `FRAUD_OUT_ROOT` moves the whole tree.
+`DATA_VERSION=v2` gives the versioned Silver and Gold paths above. With v1, those paths omit the `v2/` directory. `FRAUD_OUT_ROOT` relocates the offline data, artifact and report paths. `RAW_DATA_PATH` and `FRAUD_DB_PATH` configure the raw input and serving database independently.
 
-## 2. Data flow
+## Data flow
+
+The dotted path shows the planned capacity analysis and policy handoff in T15 and T11. The deployed API can already serve model artifacts through the solid path.
 
 ```mermaid
 flowchart LR
-  A["PaySim CSV<br/>data/raw"] --> B["Stage 1<br/>generate_synthetic"]
-  B --> C["Enriched parquet<br/>data/synthetic"]
-  C --> D["Stage 3<br/>clean and split"]
-  D --> E["Silver<br/>*_clean.parquet"]
-  E --> F["Stage 4<br/>build_features"]
-  F --> G["Gold<br/>*_features.parquet"]
-  G --> H["Stages 5-8<br/>train, evaluate"]
-  H --> I["Model artifacts"]
-  I --> J["FastAPI<br/>/predict"]
-  J --> K["SQLite<br/>fraud_ops.db"]
-  K --> L["Streamlit<br/>analyst console"]
-  G --> M["Stage 9<br/>monitoring"]
-  M --> N["Evidently reports"]
+  A["PaySim CSV"] --> B["generate_synthetic"]
+  B --> C["clean and split"]
+  C --> D["build_features"]
+  D --> E["Train and evaluate"]
+  E --> F["Artifacts and calibrated scores"]
+  F --> H["FastAPI scoring"]
+  F -.-> G["T15: ops_capacity"]
+  G -.-> H
+  H --> I["SQLite prediction log and review queue"]
+  I --> J["Streamlit analyst console"]
+  D --> K["Offline monitoring"]
+  F --> K
 ```
 
-## 3. Star schema (analytical warehouse design)
+The capacity analysis uses the same transactions and score order as model evaluation to estimate how many analysts are needed by hour. The planned policy prioritizes the review queue by expected loss and applies a step-up OTP when a case expires. Net USD saved per analyst-hour is the main operating KPI. Analyst speed, costs and response to OTP are assumptions of the group.
 
-Not implemented in the repo. It shows how the gold layer and the prediction log would be modelled in a warehouse.
+## Warehouse star schema
+
+The proposed schema combines Gold features, scores, dispositions and labels. The fact grain is one scored transaction. `tx_id` is the natural key for serving records, and an offline load would assign a stable transaction ID to each PaySim record.
 
 ```mermaid
 erDiagram
-  fact_transaction }o--|| dim_time : time_key
-  fact_transaction }o--|| dim_type : type_key
-  fact_transaction }o--o| dim_device : device_key
-  fact_transaction }o--o| dim_account : account_key
-  fact_transaction }o--o| dim_counterparty : counterparty_key
-  fact_transaction }o--|| dim_channel : channel_key
-  fact_review }o--|| fact_transaction : source_tx_id
+  dim_time ||--o{ fact_transaction : identifies
+  dim_type ||--o{ fact_transaction : classifies
+  dim_device |o--o{ fact_transaction : identifies
+  dim_account |o--o{ fact_transaction : identifies
+  dim_counterparty |o--o{ fact_transaction : identifies
+  dim_channel ||--o{ fact_transaction : classifies
+  fact_transaction {
+    string tx_id PK
+    int step "PaySim hour"
+    decimal amount "USD equivalent"
+    float fraud_probability
+    decimal expected_loss_usd
+    string decision
+    float queue_wait_hours
+    boolean isFraud "Nullable until label arrives"
+    string model_name
+    int time_key FK
+    int type_key FK
+    bigint device_key FK
+    bigint account_key FK
+    bigint counterparty_key FK
+    int channel_key FK
+  }
+  dim_time {
+    int time_key PK
+    timestamp observed_at
+    int hour_of_day
+    string data_split
+  }
+  dim_type {
+    int type_key PK
+    string type_name
+  }
+  dim_device {
+    bigint device_key PK
+    string device_id
+    timestamp first_seen
+  }
+  dim_account {
+    bigint account_key PK
+    string account_id
+  }
+  dim_counterparty {
+    bigint counterparty_key PK
+    string counterparty_id
+    boolean is_merchant
+  }
+  dim_channel {
+    int channel_key PK
+    string channel_name
+  }
 ```
 
-**fact_transaction** (grain: one scored transaction)
+The current SQLite store records `created_at`, `calibrated_prob`, `expected_dollar_risk`, `decision` and review updates. The warehouse load would map `created_at` to the time dimension for serving records and `step` for PaySim records. Optional device and counterparty IDs are available in the serving payload. The current API does not accept a sender account ID, so serving rows leave `account_key` empty. The future policy supplies expected loss, and queue history supplies waiting time. In production the finalized fraud label would arrive later from a settlement or chargeback feed and join on the transaction ID.
 
-| Column | Type | Key | Note |
-| --- | --- | --- | --- |
-| transaction_key | BIGINT | PK | surrogate key |
-| source_tx_id | VARCHAR | unique | `tx_id` from the serving table |
-| time_key | INT | FK to dim_time from created_at for serving rows, from step for PaySim rows | |
-| type_key | SMALLINT | FK to dim_type | |
-| device_key | BIGINT | FK to dim_device | |
-| account_key | BIGINT, nullable | FK to dim_account | NULL for serving rows, see notes |
-| counterparty_key | BIGINT | FK to dim_counterparty | |
-| channel_key | SMALLINT | FK to dim_channel | |
-| model_name | VARCHAR(32) | | model that produced the score |
-| amount | DECIMAL(18,2) | | |
-| score | DOUBLE | | `calibrated_prob` in serving |
-| expected_dollar_risk | DOUBLE | | |
-| decision | VARCHAR(16) | | AUTO_APPROVE, MANUAL_REVIEW, AUTO_BLOCK |
-| is_fraud | BOOLEAN, nullable | | label, NULL until loaded |
+## Deployment proposal
 
-**fact_review** (grain: one review per transaction)
-
-| Column | Type | Key |
-| --- | --- | --- |
-| source_tx_id | VARCHAR | PK, FK to fact_transaction |
-| disposition | VARCHAR | |
-| analyst_note | VARCHAR | |
-| reviewed_at | TIMESTAMP, nullable | |
-
-**Dimensions**
-
-| Table | Columns (type) | Key |
-| --- | --- | --- |
-| dim_time | time_key (INT), step (INT, PaySim only), timestamp (TIMESTAMP, serving only), hour_of_day (SMALLINT), is_night (BOOLEAN), split (VARCHAR) | PK time_key |
-| dim_type | type_key (SMALLINT), type_name (VARCHAR), is_high_risk_type (BOOLEAN) | PK type_key |
-| dim_device | device_key (BIGINT), device_id (VARCHAR), first_seen (TIMESTAMP) | PK device_key |
-| dim_account | account_key (BIGINT), name_orig (VARCHAR) | PK account_key |
-| dim_counterparty | counterparty_key (BIGINT), name_dest (VARCHAR), is_merchant (BOOLEAN) | PK counterparty_key |
-| dim_channel | channel_key (SMALLINT), channel_name (VARCHAR) | PK channel_key |
-
-### Notes
-- **Linking serving to the warehouse.** The SQLite `transactions` table has no foreign keys to the dimensions. The transaction inputs are stored as JSON in `payload_json`. The warehouse load parses that JSON and takes `device_id` and `nameDest`, then looks up the surrogate keys. Both fields are optional in the API (`TransactionRequest`), so `device_key` and `counterparty_key` are NULL when the caller omits them. `tx_id` is the natural key and is stored on the fact as `source_tx_id`. Time is linked through `created_at`, because the API does not take `step`.
-- **`dim_account` is not reachable from serving.** The API does not take `nameOrig` (it is excluded from the model, and repeats on only about 0.29% of PaySim rows), so `account_key` is NULL for serving rows. It can be filled for PaySim analytics rows. Linking serving to accounts would require the API to log an account identifier.
-- **Synthetic customers** are not linked to `nameOrig`, so customer-level attributes are not modelled.
-- **`is_fraud`** is not available when the API scores a transaction. It is loaded later from the chargeback or settlement feed, joined on `source_tx_id`, and stays NULL until then.
-- **`dim_counterparty`** is keyed on `nameDest` because the `dest_*` history features are built on it. `is_merchant` is true when the name starts with `M`.
-- **`channel`** is a synthetic column.
-- Explanation payloads (`top_risk_factors_json`, `comparison_scores_json`) stay in the serving store and are not part of the star schema.
-
-## 4. Running it for real (proposal)
-
-| Layer | Where it would live | Update | Access |
-| --- | --- | --- | --- |
-| Bronze and enriched | Data lake (object storage), immutable and versioned | per delivery of new source data | data engineering only |
-| Silver | Data lake, parquet | daily batch after cleaning | data engineering, data science |
-| Gold | Warehouse (star schema above) | daily batch, plus features computed online for scoring | data science, analysts (read) |
-| Serving | Transactional database (replaces SQLite) | real time, one row per scored transaction | API service (write), fraud ops (read and update review status) |
-
-Real-time features such as device and counterparty history need an online store (Redis or a feature store). In this project they are computed in the API process from the data it holds.
+Keep Bronze immutable in an object-storage data lake and ingest new drops as they arrive. Write cleaned Silver data and refresh Gold warehouse tables daily. Publish pre-authorization scores and analyst dispositions in real time. Data engineering manages Bronze and Silver. ML engineers use versioned Silver and Gold to train and audit models. Analysts read Gold metrics. Fraud operations use the serving queue and can update case dispositions. The API writes to the serving database.
