@@ -300,7 +300,7 @@ def render_case_detail(case: Dict[str, Any], thresholds: Dict[str, Any], qv: int
                 ("Recipient balance before", usd(float(p.get("oldbalanceDest", 0)))),
             ],
             columns=["Signal", "Value"],
-        )
+        ).astype({"Value": str})
         st.dataframe(ctx, hide_index=True, width="stretch", height=387)
 
     with right:
