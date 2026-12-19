@@ -1,0 +1,16 @@
+{
+  "data_version": "v2",
+  "created_at": "2026-12-17T14:39:27.404733+00:00",
+  "git_commit": "3e307726959eb866cbb0be242254a13a1d820701",
+  "tau_review": 7.5e-05,
+  "tau_block": 0.65,
+  "priority_rule": "expected_loss",
+  "n_analysts": 8,
+  "fallback": "STEP_UP_OTP",
+  "cases_per_analyst_hour": 10,
+  "analyst_hour_cost_usd": 25.0,
+  "analyst_catch_rate": 0.9,
+  "sla_hours": 4,
+  "otp_fraud_stop_rate": 0.7,
+  "otp_friction_usd": 1.0
+}

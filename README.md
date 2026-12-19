@@ -67,7 +67,11 @@ If a stage fails, the runner prints the stage number and the exact `--from-step`
 | 6 | train_classical_models | `src/models/train_classical.py` |
 | 7 | train_dl_models | `src/models/train_dl.py` |
 | 8 | evaluate_and_explain | `src/models/evaluate_and_explain.py` |
-| 9 | run_monitoring | `src/monitoring/run_monitoring.py` |
+| 9 | ops_capacity (v2) | `src/ops/run_capacity.py` |
+| 10 | run_monitoring | `src/monitoring/run_monitoring.py` |
+
+The [analyst capacity analysis](docs/ops_capacity.md) evaluates the v2 champion
+after confirming that its scores align with the corresponding feature rows.
 
 ### Configuration (environment variables)
 
@@ -114,7 +118,7 @@ uv export --no-hashes --no-dev -o requirements.txt
 See the [data architecture](docs/data_architecture.md) for the Bronze, Silver, Gold and Serving layers and the proposed warehouse schema.
 
 ```text
-├── run_pipeline.py                   # Runs the 9 pipeline stages (--from-step / --to-step)
+├── run_pipeline.py                   # Runs individual or consecutive pipeline stages
 ├── Dockerfile
 ├── docker-compose.yml
 ├── pyproject.toml, uv.lock           # uv dependency management

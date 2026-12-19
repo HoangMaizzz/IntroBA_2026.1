@@ -10,6 +10,7 @@ Run:  python -m src.business.kpi_tree
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict
 
@@ -54,11 +55,14 @@ def _node_values(pol: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def build_kpi_tree(summary_path: str = MODELING_SUMMARY_PATH) -> Dict[str, Any]:
-    summary = json.loads(Path(summary_path).read_text())
+    source = Path(summary_path)
+    summary = json.loads(source.read_text(encoding="utf-8"))
     champion = summary["selection_metadata"]["champion_model_key"]
     row = next(r for r in summary["benchmark"] if r["model_key"] == champion)
 
     out = {
+        "data_version": summary["data_version"],
+        "created_at": datetime.now(timezone.utc).isoformat(),
         "source": summary_path,
         "champion_model_key": champion,
         "champion_model_label": row["model_label"],
@@ -82,13 +86,33 @@ def build_kpi_tree(summary_path: str = MODELING_SUMMARY_PATH) -> Dict[str, Any]:
     err = summary.get("error_analysis", {})
     if err.get("champion_key") == champion:
         out["splits"]["test"]["leading"]["L1_fraud_count"] = sum(r["frauds"] for r in err["by_type"])
+    ops_path = source.with_name("ops_capacity_v2.json")
+    if summary["data_version"] == "v2" and ops_path.is_file():
+        ops = json.loads(ops_path.read_text(encoding="utf-8"))
+        if ops["data_version"] != summary["data_version"]:
+            raise ValueError("Capacity report and modeling summary use different data versions.")
+        chosen = ops["recommended"]
+        ops_rows = ops["rules"][chosen["priority_rule"]]
+        out["operations"] = {
+            "source": str(ops_path),
+            "baseline": ops["baseline"]["description"],
+            "net_usd_saved_per_analyst_hour": {
+                split: ops_rows[split]["net_usd_saved_per_analyst_hour"] for split in SPLITS
+            },
+            "value_recall_at_k": ops["value_recall_at_k"],
+            "levers": {**chosen, "otp_fallback": ops["parameters"]["fallback"]},
+        }
+        for split in SPLITS:
+            out["splits"][split]["leading"]["L2b_queue_wait_hours_p95"] = ops_rows[split]["wait_p95_hours"]
+    else:
+        out["operations"] = {"status": "CHƯA CHẠY", "source": str(ops_path)}
     return out
 
 
 def main() -> None:
     out = build_kpi_tree()
     Path(KPI_TREE_PATH).parent.mkdir(parents=True, exist_ok=True)
-    Path(KPI_TREE_PATH).write_text(json.dumps(out, indent=2))
+    Path(KPI_TREE_PATH).write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Wrote {KPI_TREE_PATH} (champion = {out['champion_model_key']})")
 
 
