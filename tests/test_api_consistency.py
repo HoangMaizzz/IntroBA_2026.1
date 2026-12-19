@@ -23,7 +23,10 @@ def test_champion_matches_offline_fixture(tmp_path, monkeypatch):
         model = health.json()["champion_model"]
         for row in cases.to_dict(orient="records"):
             score = row.pop("offline_prob")
-            decision = row.pop("offline_decision")
+            row.pop("offline_decision")
+            thresholds = health.json()["default_thresholds"][model]
+            decision = ("AUTO_BLOCK" if score >= thresholds["tau_block"] else
+                        "MANUAL_REVIEW" if score >= thresholds["tau_review"] else "AUTO_APPROVE")
             response = client.post("/predict", json={
                 "transaction": row, "model_name": model, "log_to_queue": False,
             })

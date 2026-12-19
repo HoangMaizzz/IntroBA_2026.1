@@ -1,6 +1,6 @@
 {
   "data_version": "v2",
-  "created_at": "2026-12-17T14:39:52.262828+00:00",
+  "created_at": "2026-12-19T14:29:28.456536+00:00",
   "source": "./reports/modeling_summary.json",
   "champion_model_key": "gbdt_dl_blend",
   "champion_model_label": "Hybrid Blend (20%XGB+80%DL)",
@@ -113,93 +113,297 @@
   },
   "operations": {
     "source": "reports\\ops_capacity_v2.json",
-    "baseline": "approve all transactions except auto-blocks",
-    "net_usd_saved_per_analyst_hour": {
-      "val": 70218.88483333333,
-      "test": 69262.56195833333,
-      "oot": 67665.7984803207
+    "baseline": "Zero analysts with the same block thresholds and OTP fallback",
+    "revision": "v2-serving-replay",
+    "staffing_options": {
+      "A": {
+        "tau_review": 0.0002228113806917904,
+        "tau_block": 0.65,
+        "priority_rule": "expected_loss",
+        "n_analysts": 28,
+        "fallback": "STEP_UP_OTP",
+        "metrics": {
+          "val": {
+            "net_usd_saved": 50706603.24999999,
+            "net_usd_saved_per_analyst_hour": 30182.501934523803,
+            "usd_fraud_stopped": 824436406.95,
+            "n_fraud_caught": 603.1,
+            "n_candidates": 20271,
+            "n_reviewed": 11918,
+            "n_sla_breached": 8353,
+            "n_pending": 0,
+            "gross_loss_avoided_by_source_usd": {
+              "auto_block": 773646860.2,
+              "analyst": 50738910.525,
+              "otp": 65713.72499999999
+            },
+            "net_vs_approve_all_usd": 824353268.45,
+            "sla_breach_rate": 0.41206649893937153,
+            "wait_p95_hours": 5.0,
+            "review_rate": 0.02041753666061322,
+            "reviewed_rate": 0.012004153811908063,
+            "block_fpr": 1.3102236753386677e-05,
+            "analyst_hours": 1680,
+            "cost_baseline_usd": 56486960.45999999,
+            "cost_policy_usd": 5780357.209999999,
+            "review_cost_usd": 47672.0,
+            "otp_cost_usd": 8349.0,
+            "analyst_cost_usd": 42000.0,
+            "incremental_net_usd_saved": 11857634.264000006,
+            "incremental_net_usd_per_analyst_hour": 7058.1156333333365
+          },
+          "test": {
+            "net_usd_saved": 54941900.267000005,
+            "net_usd_saved_per_analyst_hour": 32703.51206369048,
+            "usd_fraud_stopped": 1153598628.137,
+            "n_fraud_caught": 648.7,
+            "n_candidates": 19780,
+            "n_reviewed": 11785,
+            "n_sla_breached": 6482,
+            "n_pending": 1513,
+            "gross_loss_avoided_by_source_usd": {
+              "auto_block": 1098577327.3700001,
+              "analyst": 54817996.29300002,
+              "otp": 219521.97400000002
+            },
+            "net_vs_approve_all_usd": 1153518912.637,
+            "sla_breach_rate": 0.32770475227502527,
+            "wait_p95_hours": 5.0,
+            "review_rate": 0.019752622864709513,
+            "reviewed_rate": 0.011768688597603721,
+            "block_fpr": 2.0985100578589202e-05,
+            "analyst_hours": 1680,
+            "cost_baseline_usd": 61844838.88,
+            "cost_policy_usd": 6902938.613,
+            "review_cost_usd": 47140.0,
+            "otp_cost_usd": 6478.0,
+            "analyst_cost_usd": 42000.0,
+            "incremental_net_usd_saved": 21489845.097000003,
+            "incremental_net_usd_per_analyst_hour": 12791.574462500002
+          },
+          "oot": {
+            "net_usd_saved": 263429117.22599998,
+            "net_usd_saved_per_analyst_hour": 27429.104250937107,
+            "usd_fraud_stopped": 5742163673.145999,
+            "n_fraud_caught": 3594.6000000000004,
+            "n_candidates": 12935,
+            "n_reviewed": 11511,
+            "n_sla_breached": 1424,
+            "n_pending": 0,
+            "gross_loss_avoided_by_source_usd": {
+              "auto_block": 5478536854.92,
+              "analyst": 263612404.3590001,
+              "otp": 104278.86699999998
+            },
+            "net_vs_approve_all_usd": 5741965582.146,
+            "sla_breach_rate": 0.11008890606880557,
+            "wait_p95_hours": 5.0,
+            "review_rate": 0.02247259333900867,
+            "reviewed_rate": 0.01999861012178808,
+            "block_fpr": 4.546615045098924e-05,
+            "analyst_hours": 9604,
+            "cost_baseline_usd": 294529301.65,
+            "cost_policy_usd": 31100184.423999995,
+            "review_cost_usd": 46044.0,
+            "otp_cost_usd": 1422.0,
+            "analyst_cost_usd": 240100.0,
+            "incremental_net_usd_saved": 62155986.258000016,
+            "incremental_net_usd_per_analyst_hour": 6471.885283007082
+          }
+        },
+        "validation_incremental_usd_p5_p95": [
+          9876426.228500001,
+          16896499.0255
+        ]
+      },
+      "B": {
+        "tau_review": 0.0002228113806917904,
+        "tau_block": 0.65,
+        "priority_rule": "fifo",
+        "n_analysts": 50,
+        "fallback": "STEP_UP_OTP",
+        "metrics": {
+          "val": {
+            "net_usd_saved": 50667315.599999994,
+            "net_usd_saved_per_analyst_hour": 16889.105199999998,
+            "usd_fraud_stopped": 824455162.3,
+            "n_fraud_caught": 603.9000000000001,
+            "n_candidates": 20271,
+            "n_reviewed": 20271,
+            "n_sla_breached": 0,
+            "n_pending": 0,
+            "gross_loss_avoided_by_source_usd": {
+              "auto_block": 773646860.2,
+              "analyst": 50823399.599999994,
+              "otp": 0.0
+            },
+            "net_vs_approve_all_usd": 824313980.8000001,
+            "sla_breach_rate": 0.0,
+            "wait_p95_hours": 3.0,
+            "review_rate": 0.02041753666061322,
+            "reviewed_rate": 0.02041753666061322,
+            "block_fpr": 1.3102236753386677e-05,
+            "analyst_hours": 3000,
+            "cost_baseline_usd": 56486960.45999999,
+            "cost_policy_usd": 5819644.859999999,
+            "review_cost_usd": 81084.0,
+            "otp_cost_usd": 0.0,
+            "analyst_cost_usd": 75000.0,
+            "incremental_net_usd_saved": 11818346.614000008,
+            "incremental_net_usd_per_analyst_hour": 3939.448871333336
+          },
+          "test": {
+            "net_usd_saved": 53489928.90100001,
+            "net_usd_saved_per_analyst_hour": 17829.976300333336,
+            "usd_fraud_stopped": 1152203092.271,
+            "n_fraud_caught": 643.1999999999999,
+            "n_candidates": 19780,
+            "n_reviewed": 19229,
+            "n_sla_breached": 0,
+            "n_pending": 551,
+            "gross_loss_avoided_by_source_usd": {
+              "auto_block": 1098577327.3700001,
+              "analyst": 53641844.901,
+              "otp": 0.0
+            },
+            "net_vs_approve_all_usd": 1152066941.2710001,
+            "sla_breach_rate": 0.0,
+            "wait_p95_hours": 2.0,
+            "review_rate": 0.019752622864709513,
+            "reviewed_rate": 0.019202385493705725,
+            "block_fpr": 2.0985100578589202e-05,
+            "analyst_hours": 3000,
+            "cost_baseline_usd": 61844838.88,
+            "cost_policy_usd": 8354909.978999998,
+            "review_cost_usd": 76916.0,
+            "otp_cost_usd": 0.0,
+            "analyst_cost_usd": 75000.0,
+            "incremental_net_usd_saved": 20037873.731000006,
+            "incremental_net_usd_per_analyst_hour": 6679.291243666668
+          },
+          "oot": {
+            "net_usd_saved": 263265987.18799996,
+            "net_usd_saved_per_analyst_hour": 15350.786424956266,
+            "usd_fraud_stopped": 5742193457.108,
+            "n_fraud_caught": 3595.0,
+            "n_candidates": 12935,
+            "n_reviewed": 12935,
+            "n_sla_breached": 0,
+            "n_pending": 0,
+            "gross_loss_avoided_by_source_usd": {
+              "auto_block": 5478536854.92,
+              "analyst": 263746477.18800005,
+              "otp": 0.0
+            },
+            "net_vs_approve_all_usd": 5741802452.108,
+            "sla_breach_rate": 0.0,
+            "wait_p95_hours": 2.0,
+            "review_rate": 0.02247259333900867,
+            "reviewed_rate": 0.02247259333900867,
+            "block_fpr": 4.546615045098924e-05,
+            "analyst_hours": 17150,
+            "cost_baseline_usd": 294529301.65,
+            "cost_policy_usd": 31263314.461999997,
+            "review_cost_usd": 51740.0,
+            "otp_cost_usd": 0.0,
+            "analyst_cost_usd": 428750.0,
+            "incremental_net_usd_saved": 61992856.22,
+            "incremental_net_usd_per_analyst_hour": 3614.743802915452
+          }
+        },
+        "validation_incremental_usd_p5_p95": [
+          9842181.068999998,
+          16845612.064000003
+        ]
+      }
+    },
+    "cost_of_sla_usd": 39287.64999999851,
+    "incremental_net_usd_per_analyst_hour": {
+      "val": 7058.1156333333365,
+      "test": 12791.574462500002,
+      "oot": 6471.885283007082
     },
     "value_recall_at_k": {
       "val": {
-        "average_precision": 0.9117922791239352,
+        "average_precision": 0.8860825572093044,
         "fraud_rate": 0.0006305252799340869,
         "rankings": {
           "p": [
             {
               "depth": 0.005,
               "k": 4965,
-              "recall_at_k": 0.9856230031948882,
-              "value_recall_at_k": 0.9984169311970924
+              "recall_at_k": 0.9728434504792333,
+              "value_recall_at_k": 0.996621795356533
             },
             {
               "depth": 0.01,
               "k": 9929,
-              "recall_at_k": 0.9952076677316294,
-              "value_recall_at_k": 0.9993771057666967
+              "recall_at_k": 0.9920127795527156,
+              "value_recall_at_k": 0.9986378144514929
             },
             {
               "depth": 0.02,
               "k": 19857,
-              "recall_at_k": 0.9984025559105432,
-              "value_recall_at_k": 0.9999346650697969
+              "recall_at_k": 0.9968051118210862,
+              "value_recall_at_k": 0.9995770633087171
             },
             {
               "depth": 0.05,
               "k": 49642,
               "recall_at_k": 1.0,
-              "value_recall_at_k": 1.0
+              "value_recall_at_k": 0.9999999999999999
             }
           ],
           "p_x_amount": [
             {
               "depth": 0.005,
               "k": 4965,
-              "recall_at_k": 0.9728434504792333,
-              "value_recall_at_k": 0.9984398720085897
+              "recall_at_k": 0.9584664536741214,
+              "value_recall_at_k": 0.9976444047384405
             },
             {
               "depth": 0.01,
               "k": 9929,
-              "recall_at_k": 0.9888178913738019,
-              "value_recall_at_k": 0.9997500640558531
+              "recall_at_k": 0.9808306709265175,
+              "value_recall_at_k": 0.9989118746172412
             },
             {
               "depth": 0.02,
               "k": 19857,
-              "recall_at_k": 0.9936102236421726,
-              "value_recall_at_k": 0.9998093570496722
+              "recall_at_k": 0.9968051118210862,
+              "value_recall_at_k": 0.9999726688727804
             },
             {
               "depth": 0.05,
               "k": 49642,
-              "recall_at_k": 0.9968051118210862,
-              "value_recall_at_k": 0.9999340845499021
+              "recall_at_k": 0.9984025559105432,
+              "value_recall_at_k": 0.9999803685012518
             }
           ]
         }
       },
       "test": {
-        "average_precision": 0.9046997922327351,
+        "average_precision": 0.8667268576436716,
         "fraud_rate": 0.0006750643607959368,
         "rankings": {
           "p": [
             {
               "depth": 0.005,
               "k": 5007,
-              "recall_at_k": 0.9792899408284024,
-              "value_recall_at_k": 0.9975115932184799
+              "recall_at_k": 0.9630177514792899,
+              "value_recall_at_k": 0.9966643953941849
             },
             {
               "depth": 0.01,
               "k": 10014,
-              "recall_at_k": 0.9955621301775148,
-              "value_recall_at_k": 0.999453816420451
+              "recall_at_k": 0.9940828402366864,
+              "value_recall_at_k": 0.9988969149531627
             },
             {
               "depth": 0.02,
               "k": 20028,
-              "recall_at_k": 1.0,
-              "value_recall_at_k": 1.0
+              "recall_at_k": 0.9970414201183432,
+              "value_recall_at_k": 0.9995762838658433
             },
             {
               "depth": 0.05,
@@ -212,84 +416,84 @@
             {
               "depth": 0.005,
               "k": 5007,
-              "recall_at_k": 0.9718934911242604,
-              "value_recall_at_k": 0.9989036489816513
+              "recall_at_k": 0.9408284023668639,
+              "value_recall_at_k": 0.9971921020532615
             },
             {
               "depth": 0.01,
               "k": 10014,
-              "recall_at_k": 0.9896449704142012,
-              "value_recall_at_k": 0.999617861118636
+              "recall_at_k": 0.9837278106508875,
+              "value_recall_at_k": 0.9992734159320057
             },
             {
               "depth": 0.02,
               "k": 20028,
-              "recall_at_k": 0.9955621301775148,
-              "value_recall_at_k": 0.9999975454172298
+              "recall_at_k": 0.992603550295858,
+              "value_recall_at_k": 0.9995697948207974
             },
             {
               "depth": 0.05,
               "k": 50070,
-              "recall_at_k": 0.9985207100591716,
-              "value_recall_at_k": 1.0000000000000002
+              "recall_at_k": 0.9940828402366864,
+              "value_recall_at_k": 0.9995762288850369
             }
           ]
         }
       },
       "oot": {
-        "average_precision": 0.9613661141707319,
+        "average_precision": 0.9441625891029395,
         "fraud_rate": 0.006490731249674247,
         "rankings": {
           "p": [
             {
               "depth": 0.005,
               "k": 2878,
-              "recall_at_k": 0.7617773019271948,
-              "value_recall_at_k": 0.9682279243493109
+              "recall_at_k": 0.7548179871520343,
+              "value_recall_at_k": 0.9689544177990781
             },
             {
               "depth": 0.01,
               "k": 5756,
-              "recall_at_k": 0.9635974304068522,
-              "value_recall_at_k": 0.996186567199337
+              "recall_at_k": 0.9448608137044968,
+              "value_recall_at_k": 0.9946697769266679
             },
             {
               "depth": 0.02,
               "k": 11512,
               "recall_at_k": 0.992237687366167,
-              "value_recall_at_k": 0.9991531431454082
+              "value_recall_at_k": 0.9993179933334171
             },
             {
               "depth": 0.05,
               "k": 28780,
-              "recall_at_k": 0.9989293361884368,
-              "value_recall_at_k": 0.9999280244103702
+              "recall_at_k": 0.9983940042826552,
+              "value_recall_at_k": 0.999875485341977
             }
           ],
           "p_x_amount": [
             {
               "depth": 0.005,
               "k": 2878,
-              "recall_at_k": 0.7475910064239829,
-              "value_recall_at_k": 0.9830180613893621
+              "recall_at_k": 0.7400963597430407,
+              "value_recall_at_k": 0.9802380791408875
             },
             {
               "depth": 0.01,
               "k": 5756,
-              "recall_at_k": 0.9518201284796574,
-              "value_recall_at_k": 0.9974732702421255
+              "recall_at_k": 0.931745182012848,
+              "value_recall_at_k": 0.9965798696778223
             },
             {
               "depth": 0.02,
               "k": 11512,
-              "recall_at_k": 0.987152034261242,
-              "value_recall_at_k": 0.9995744520631648
+              "recall_at_k": 0.9866167023554604,
+              "value_recall_at_k": 0.9995565211285568
             },
             {
               "depth": 0.05,
               "k": 28780,
-              "recall_at_k": 0.9941113490364025,
-              "value_recall_at_k": 0.9998527709373906
+              "recall_at_k": 0.9935760171306209,
+              "value_recall_at_k": 0.999795326915673
             }
           ]
         }
@@ -297,10 +501,36 @@
     },
     "levers": {
       "priority_rule": "expected_loss",
-      "n_analysts": 8,
       "chosen_on": "val",
-      "marginal_net_usd_per_analyst_hour": 1757.165833333321,
-      "next_analyst_marginal_net_usd_per_hour": -2745.8860000000027,
+      "n_analysts": 28,
+      "net_usd_saved": 50706603.24999999,
+      "net_usd_saved_per_analyst_hour": 30182.501934523803,
+      "usd_fraud_stopped": 824436406.95,
+      "n_fraud_caught": 603.1,
+      "n_candidates": 20271,
+      "n_reviewed": 11918,
+      "n_sla_breached": 8353,
+      "n_pending": 0,
+      "gross_loss_avoided_by_source_usd": {
+        "auto_block": 773646860.2,
+        "analyst": 50738910.525,
+        "otp": 65713.72499999999
+      },
+      "net_vs_approve_all_usd": 824353268.45,
+      "sla_breach_rate": 0.41206649893937153,
+      "wait_p95_hours": 5.0,
+      "review_rate": 0.02041753666061322,
+      "reviewed_rate": 0.012004153811908063,
+      "block_fpr": 1.3102236753386677e-05,
+      "analyst_hours": 1680,
+      "cost_baseline_usd": 56486960.45999999,
+      "cost_policy_usd": 5780357.209999999,
+      "review_cost_usd": 47672.0,
+      "otp_cost_usd": 8349.0,
+      "analyst_cost_usd": 42000.0,
+      "incremental_net_usd_saved": 11857634.264000006,
+      "incremental_net_usd_per_analyst_hour": 7058.1156333333365,
+      "marginal_net_usd_per_analyst_hour": 1073.6862999999275,
       "otp_fallback": "STEP_UP_OTP"
     }
   }

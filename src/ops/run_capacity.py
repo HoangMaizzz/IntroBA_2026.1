@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import subprocess
 from dataclasses import asdict, replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -24,11 +23,20 @@ VALUE_DEPTHS = (0.005, 0.01, 0.02, 0.05)
 SELECTION_ORDER = ("expected_loss", "net_value", "prob", "fifo")
 
 
-def _load_inputs(root, data_version):
+def _load_inputs(root, data_version, processed=None):
     scores_path = root / "artifacts/preds/champion_calibrated.npz"
     targets_path = root / "artifacts/preds/targets_and_amounts.npz"
     summary_path = root / "reports/modeling_summary.json"
-    processed = root / f"data/processed/{data_version}"
+    processed = processed or root / f"data/processed/{data_version}"
+    audit_path = root / "reports/score_source_check.json"
+    serving = audit_path.is_file()
+    if serving:
+        from src.models.serving_replay import digest
+        summary_path = root / "artifacts/champion.json"
+        scores_path = root / "artifacts/preds/serving_calibrated_v2.npz"
+        audit = json.loads(audit_path.read_text(encoding="utf-8"))
+        if digest(scores_path) != audit["score_archive_sha256"]:
+            raise ValueError("Serving score archive checksum differs from the replay audit.")
     paths = {split: processed / filename for split, (filename, _) in SPLITS.items()}
     required = [scores_path, summary_path, *paths.values()]
     missing = [str(path) for path in required if not path.is_file()]
@@ -38,15 +46,18 @@ def _load_inputs(root, data_version):
     import pandas as pd
     from sklearn.metrics import average_precision_score
 
-    contract = json.loads(summary_path.read_text(encoding="utf-8"))["champion_contract"]
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    contract = summary if serving else summary["champion_contract"]
     if contract["data_version"] != data_version:
         raise ValueError("Requested data version does not match the champion contract.")
     arrays = {}
     with np.load(scores_path, allow_pickle=False) as scores:
         for split, path in paths.items():
+            if serving and digest(path) != audit["splits"][split]["parquet_sha256"]:
+                raise ValueError(f"{split}: Parquet checksum differs from the serving replay.")
             frame = pd.read_parquet(path, columns=["step", "amount", "isFraud"])
             p = scores[split]
-            expected_rows = SPLITS[split][1]
+            expected_rows = audit["splits"][split]["rows"] if serving else SPLITS[split][1]
             if p.shape != (expected_rows,) or len(frame) != expected_rows:
                 raise ValueError(
                     f"{split}: expected {expected_rows:,} rows but got "
@@ -56,7 +67,7 @@ def _load_inputs(root, data_version):
             # Preserve file order so each row retains its saved prediction.
             arrays[split] = tuple(frame[name].to_numpy() for name in ("step", "amount", "isFraud")) + (p,)
 
-    if targets_path.is_file():
+    if not serving and targets_path.is_file():
         with np.load(targets_path, allow_pickle=False) as targets:
             for split, (step, amount, y, _) in arrays.items():
                 for prefix, expected in (("step", step), ("amt", amount), ("y", y)):
@@ -72,7 +83,7 @@ def _load_inputs(root, data_version):
         raise ValueError(
             f"Test AP alignment failed: calculated {actual_ap:.6f} vs champion {published_ap:.6f}."
         )
-    return arrays, contract, [path.relative_to(root).as_posix() for path in required], actual_ap
+    return arrays, contract, [Path(os.path.relpath(path, root)).as_posix() for path in required], actual_ap
 
 
 def _capacity_grid(step, p, policy, params):
@@ -82,17 +93,24 @@ def _capacity_grid(step, p, policy, params):
         return [0]
     peak = int(counts.max())
     upper = (peak + params.cases_per_analyst_hour - 1) // params.cases_per_analyst_hour
-    if upper <= 14:
-        return list(range(upper + 1))
-    return [0, *sorted(set(np.rint(np.geomspace(1, upper, 14)).astype(int).tolist()))]
+    return range(upper + 1)
 
 
-def _run(arrays, policy, params, seed):
-    return simulate_queue(*arrays, policy=policy, params=params, seed=seed)
+def _run(arrays, policy, params, seed, *, stochastic=False):
+    return simulate_queue(*arrays, policy=policy, params=params, seed=seed, stochastic=stochastic)
 
 
 def _summary(metrics):
     return {key: value for key, value in metrics.items() if key != "timeline"}
+
+
+def _incremental(metrics, baseline):
+    delta = metrics["net_usd_saved"] - baseline["net_usd_saved"]
+    hours = metrics["analyst_hours"]
+    return {
+        "incremental_net_usd_saved": delta,
+        "incremental_net_usd_per_analyst_hour": delta / hours if hours else None,
+    }
 
 
 def _curve(arrays, policy, params, seed):
@@ -100,42 +118,37 @@ def _curve(arrays, policy, params, seed):
     curve = []
     for n in _capacity_grid(step, p, policy, params):
         metrics = _summary(_run(arrays, replace(policy, n_analysts=n), params, seed))
-        point = {"n_analysts": n, **metrics, "marginal_net_usd_per_analyst_hour": None}
+        baseline = curve[0] if curve else metrics
+        marginal = None
         if curve:
             previous = curve[-1]
-            additional_hours = point["analyst_hours"] - previous["analyst_hours"]
-            point["marginal_net_usd_per_analyst_hour"] = (
-                point["net_usd_saved"] - previous["net_usd_saved"]
-            ) / additional_hours
-        curve.append(point)
+            extra_hours = metrics["analyst_hours"] - previous["analyst_hours"]
+            marginal = (metrics["net_usd_saved"] - previous["net_usd_saved"]) / extra_hours
+        curve.append({
+            "n_analysts": n, **metrics, **_incremental(metrics, baseline),
+            "marginal_net_usd_per_analyst_hour": marginal,
+        })
     return curve
 
 
 def _select(arrays, policy, params, seed):
-    curves, eligible = {}, []
+    curves = {}
     for rule in SELECTION_ORDER:
-        curve = _curve(arrays, replace(policy, priority_rule=rule), params, seed)
-        curves[rule] = curve
-        selected = curve[0]
-        for point in curve[1:]:
-            if point["marginal_net_usd_per_analyst_hour"] > params.analyst_hour_cost_usd:
-                selected = point
-        eligible.append((rule, selected))
-    rule, selected = max(eligible, key=lambda entry: entry[1]["net_usd_saved"])
-    additional = _run(
-        arrays, replace(policy, priority_rule=rule, n_analysts=selected["n_analysts"] + 1), params, seed
-    )
-    next_marginal = (
-        (additional["net_usd_saved"] - selected["net_usd_saved"])
-        / (additional["analyst_hours"] - selected["analyst_hours"])
-    )
-    return {
-        "priority_rule": rule,
-        "n_analysts": selected["n_analysts"],
-        "chosen_on": "val",
-        "marginal_net_usd_per_analyst_hour": selected["marginal_net_usd_per_analyst_hour"],
-        "next_analyst_marginal_net_usd_per_hour": next_marginal,
-    }, curves
+        # With fixed catch and review costs, net value preserves expected-loss order.
+        curves[rule] = curves["expected_loss"] if rule == "net_value" else _curve(
+            arrays, replace(policy, priority_rule=rule), params, seed
+        )
+    options = [
+        {"priority_rule": rule, "chosen_on": "val", **point}
+        for rule in SELECTION_ORDER if rule != "net_value" for point in curves[rule]
+    ]
+    a = max(options, key=lambda p: (p["net_usd_saved"], -p["n_analysts"]))
+    feasible = [
+        p for p in options if p["sla_breach_rate"] <= 0.10 and not p["n_pending"]
+        and (p["wait_p95_hours"] or 0) <= params.sla_hours
+    ]
+    b = max(feasible, key=lambda p: (p["net_usd_saved"], -p["n_analysts"])) if feasible else None
+    return a, b, curves
 
 
 def _ranking_metrics(arrays):
@@ -168,7 +181,7 @@ def _ranking_metrics(arrays):
 def build_results(arrays, contract, params, seed):
     """Pick staffing and priority only on val; apply them unchanged to test/OOT."""
     initial = QueuePolicy(contract["tau_review"], contract["tau_block"], "fifo", 0)
-    recommendation, curves = _select(arrays["val"], initial, params, seed)
+    recommendation, sla_option, curves = _select(arrays["val"], initial, params, seed)
     chosen = replace(initial, priority_rule=recommendation["priority_rule"],
                      n_analysts=recommendation["n_analysts"])
 
@@ -178,9 +191,10 @@ def build_results(arrays, contract, params, seed):
         table[rule] = {}
         for split, values in arrays.items():
             metrics = _summary(_run(values, replace(chosen, priority_rule=rule), params, seed))
+            no_staff = _run(values, replace(chosen, n_analysts=0), params, seed)
             baseline[split] = metrics["cost_baseline_usd"]
             table[rule][split] = {
-                **metrics,
+                **metrics, **_incremental(metrics, no_staff),
                 "average_precision": ranked[split]["average_precision"],
                 "fraud_rate": ranked[split]["fraud_rate"],
             }
@@ -194,13 +208,37 @@ def build_results(arrays, contract, params, seed):
     }
     for key, values in settings.items():
         for value in values:
-            if value == getattr(params, key):
-                rec = recommendation
-            else:
-                rec, _ = _select(arrays["val"], initial, replace(params, **{key: value}), seed)
-            sensitivity.append({"parameter": key, "value": value, **rec})
+            settings_params = replace(params, **{key: value})
+            metrics = _summary(_run(arrays["val"], chosen, settings_params, seed))
+            sensitivity.append({"parameter": key, "value": value, **metrics})
+
+    options = {}
+    for name, point in (("A", recommendation), ("B", sla_option)):
+        if point is None:
+            continue
+        policy = replace(chosen, priority_rule=point["priority_rule"], n_analysts=point["n_analysts"])
+        estimates = {}
+        for split, values in arrays.items():
+            reference = replace(policy, n_analysts=0)
+            base = _run(values, reference, params, seed)
+            metrics = _summary(_run(values, policy, params, seed))
+            estimates[split] = {**metrics, **_incremental(metrics, base)}
+        deltas = []
+        for sampled_seed in range(seed, seed + 20):
+            values = arrays["val"]
+            pair = [_run(values, p, params, sampled_seed, stochastic=True)["net_usd_saved"]
+                    for p in (policy, reference)]
+            deltas.append(pair[0] - pair[1])
+        options[name] = {
+            **asdict(policy), "metrics": estimates,
+            "validation_incremental_usd_p5_p95": np.percentile(deltas, [5, 95]).tolist(),
+        }
+    cost_of_sla = (recommendation["net_usd_saved"] - sla_option["net_usd_saved"]
+                   if sla_option is not None else None)
 
     test = _run(arrays["test"], chosen, params, seed)
+    for hour in test["timeline"]:
+        hour.pop("resolved_wait_hours")
     # Tabular metrics remain available for each measured grid point.
     # Only the fixed val-selected configuration is used to produce the test timeline.
     return {
@@ -214,6 +252,8 @@ def build_results(arrays, contract, params, seed):
         "rules": table,
         "capacity_curve": curves,
         "recommended": recommendation,
+        "staffing_options": options,
+        "cost_of_sla_usd": cost_of_sla,
         "sensitivity": sensitivity,
         "value_recall_at_k": ranked,
         "test_timeline": test["timeline"],
@@ -239,10 +279,10 @@ def _save_figures(report, directory):
     points = report["capacity_curve"][rec["priority_rule"]]
     n = [p["n_analysts"] for p in points]
     fig, ax = plt.subplots(figsize=(8, 4))
-    keys = ("net_usd_saved_per_analyst_hour", "marginal_net_usd_per_analyst_hour")
-    for key, label in zip(keys, ("Average net savings", "Marginal net savings")):
+    keys = ("incremental_net_usd_per_analyst_hour", "marginal_net_usd_per_analyst_hour")
+    for key, label in zip(keys, ("Incremental savings vs zero staff", "Marginal net savings")):
         ax.plot(n, [p[key] for p in points], marker="o", label=label)
-    ax.axhline(report["parameters"]["analyst_hour_cost_usd"], linestyle="--", label="Staff cost")
+    ax.axhline(0, linestyle="--", label="Break-even after staff cost")
     ax.axvline(rec["n_analysts"], linestyle=":", label="Selected staffing")
     ax.set(title=f"Validation capacity curve ({rec['priority_rule']})", xlabel="Staffing (analysts)",
            ylabel="Net savings (USD / analyst-hour)")
@@ -281,21 +321,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-version", default="v2", choices=["v2"])
     parser.add_argument("--root", type=Path, default=Path(os.getenv("FRAUD_OUT_ROOT", ".")))
+    parser.add_argument("--processed-dir", type=Path)
     parser.add_argument("--seed", type=int, default=RANDOM_SEED)
     args = parser.parse_args()
     try:
-        arrays, contract, paths, test_ap = _load_inputs(args.root, args.data_version)
+        arrays, contract, paths, test_ap = _load_inputs(args.root, args.data_version, args.processed_dir)
     except (FileNotFoundError, ValueError) as exc:
         parser.exit(2, f"Capacity analysis stopped before output: {exc}\n")
 
     params = OpsConfig()
     result = build_results(arrays, contract, params, args.seed)
-    git_commit = subprocess.run(
-        ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True,
-        cwd=Path(__file__).resolve().parents[2],
-    ).stdout.strip()
     meta = {"data_version": args.data_version, "created_at": datetime.now(timezone.utc).isoformat(),
-            "git_commit": git_commit}
+            "revision": contract.get("revision", "historical")}
     report = {**meta, **result, "alignment_test_ap": test_ap, "source_files": paths}
     rec = result["recommended"]
     policy = QueuePolicy(contract["tau_review"], contract["tau_block"],
@@ -303,7 +340,10 @@ def main():
 
     _save_figures(report, args.root / "reports/figures")
     _write_json(args.root / "reports/ops_capacity_v2.json", report)
-    _write_json(args.root / "artifacts/ops_policy.json", {**meta, **asdict(policy), **asdict(params)})
+    _write_json(args.root / "artifacts/ops_policy.json", {
+        **meta, **asdict(policy), **asdict(params), "staffing_options": result["staffing_options"],
+        "cost_of_sla_usd": result["cost_of_sla_usd"],
+    })
     print(f"Test AP alignment passed ({test_ap:.6f}); validation selected {policy}.")
 
 

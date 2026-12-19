@@ -10,6 +10,9 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 
+from src.config import COST_CONFIG
+
+
 DEFAULT_DB_PATH = "data/runtime/fraud_ops.db"
 
 
@@ -113,9 +116,9 @@ class FraudOpsStore:
         where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         sql = (
             f"SELECT * FROM transactions {where_sql} "
-            "ORDER BY expected_dollar_risk DESC, created_at DESC LIMIT ?"
+            "ORDER BY (expected_dollar_risk + calibrated_prob * ?) DESC, created_at ASC, tx_id ASC LIMIT ?"
         )
-        params.append(int(limit))
+        params.extend((COST_CONFIG.chargeback_fee_usd, int(limit)))
         with self._connect() as conn:
             rows = conn.execute(sql, params).fetchall()
 

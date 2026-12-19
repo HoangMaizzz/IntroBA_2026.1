@@ -28,7 +28,7 @@ docker compose up -d
 - FastAPI Swagger Docs: `http://localhost:8000/docs`
 - Health Check: `http://localhost:8000/health`
 - Local API benchmark: p50 86.2 ms, p95 343.1 ms across 500 sequential champion requests on the development machine ([latency run](reports/latency.json)). Re-run from the checkout with `python -m scripts.measure_latency`.
-- The API regression fixture uses an independent offline replay of the deployed XGBoost and PyTorch checkpoints. Its feature snapshot was reconstructed with the historical context generator and the v2 feature pipeline. The [fixture provenance](tests/fixtures/golden_20.metadata.json) records differences from the historical score archive. The current v2 generator needs a matched set of training and serving artifacts before deployment.
+- The deployed model replay achieved test AP **0.8667**. See the [technical handoff](docs/technical_handoff.md), [decision memo](docs/decision_memo.md) and [score audit](reports/score_source_check.json). Benchmark AP **0.9047** belongs to the earlier prediction archive.
 
 ## 3. Retrain from Scratch
 
@@ -69,8 +69,9 @@ If a stage fails, the runner prints the stage number and the exact `--from-step`
 | 6 | train_classical_models | `src/models/train_classical.py` |
 | 7 | train_dl_models | `src/models/train_dl.py` |
 | 8 | evaluate_and_explain | `src/models/evaluate_and_explain.py` |
-| 9 | ops_capacity (v2) | `src/ops/run_capacity.py` |
-| 10 | run_monitoring | `src/monitoring/run_monitoring.py` |
+| 9 | Replay deployed model on v2 holdouts | src/models/serving_replay.py |
+| 10 | Optimize staffing and simulate the queue | src/ops/run_capacity.py |
+| 11 | Replay chronological OOT monitoring | src/monitoring/run_oot_monitoring.py |
 
 The [analyst capacity analysis](docs/ops_capacity.md) evaluates the v2 champion
 after confirming that its scores align with the corresponding feature rows.
@@ -81,7 +82,7 @@ after confirming that its scores align with the corresponding feature rows.
 | --- | --- | --- |
 | `FRAUD_OUT_ROOT` | `.` | Root folder for `data/`, `reports/`, `docs/`, `artifacts/` |
 | `RAW_DATA_PATH` | `data/raw/PS_20174392719_1491204439457_log.csv` | PaySim CSV location |
-| `DATA_VERSION` | `v1` | `v1` writes to `data/processed/`; any other value (e.g. `v2`) writes to `data/processed/<version>/` |
+| `DATA_VERSION` | `v2` | `v1` writes to `data/processed/`; any other value (e.g. `v2`) writes to `data/processed/<version>/` |
 | `XGB_DEVICE` | `cpu` | Set to `cuda` for GPU training |
 
 Example (data version 2): `DATA_VERSION=v2 python run_pipeline.py --from-step 3`

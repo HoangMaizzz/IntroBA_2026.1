@@ -1,0 +1,790 @@
+{
+  "revision": "v2-serving-replay",
+  "model_name": "gbdt_dl_blend",
+  "reference": {
+    "split": "train",
+    "rows": 50000,
+    "seed": 42
+  },
+  "validation_baseline_ap": 0.8860825572093044,
+  "label_delay_windows": 1,
+  "windows": [
+    {
+      "start_step": 401,
+      "end_step": 424,
+      "rows": 209359,
+      "feature_psi": {
+        "amount": 0.00831,
+        "oldbalanceOrg": 0.00255,
+        "ip_to_billing_distance_km": 6e-05,
+        "account_age_days": 0.01508,
+        "failed_payment_attempts_24h": 8e-05,
+        "prior_tx_count_24h": 0.02029,
+        "velocity_burst_score": 0.44048
+      },
+      "score_psi": 0.00189,
+      "high_drift": false,
+      "review_rate": 0.020624859690770398,
+      "label_metrics_from": null,
+      "label_metrics": null,
+      "queue": {
+        "A": {
+          "reviewed": 2894,
+          "breached": 1424,
+          "resolved": 4318,
+          "breach_rate": 0.32978230662343677,
+          "p95_wait_hours": 5.0,
+          "backlog": 0,
+          "arrivals": 4318
+        },
+        "B": {
+          "reviewed": 4318,
+          "breached": 0,
+          "resolved": 4318,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 2.0,
+          "backlog": 0,
+          "arrivals": 4318
+        }
+      },
+      "triggers": {
+        "sla_A": "Escalate staffing or send eligible overflow to OTP."
+      }
+    },
+    {
+      "start_step": 425,
+      "end_step": 448,
+      "rows": 17118,
+      "feature_psi": {
+        "amount": 0.02044,
+        "oldbalanceOrg": 0.02127,
+        "ip_to_billing_distance_km": 0.00046,
+        "account_age_days": 0.01486,
+        "failed_payment_attempts_24h": 0.0,
+        "prior_tx_count_24h": 1.03718,
+        "velocity_burst_score": 2.3326
+      },
+      "score_psi": 0.0274,
+      "high_drift": true,
+      "review_rate": 0.02821591307395724,
+      "label_metrics_from": [
+        401,
+        424
+      ],
+      "label_metrics": {
+        "fraud_rate": 0.0014711571988784815,
+        "average_precision": 0.8910293290429552,
+        "flagged_precision": 0.06757649130530487,
+        "flagged_recall": 0.9967532467532467,
+        "flagged_f1": 0.12657184085755516,
+        "auto_block_fpr": 4.30516955192752e-05
+      },
+      "queue": {
+        "A": {
+          "reviewed": 483,
+          "breached": 0,
+          "resolved": 483,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 483
+        },
+        "B": {
+          "reviewed": 483,
+          "breached": 0,
+          "resolved": 483,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 483
+        }
+      },
+      "triggers": {}
+    },
+    {
+      "start_step": 449,
+      "end_step": 472,
+      "rows": 16601,
+      "feature_psi": {
+        "amount": 0.00267,
+        "oldbalanceOrg": 0.00557,
+        "ip_to_billing_distance_km": 0.00077,
+        "account_age_days": 0.02252,
+        "failed_payment_attempts_24h": 0.00014,
+        "prior_tx_count_24h": 3.78399,
+        "velocity_burst_score": 3.3312
+      },
+      "score_psi": 0.0064,
+      "high_drift": true,
+      "review_rate": 0.028733208842840793,
+      "label_metrics_from": [
+        425,
+        448
+      ],
+      "label_metrics": {
+        "fraud_rate": 0.014604509872648674,
+        "average_precision": 0.9724614296263681,
+        "flagged_precision": 0.37936267071320184,
+        "flagged_recall": 1.0,
+        "flagged_f1": 0.5500550055005501,
+        "auto_block_fpr": 0.0
+      },
+      "queue": {
+        "A": {
+          "reviewed": 477,
+          "breached": 0,
+          "resolved": 477,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 477
+        },
+        "B": {
+          "reviewed": 477,
+          "breached": 0,
+          "resolved": 477,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 477
+        }
+      },
+      "triggers": {
+        "persistent_feature_drift": "Investigate upstream changes and prepare a retraining candidate."
+      }
+    },
+    {
+      "start_step": 473,
+      "end_step": 496,
+      "rows": 25549,
+      "feature_psi": {
+        "amount": 0.00425,
+        "oldbalanceOrg": 0.0053,
+        "ip_to_billing_distance_km": 0.00016,
+        "account_age_days": 0.02399,
+        "failed_payment_attempts_24h": 2e-05,
+        "prior_tx_count_24h": 2.74666,
+        "velocity_burst_score": 3.30628
+      },
+      "score_psi": 0.01036,
+      "high_drift": true,
+      "review_rate": 0.02387568985087479,
+      "label_metrics_from": [
+        449,
+        472
+      ],
+      "label_metrics": {
+        "fraud_rate": 0.014938859104873201,
+        "average_precision": 0.9718732423702955,
+        "flagged_precision": 0.38271604938271603,
+        "flagged_recall": 1.0,
+        "flagged_f1": 0.5535714285714286,
+        "auto_block_fpr": 6.115085916957133e-05
+      },
+      "queue": {
+        "A": {
+          "reviewed": 610,
+          "breached": 0,
+          "resolved": 610,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 610
+        },
+        "B": {
+          "reviewed": 610,
+          "breached": 0,
+          "resolved": 610,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 610
+        }
+      },
+      "triggers": {
+        "persistent_feature_drift": "Investigate upstream changes and prepare a retraining candidate."
+      }
+    },
+    {
+      "start_step": 497,
+      "end_step": 520,
+      "rows": 26350,
+      "feature_psi": {
+        "amount": 0.00233,
+        "oldbalanceOrg": 0.004,
+        "ip_to_billing_distance_km": 0.00061,
+        "account_age_days": 0.02618,
+        "failed_payment_attempts_24h": 0.00019,
+        "prior_tx_count_24h": 3.267,
+        "velocity_burst_score": 3.03767
+      },
+      "score_psi": 0.01231,
+      "high_drift": true,
+      "review_rate": 0.02064516129032258,
+      "label_metrics_from": [
+        473,
+        496
+      ],
+      "label_metrics": {
+        "fraud_rate": 0.009080590238365494,
+        "average_precision": 0.9535705433278707,
+        "flagged_precision": 0.30247718383311606,
+        "flagged_recall": 1.0,
+        "flagged_f1": 0.4644644644644645,
+        "auto_block_fpr": 7.899830153651697e-05
+      },
+      "queue": {
+        "A": {
+          "reviewed": 544,
+          "breached": 0,
+          "resolved": 544,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 544
+        },
+        "B": {
+          "reviewed": 544,
+          "breached": 0,
+          "resolved": 544,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 544
+        }
+      },
+      "triggers": {
+        "persistent_feature_drift": "Investigate upstream changes and prepare a retraining candidate."
+      }
+    },
+    {
+      "start_step": 521,
+      "end_step": 544,
+      "rows": 59283,
+      "feature_psi": {
+        "amount": 0.00548,
+        "oldbalanceOrg": 0.0038,
+        "ip_to_billing_distance_km": 0.00027,
+        "account_age_days": 0.029,
+        "failed_payment_attempts_24h": 0.0,
+        "prior_tx_count_24h": 2.01243,
+        "velocity_burst_score": 2.09041
+      },
+      "score_psi": 0.00964,
+      "high_drift": true,
+      "review_rate": 0.01786346844795304,
+      "label_metrics_from": [
+        497,
+        520
+      ],
+      "label_metrics": {
+        "fraud_rate": 0.010094876660341557,
+        "average_precision": 0.9683690719329539,
+        "flagged_precision": 0.36388508891928867,
+        "flagged_recall": 1.0,
+        "flagged_f1": 0.5336008024072216,
+        "auto_block_fpr": 3.8337678270203954e-05
+      },
+      "queue": {
+        "A": {
+          "reviewed": 1059,
+          "breached": 0,
+          "resolved": 1059,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 1059
+        },
+        "B": {
+          "reviewed": 1059,
+          "breached": 0,
+          "resolved": 1059,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 1059
+        }
+      },
+      "triggers": {
+        "persistent_feature_drift": "Investigate upstream changes and prepare a retraining candidate."
+      }
+    },
+    {
+      "start_step": 545,
+      "end_step": 568,
+      "rows": 45497,
+      "feature_psi": {
+        "amount": 0.0028,
+        "oldbalanceOrg": 0.00541,
+        "ip_to_billing_distance_km": 0.00013,
+        "account_age_days": 0.0328,
+        "failed_payment_attempts_24h": 7e-05,
+        "prior_tx_count_24h": 1.73887,
+        "velocity_burst_score": 1.54093
+      },
+      "score_psi": 0.01502,
+      "high_drift": true,
+      "review_rate": 0.02035299030705321,
+      "label_metrics_from": [
+        521,
+        544
+      ],
+      "label_metrics": {
+        "fraud_rate": 0.004115851087158207,
+        "average_precision": 0.9287215748070536,
+        "flagged_precision": 0.19983552631578946,
+        "flagged_recall": 0.9959016393442623,
+        "flagged_f1": 0.33287671232876714,
+        "auto_block_fpr": 3.387591253239384e-05
+      },
+      "queue": {
+        "A": {
+          "reviewed": 926,
+          "breached": 0,
+          "resolved": 926,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 926
+        },
+        "B": {
+          "reviewed": 926,
+          "breached": 0,
+          "resolved": 926,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 926
+        }
+      },
+      "triggers": {
+        "persistent_feature_drift": "Investigate upstream changes and prepare a retraining candidate."
+      }
+    },
+    {
+      "start_step": 569,
+      "end_step": 592,
+      "rows": 45713,
+      "feature_psi": {
+        "amount": 0.00228,
+        "oldbalanceOrg": 0.00675,
+        "ip_to_billing_distance_km": 0.00027,
+        "account_age_days": 0.04011,
+        "failed_payment_attempts_24h": 5e-05,
+        "prior_tx_count_24h": 2.1551,
+        "velocity_burst_score": 1.83887
+      },
+      "score_psi": 0.01505,
+      "high_drift": true,
+      "review_rate": 0.023078774090521295,
+      "label_metrics_from": [
+        545,
+        568
+      ],
+      "label_metrics": {
+        "fraud_rate": 0.005758621447567972,
+        "average_precision": 0.9523030790010438,
+        "flagged_precision": 0.23417721518987342,
+        "flagged_recall": 0.9885496183206107,
+        "flagged_f1": 0.3786549707602339,
+        "auto_block_fpr": 4.421355145352051e-05
+      },
+      "queue": {
+        "A": {
+          "reviewed": 1055,
+          "breached": 0,
+          "resolved": 1055,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 1055
+        },
+        "B": {
+          "reviewed": 1055,
+          "breached": 0,
+          "resolved": 1055,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 1055
+        }
+      },
+      "triggers": {
+        "persistent_feature_drift": "Investigate upstream changes and prepare a retraining candidate."
+      }
+    },
+    {
+      "start_step": 593,
+      "end_step": 616,
+      "rows": 33795,
+      "feature_psi": {
+        "amount": 0.02979,
+        "oldbalanceOrg": 0.00995,
+        "ip_to_billing_distance_km": 0.00036,
+        "account_age_days": 0.04254,
+        "failed_payment_attempts_24h": 7e-05,
+        "prior_tx_count_24h": 1.83035,
+        "velocity_burst_score": 1.55717
+      },
+      "score_psi": 0.02357,
+      "high_drift": true,
+      "review_rate": 0.02781476549785471,
+      "label_metrics_from": [
+        569,
+        592
+      ],
+      "label_metrics": {
+        "fraud_rate": 0.00564390873493317,
+        "average_precision": 0.9480061019581406,
+        "flagged_precision": 0.20958570268074736,
+        "flagged_recall": 1.0,
+        "flagged_f1": 0.3465413028878442,
+        "auto_block_fpr": 6.599934000659993e-05
+      },
+      "queue": {
+        "A": {
+          "reviewed": 940,
+          "breached": 0,
+          "resolved": 940,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 940
+        },
+        "B": {
+          "reviewed": 940,
+          "breached": 0,
+          "resolved": 940,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 940
+        }
+      },
+      "triggers": {
+        "persistent_feature_drift": "Investigate upstream changes and prepare a retraining candidate."
+      }
+    },
+    {
+      "start_step": 617,
+      "end_step": 640,
+      "rows": 11729,
+      "feature_psi": {
+        "amount": 0.00472,
+        "oldbalanceOrg": 0.01485,
+        "ip_to_billing_distance_km": 0.00057,
+        "account_age_days": 0.04153,
+        "failed_payment_attempts_24h": 0.00031,
+        "prior_tx_count_24h": 2.74508,
+        "velocity_burst_score": 2.69355
+      },
+      "score_psi": 0.01112,
+      "high_drift": true,
+      "review_rate": 0.02958478983715577,
+      "label_metrics_from": [
+        593,
+        616
+      ],
+      "label_metrics": {
+        "fraud_rate": 0.007575085071756177,
+        "average_precision": 0.9277480355630822,
+        "flagged_precision": 0.2311191992720655,
+        "flagged_recall": 0.9921875,
+        "flagged_f1": 0.37490774907749075,
+        "auto_block_fpr": 2.9816035063657236e-05
+      },
+      "queue": {
+        "A": {
+          "reviewed": 347,
+          "breached": 0,
+          "resolved": 347,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 347
+        },
+        "B": {
+          "reviewed": 347,
+          "breached": 0,
+          "resolved": 347,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 347
+        }
+      },
+      "triggers": {
+        "persistent_feature_drift": "Investigate upstream changes and prepare a retraining candidate."
+      }
+    },
+    {
+      "start_step": 641,
+      "end_step": 664,
+      "rows": 14324,
+      "feature_psi": {
+        "amount": 0.01355,
+        "oldbalanceOrg": 0.01238,
+        "ip_to_billing_distance_km": 0.00077,
+        "account_age_days": 0.05798,
+        "failed_payment_attempts_24h": 1e-05,
+        "prior_tx_count_24h": 3.85707,
+        "velocity_burst_score": 3.1305
+      },
+      "score_psi": 0.01293,
+      "high_drift": true,
+      "review_rate": 0.03309131527506283,
+      "label_metrics_from": [
+        617,
+        640
+      ],
+      "label_metrics": {
+        "fraud_rate": 0.022849347770483416,
+        "average_precision": 0.973983152445157,
+        "flagged_precision": 0.5297619047619048,
+        "flagged_recall": 0.996268656716418,
+        "flagged_f1": 0.6917098445595855,
+        "auto_block_fpr": 8.725242125468982e-05
+      },
+      "queue": {
+        "A": {
+          "reviewed": 474,
+          "breached": 0,
+          "resolved": 474,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 474
+        },
+        "B": {
+          "reviewed": 474,
+          "breached": 0,
+          "resolved": 474,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 474
+        }
+      },
+      "triggers": {
+        "persistent_feature_drift": "Investigate upstream changes and prepare a retraining candidate."
+      }
+    },
+    {
+      "start_step": 665,
+      "end_step": 688,
+      "rows": 36519,
+      "feature_psi": {
+        "amount": 0.00734,
+        "oldbalanceOrg": 0.00494,
+        "ip_to_billing_distance_km": 0.0005,
+        "account_age_days": 0.0593,
+        "failed_payment_attempts_24h": 8e-05,
+        "prior_tx_count_24h": 2.91798,
+        "velocity_burst_score": 2.48838
+      },
+      "score_psi": 0.01368,
+      "high_drift": true,
+      "review_rate": 0.020756318628659055,
+      "label_metrics_from": [
+        641,
+        664
+      ],
+      "label_metrics": {
+        "fraud_rate": 0.018709857581681096,
+        "average_precision": 0.9501802891016526,
+        "flagged_precision": 0.416796267496112,
+        "flagged_recall": 1.0,
+        "flagged_f1": 0.5883644346871569,
+        "auto_block_fpr": 0.00021343198634035288
+      },
+      "queue": {
+        "A": {
+          "reviewed": 758,
+          "breached": 0,
+          "resolved": 758,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 758
+        },
+        "B": {
+          "reviewed": 758,
+          "breached": 0,
+          "resolved": 758,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 758
+        }
+      },
+      "triggers": {
+        "persistent_feature_drift": "Investigate upstream changes and prepare a retraining candidate."
+      }
+    },
+    {
+      "start_step": 689,
+      "end_step": 712,
+      "rows": 29199,
+      "feature_psi": {
+        "amount": 0.00974,
+        "oldbalanceOrg": 0.03322,
+        "ip_to_billing_distance_km": 0.00043,
+        "account_age_days": 0.06044,
+        "failed_payment_attempts_24h": 3e-05,
+        "prior_tx_count_24h": 1.93691,
+        "velocity_burst_score": 1.92942
+      },
+      "score_psi": 0.02838,
+      "high_drift": true,
+      "review_rate": 0.022945991301071954,
+      "label_metrics_from": [
+        665,
+        688
+      ],
+      "label_metrics": {
+        "fraud_rate": 0.006407623428900024,
+        "average_precision": 0.946024631838038,
+        "flagged_precision": 0.2549450549450549,
+        "flagged_recall": 0.9914529914529915,
+        "flagged_f1": 0.40559440559440557,
+        "auto_block_fpr": 0.0
+      },
+      "queue": {
+        "A": {
+          "reviewed": 670,
+          "breached": 0,
+          "resolved": 670,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 670
+        },
+        "B": {
+          "reviewed": 670,
+          "breached": 0,
+          "resolved": 670,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 670
+        }
+      },
+      "triggers": {
+        "persistent_feature_drift": "Investigate upstream changes and prepare a retraining candidate."
+      }
+    },
+    {
+      "start_step": 713,
+      "end_step": 736,
+      "rows": 4474,
+      "feature_psi": {
+        "amount": 0.0341,
+        "oldbalanceOrg": 0.63763,
+        "ip_to_billing_distance_km": 0.00147,
+        "account_age_days": 0.05505,
+        "failed_payment_attempts_24h": 1e-05,
+        "prior_tx_count_24h": 3.31436,
+        "velocity_burst_score": 2.67069
+      },
+      "score_psi": 0.07435,
+      "high_drift": true,
+      "review_rate": 0.052302190433616454,
+      "label_metrics_from": [
+        689,
+        712
+      ],
+      "label_metrics": {
+        "fraud_rate": 0.009520874002534334,
+        "average_precision": 0.9668674490191389,
+        "flagged_precision": 0.32629107981220656,
+        "flagged_recall": 1.0,
+        "flagged_f1": 0.4920353982300885,
+        "auto_block_fpr": 3.4576951004460425e-05
+      },
+      "queue": {
+        "A": {
+          "reviewed": 234,
+          "breached": 0,
+          "resolved": 234,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 234
+        },
+        "B": {
+          "reviewed": 234,
+          "breached": 0,
+          "resolved": 234,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 234
+        }
+      },
+      "triggers": {
+        "persistent_feature_drift": "Investigate upstream changes and prepare a retraining candidate.",
+        "review_guardrail": "Review the admission threshold and analyst capacity."
+      }
+    },
+    {
+      "start_step": 737,
+      "end_step": 743,
+      "rows": 80,
+      "feature_psi": {
+        "amount": 3.22229,
+        "oldbalanceOrg": 3.21759,
+        "ip_to_billing_distance_km": 0.12558,
+        "account_age_days": 0.30506,
+        "failed_payment_attempts_24h": 0.04785,
+        "prior_tx_count_24h": 8.51012,
+        "velocity_burst_score": 8.22731
+      },
+      "score_psi": 8.36771,
+      "high_drift": true,
+      "review_rate": 0.5,
+      "label_metrics_from": [
+        713,
+        736
+      ],
+      "label_metrics": {
+        "fraud_rate": 0.06347787215020116,
+        "average_precision": 0.9816520807645076,
+        "flagged_precision": 0.6771084337349398,
+        "flagged_recall": 0.9894366197183099,
+        "flagged_f1": 0.804005722460658,
+        "auto_block_fpr": 0.0
+      },
+      "queue": {
+        "A": {
+          "reviewed": 40,
+          "breached": 0,
+          "resolved": 40,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 40
+        },
+        "B": {
+          "reviewed": 40,
+          "breached": 0,
+          "resolved": 40,
+          "breach_rate": 0.0,
+          "p95_wait_hours": 0.0,
+          "backlog": 0,
+          "arrivals": 40
+        }
+      },
+      "triggers": {
+        "persistent_feature_drift": "Investigate upstream changes and prepare a retraining candidate.",
+        "score_drift": "Check the score distribution, calibration and upstream inputs.",
+        "review_guardrail": "Review the admission threshold and analyst capacity."
+      }
+    }
+  ],
+  "last_three_windows_staffing_scenario": {
+    "start_step": 689,
+    "selection": "Retrospective only. Deployment staffing is fixed on validation.",
+    "A": 5,
+    "B": 5
+  }
+}

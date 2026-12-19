@@ -68,7 +68,7 @@ class FraudPredictor:
         self.w_dl = float(blend_w["dl_tabular_resnet_focal"])
 
     def prepare_feature_matrices(
-        self, records: List[Dict[str, Any]]
+        self, records: List[Dict[str, Any]] | pd.DataFrame
     ) -> Tuple[pd.DataFrame, np.ndarray, np.ndarray]:
         """Apply Module 3 cleaning & Module 4 causal feature transforms to raw dicts."""
         df = pd.DataFrame(records).copy()
@@ -218,7 +218,7 @@ class FraudPredictor:
         return X_tree, X_dl_cont, X_dl_cat
 
     def predict_batch_arrays(
-        self, records: List[Dict[str, Any]]
+        self, records: List[Dict[str, Any]] | pd.DataFrame
     ) -> Tuple[Dict[str, np.ndarray], Dict[str, np.ndarray], pd.DataFrame]:
         """Return calibrated & raw scores for all 3 serving models across a batch."""
         X_tree, X_dl_cont, X_dl_cat = self.prepare_feature_matrices(records)

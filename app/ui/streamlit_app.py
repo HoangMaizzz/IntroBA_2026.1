@@ -135,6 +135,7 @@ except Exception as exc:  # noqa: BLE001
 model_choice = st.sidebar.selectbox(
     "Scoring model",
     MODEL_KEYS,
+    index=MODEL_KEYS.index(health["champion_model"]),
     format_func=lambda k: MODEL_LABELS[k],
     help="Model used to score newly simulated or submitted transactions. Closed cases keep the model that scored them.",
 )
@@ -175,7 +176,10 @@ Simulated traffic is *enriched* with suspicious cases so there is something to r
 # Main layout
 # ---------------------------------------------------------------------------
 st.title("Payment Fraud Review Desk")
-tab_queue, tab_try, tab_health = st.tabs(["📋 Review Queue", "🧪 Try a Transaction", "📊 Model Health & Policy"])
+st.caption(f'Deployed champion · {MODEL_LABELS[health["champion_model"]]}')
+tab_queue, tab_try, tab_health, tab_capacity, tab_oot = st.tabs([
+    "Review Queue", "Try a Transaction", "Model Benchmark", "Staffing Capacity", "OOT Monitoring",
+])
 
 
 # ===========================================================================
@@ -192,13 +196,13 @@ def _case_row(it: Dict[str, Any]) -> Dict[str, Any]:
         "AUTO_RESOLVED": "Auto-blocked" if it["decision"] == "AUTO_BLOCK" else "Auto-approved",
     }.get(it["disposition"], it["disposition"])
     return {
-        "Priority": priority_for(it["expected_dollar_risk"], it["decision"]),
+        "Priority": priority_for(it["expected_loss_usd"], it["decision"]),
         "Waiting": fmt_age(mins),
         "SLA": sla_label(mins) if pending else "",
         "Type": it["tx_type"],
         "Amount": it["amount"],
         "Fraud risk %": it["calibrated_prob"] * 100.0,
-        "Expected loss": it["expected_dollar_risk"],
+        "Expected loss": it["expected_loss_usd"],
         "Top signals": ", ".join(r["short"] for r in reasons[:3]) or "—",
         "Status": status,
         "Case ID": it["tx_id"],
@@ -261,7 +265,7 @@ def render_case_detail(case: Dict[str, Any], thresholds: Dict[str, Any], qv: int
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Fraud probability", fmt_prob(case["calibrated_prob"]),
               help="Calibrated model estimate that this payment is fraud. Typical payment ≈ 0.07%.")
-    m2.metric("Expected loss", usd(case["expected_dollar_risk"]), help="Probability × amount. Drives queue order.")
+    m2.metric("Expected loss", usd(case["expected_loss_usd"]), help="Probability × amount. Drives queue order.")
     m3.metric("Waiting", fmt_age(mins), delta=sla_label(mins) if case["disposition"] == "PENDING" else None, delta_color="off")
     m4.metric("Models that would escalate", f"{n_esc} of {len(agree)}",
               help="How many of the three serving models (XGBoost, deep learning, blend) would send this to a human.")
@@ -379,7 +383,7 @@ with tab_queue:
             key=f"queue_table_{qv}_{view}",
             column_config={
                 "Amount": st.column_config.NumberColumn(format="dollar"),
-                "Expected loss": st.column_config.NumberColumn(format="dollar", help="Probability × amount"),
+                "Expected loss": st.column_config.NumberColumn(format="dollar", help="Probability × (amount + chargeback fee)"),
                 "Fraud risk %": st.column_config.NumberColumn(format="%.2f%%", help="Calibrated fraud probability"),
                 "Top signals": st.column_config.TextColumn(width="large"),
             },
@@ -395,6 +399,20 @@ with tab_queue:
 # TAB 2 — TRY A TRANSACTION (real-time scoring simulator)
 # ===========================================================================
 with tab_try:
+    demo_path = Path("artifacts/demo_transactions.json")
+    if demo_path.is_file():
+        cases = json.loads(demo_path.read_text(encoding="utf-8"))
+        for column, (label, decision) in zip(st.columns(3), [
+            ("Approve example", "AUTO_APPROVE"), ("Review example", "MANUAL_REVIEW"),
+            ("Block example", "AUTO_BLOCK"),
+        ]):
+            if column.button(label):
+                example = next(case for case in cases if case["decision"] == decision)
+                try:
+                    response = api_post("/predict", json_body={"transaction": example["transaction"]})
+                    st.success(f'{response["decision"]} · fraud probability {fmt_prob(response["calibrated_probability"])}')
+                except requests.RequestException as exc:
+                    st.error(f"Scoring failed: {exc}")
     st.markdown(
         "Simulates the call checkout makes to the scoring API. Pick a scenario, adjust the key signals and see "
         "the decision the customer would get in well under a second."
@@ -465,7 +483,7 @@ with tab_try:
 
             r1, r2, r3, r4 = st.columns(4)
             r1.metric("Fraud probability", fmt_prob(res["calibrated_probability"]))
-            r2.metric("Expected loss", usd(res["expected_dollar_risk"]))
+            r2.metric("Expected loss", usd(res["expected_loss_usd"]))
             r3.metric("Review ≥ / Block ≥", f"{fmt_thr(res['tau_review_used'])} / {fmt_thr(res['tau_block_used'])}",
                       help="Operating thresholds chosen in Module 5 by minimising business cost.")
             r4.metric("Response time", f"{res['latency_ms']:.0f} ms")
@@ -503,6 +521,7 @@ with tab_try:
 STATUS_ICON = {"HEALTHY": "🟢 Healthy", "WARNING": "🟠 Watch", "TRIGGER_RETRAIN": "🔴 Retrain"}
 
 with tab_health:
+    st.caption("Historical model comparison and simulated drift experiment. See OOT Monitoring for the deployed replay.")
     st.header("1 · Is the model still healthy?")
     mon = load_monitoring()
     if mon is None:
@@ -622,3 +641,51 @@ with tab_health:
         )
     except Exception as exc:  # noqa: BLE001
         st.error(f"Could not load model policy: {exc}")
+
+
+with tab_capacity:
+    capacity_path = Path("reports/ops_capacity_v2.json")
+    if not capacity_path.is_file():
+        st.warning("Run the capacity analysis to populate this tab.")
+    else:
+        analysis = json.loads(capacity_path.read_text(encoding="utf-8"))
+        options = analysis["staffing_options"]
+        columns = st.columns(len(options))
+        for column, (name, choice) in zip(columns, options.items()):
+            metric = choice["metrics"]["val"]
+            column.metric(f'Option {name} · {choice["priority_rule"]}', f'{choice["n_analysts"]} analysts')
+            column.caption(f'{metric["sla_breach_rate"]:.1%} breached SLA · P95 {metric["wait_p95_hours"]:.0f}h')
+        if analysis["cost_of_sla_usd"] is not None:
+            st.caption(f'Estimated cost of meeting validation SLA · {usd(analysis["cost_of_sla_usd"])}')
+        rule = st.selectbox("Queue ordering", list(analysis["capacity_curve"]))
+        curve = pd.DataFrame(analysis["capacity_curve"][rule]).set_index("n_analysts")
+        size = st.select_slider("Analysts per hour", options=curve.index.to_list())
+        point = curve.loc[size]
+        staff_value = point["incremental_net_usd_per_analyst_hour"]
+        cols = st.columns(3)
+        cols[0].metric("Incremental net savings per analyst-hour", usd(staff_value) if pd.notna(staff_value) else "—")
+        cols[1].metric("Incremental net savings", usd(point["incremental_net_usd_saved"]))
+        cols[2].metric("SLA breach rate", f'{point["sla_breach_rate"]:.1%}')
+        st.line_chart(curve["incremental_net_usd_saved"])
+        st.caption("Validation simulation. Savings compare with zero analysts under the same auto-block and OTP policy.")
+
+with tab_oot:
+    path = Path("reports/monitoring/oot_windows.json")
+    if not path.is_file():
+        st.warning("Run OOT monitoring to populate this tab.")
+    else:
+        monitoring = json.loads(path.read_text(encoding="utf-8"))
+        st.caption("Training reference for drift. Confirmed labels become available one window later.")
+        windows = []
+        for row in monitoring["windows"]:
+            available = row["label_metrics"] or {}
+            windows.append({
+                "Step": row["start_step"], "Score PSI": row["score_psi"],
+                "Review rate": row["review_rate"], "AP": available.get("average_precision"),
+                "Precision": available.get("flagged_precision"), "Recall": available.get("flagged_recall"),
+                "Actions": " · ".join(row["triggers"].values()) or "None",
+                **{f'Option {name} breach rate': v["breach_rate"] for name, v in row["queue"].items()},
+            })
+        frame = pd.DataFrame(windows).set_index("Step")
+        st.line_chart(frame[["AP", "Precision", "Recall"]])
+        st.dataframe(frame, width="stretch")

@@ -48,13 +48,11 @@ python -m src.business.kpi_tree
 
 The capacity command generates `reports/ops_capacity_v2.json`, `artifacts/ops_policy.json`, and the three capacity and queue figures under `reports/figures/`. Use the report's test rows for the case count and USD comparison, the validation curve for marginal benefit above the recommended staffing, and its timeline for backlog and SLA breaches.
 
-The matched inputs contain 992,823 validation rows, 1,001,386 test rows, and 575,590 OOT rows. Recomputed test AP was 0.904700, which agrees with the published champion contract (reports/ops_capacity_v2.json, reports/modeling_summary.json).
+The release replay uses 992,823 validation, 1,001,386 test and 575,590 OOT rows. Test AP was 0.8667 for the deployed scoring path. The previous archive remains available for historical benchmarking.
 
-- Validation selected expected-loss priority at **8 analysts** with a **4-hour SLA** and step-up OTP. The ninth analyst would reduce marginal net savings by **2,745.89 USD per staffed hour** in the same validation simulation. The rule compares that marginal benefit against the team assumption of 25 USD per analyst-hour (reports/ops_capacity_v2.json, artifacts/ops_policy.json).
-- On test at the selected staffing, expected-loss priority stopped **658** frauds and saved an estimated **33,246,029.74 USD net**, or **69,262.56 USD per analyst-hour**. Ranking by probability stopped **660** frauds and saved **33,172,187.08 USD net**. Expected-loss priority therefore stopped two fewer cases while increasing estimated net savings by **73,842.66 USD**. The two queues use the same champion scores, so score AP is **0.904700** in both (reports/ops_capacity_v2.json).
-- The SLA breach rate was **69.22%** on test and **28.58%** on OOT, with a **5-hour** p95 across completed cases in both splits. The staffing recommendation optimizes marginal savings and leaves a substantial queue risk. A pilot should treat wait time and OTP volume as constraints when assessing staffing (reports/ops_capacity_v2.json).
-- Lowering the assumed OTP stopping rate from **0.7** to **0.5** raised the recommended headcount from **8** to **64** in validation. This sensitivity makes the OTP rate important to measure before operational use (reports/ops_capacity_v2.json).
+- A maximizes expected net savings. Validation selects expected-loss priority and 28 analysts. The validation SLA breach rate is 41.21% and P95 wait is five hours.
+- B maximizes expected net savings while requiring validation P95 wait at or below four hours, no terminal backlog and at most 10% SLA breaches. Validation selects FIFO and 50 analysts with 0% breaches and P95 wait of three hours.
+- Incremental savings subtract the zero-analyst OTP policy. Validation incremental savings per staffed hour are USD 7,058 for A and USD 3,939 for B. Estimated validation cost of meeting the SLA is USD 39,288.
+- The simulation preserves end-of-period backlog. Compare unresolved reviews alongside observed breaches. Catch rates and costs are assumptions. Scenario sensitivity and the 20-seed P5–P95 range quantify selected assumptions.
 
-## Limitations
-
-Review speed, staffing cost, catch rates, and OTP effects are team assumptions. PaySim gives an hour index without a within-hour timestamp, so simultaneous arrivals are approximated. The observed fraud labels do not respond to decisions. The simulation cannot model customer or attacker behavior after a policy change. PaySim amounts stand in for USD in the model. Treat savings as estimates in the PaySim simulation with the team's operational assumptions.
+See the [decision memo](decision_memo.md), [scenario outputs](../reports/ops_capacity_v2.json) and [score audit](../reports/score_source_check.json).

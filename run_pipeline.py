@@ -24,8 +24,9 @@ STAGES = [
     (6, "train_classical_models", "src.models.train_classical"),
     (7, "train_dl_models", "src.models.train_dl"),
     (8, "evaluate_and_explain", "src.models.evaluate_and_explain"),
-    (9, "ops_capacity", "src.ops.run_capacity"),
-    (10, "run_monitoring", "src.monitoring.run_monitoring"),
+    (9, "serving_replay", "src.models.serving_replay"),
+    (10, "ops_capacity", "src.ops.run_capacity"),
+    (11, "run_oot_monitoring", "src.monitoring.run_oot_monitoring"),
 ]
 
 
@@ -54,7 +55,7 @@ def main() -> None:
         sys.exit("--from-step must not be after --to-step")
 
     env = os.environ.copy()
-    env.setdefault("DATA_VERSION", "v1")
+    env.setdefault("DATA_VERSION", "v2")
     env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
 
     # Only stage 1 reads the raw PaySim CSV
@@ -72,8 +73,8 @@ def main() -> None:
     for num, name, module in STAGES:
         if not start <= num <= end:
             continue
-        if name == "ops_capacity" and env["DATA_VERSION"] != "v2":
-            print("Skipping ops_capacity: the checked-in champion contract is for v2.")
+        if num >= 9 and env["DATA_VERSION"] != "v2":
+            print(f"Skipping {name}: the deployed evaluation is for v2.")
             continue
         print(f"\n=== Stage {num}/{len(STAGES)}: {name} ({module}) ===", flush=True)
         t0 = time.time()

@@ -44,7 +44,7 @@ class PredictRequest(BaseModel):
     """Single-transaction scoring request."""
 
     transaction: TransactionRequest
-    model_name: Literal["xgb", "dl_tabular_resnet_focal", "gbdt_dl_blend"] = "xgb"
+    model_name: Optional[Literal["xgb", "dl_tabular_resnet_focal", "gbdt_dl_blend"]] = None
     tau_review: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     tau_block: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     log_to_queue: bool = True
@@ -54,7 +54,7 @@ class BatchPredictRequest(BaseModel):
     """Batch transaction scoring request."""
 
     transactions: List[TransactionRequest]
-    model_name: Literal["xgb", "dl_tabular_resnet_focal", "gbdt_dl_blend"] = "xgb"
+    model_name: Optional[Literal["xgb", "dl_tabular_resnet_focal", "gbdt_dl_blend"]] = None
     tau_review: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     tau_block: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     log_to_queue: bool = False
@@ -80,6 +80,8 @@ class PredictResponse(BaseModel):
     tau_review_used: float
     tau_block_used: float
     expected_dollar_risk: float
+    expected_loss_usd: float
+    priority_score: float
     comparison_scores: Dict[str, float]
     top_risk_factors: List[RiskFactor]
     latency_ms: float
@@ -105,6 +107,10 @@ class QueueItem(BaseModel):
     calibrated_prob: float
     decision: str
     expected_dollar_risk: float
+    expected_loss_usd: float
+    priority_score: float
+    waited_hours: float
+    sla_breached: bool
     disposition: str
     analyst_note: str
     reviewed_at: Optional[str]

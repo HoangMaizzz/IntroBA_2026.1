@@ -1,5 +1,6 @@
 """Exercise request validation, decisions and the review store without training."""
 import importlib
+import json
 
 import numpy as np
 import pandas as pd
@@ -31,6 +32,11 @@ def serving(monkeypatch, tmp_path):
     monkeypatch.setattr(predictor, "explain_single", lambda *_args, **_kwargs: [])
     monkeypatch.setattr(api, "FraudPredictor", lambda **_kw: predictor)
     db = tmp_path / "review" / "isolated.db"
+    policy = tmp_path / "champion.json"
+    policy.write_text(json.dumps({
+        "model_name": "xgb", "revision": "test", "tau_review": REVIEW, "tau_block": BLOCK,
+    }), encoding="utf-8")
+    monkeypatch.setenv("FRAUD_CHAMPION_POLICY_PATH", str(policy))
     monkeypatch.setenv("FRAUD_DB_PATH", str(db))
     with TestClient(api.app) as client:
         yield client, predictor, db

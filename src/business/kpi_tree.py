@@ -95,9 +95,12 @@ def build_kpi_tree(summary_path: str = MODELING_SUMMARY_PATH) -> Dict[str, Any]:
         ops_rows = ops["rules"][chosen["priority_rule"]]
         out["operations"] = {
             "source": str(ops_path),
-            "baseline": ops["baseline"]["description"],
-            "net_usd_saved_per_analyst_hour": {
-                split: ops_rows[split]["net_usd_saved_per_analyst_hour"] for split in SPLITS
+            "baseline": "Zero analysts with the same block thresholds and OTP fallback",
+            "revision": ops.get("revision", "historical"),
+            "staffing_options": ops["staffing_options"],
+            "cost_of_sla_usd": ops["cost_of_sla_usd"],
+            "incremental_net_usd_per_analyst_hour": {
+                split: ops_rows[split]["incremental_net_usd_per_analyst_hour"] for split in SPLITS
             },
             "value_recall_at_k": ops["value_recall_at_k"],
             "levers": {**chosen, "otp_fallback": ops["parameters"]["fallback"]},

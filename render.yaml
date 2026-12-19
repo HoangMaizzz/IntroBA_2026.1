@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: introba-fraud-scoring-api
+    runtime: python
+    branch: de
+    plan: free
+    buildCommand: pip install -r deploy/requirements-api.txt
+    startCommand: uvicorn app.api.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: FRAUD_READ_ONLY
+        value: "1"
+      - key: FRAUD_DB_PATH
+        value: /tmp/fraud_ops.db
+      - key: OMP_NUM_THREADS
+        value: "2"
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
