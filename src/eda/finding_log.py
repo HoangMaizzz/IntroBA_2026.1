@@ -5,7 +5,7 @@ a data-quality issue, what it means for the business, an open question, and the 
 action. Every number is computed here from the raw CSV or read from reports/eda_tests.json
 and reports/rfm_summary.json, so run hypothesis_tests and run_rfm first.
 
-Findings on the synthetic columns are added in B14, once data v2 is final.
+The v2 run adds value concentration and volume from the cleaned validation and test splits.
 
 Run:  python -m src.eda.finding_log
 Out:  reports/eda_findings.csv, reports/eda_findings_facts.json, and the
@@ -17,6 +17,7 @@ from __future__ import annotations
 import csv
 import json
 import re
+from argparse import ArgumentParser
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -24,9 +25,11 @@ import pandas as pd
 import numpy as np
 from sklearn.metrics import roc_auc_score
 
-from src.config import COST_CONFIG, TEST_IN_REGIME_MAX_STEP, TRAIN_MAX_STEP, VAL_MAX_STEP
+from src.config import (COST_CONFIG, DATA_VERSION, MODELING_SUMMARY_PATH, PROCESSED_DATA_DIR,
+                        TEST_IN_REGIME_MAX_STEP, TRAIN_MAX_STEP, VAL_MAX_STEP)
 from src.eda.hypothesis_tests import EDA_TESTS_PATH
-from src.eda.raw_paysim import DOCS_DIR, REPORTS_DIR, load_raw
+from src.eda.ops_evidence import collect_eda_evidence
+from src.eda.raw_paysim import DOCS_DIR, FIGURES_DIR, REPORTS_DIR, load_raw, report_metadata
 from src.eda.run_rfm import RFM_SUMMARY_PATH
 
 FINDINGS_CSV = f"{REPORTS_DIR}/eda_findings.csv"
@@ -154,7 +157,8 @@ def build_findings(f: Dict[str, Any], tests: Dict[str, Any], rfm: Dict[str, Any]
     rr = rfm["realtime_rule_on_validation"]["rules"][2]
     combo_seg = next(s for s in rfm["segments"] if s["segment"] == "One-shot / high value")
     leg = f["legacy_rule_cost"]["test"]
-    champ_txt = (f" The current champion costs {champion_test_cost:,.0f} USD on the same split (reports/kpi_tree.json)."
+    model_source = "reports/modeling_summary.json" if f.get("data_version") == "v2" else "reports/kpi_tree.json"
+    champ_txt = (f" The benchmark champion costs {champion_test_cost:,.0f} USD on the same split ({model_source})."
                  if champion_test_cost is not None else "")
 
     rows = [
@@ -242,6 +246,30 @@ def build_findings(f: Dict[str, Any], tests: Dict[str, Any], rfm: Dict[str, Any]
              open_question="Do the model's counterparty features already capture this, or does the rule add something?",
              next_action="Share with P3 (dest_is_new_counterparty, dest_hist_* features); offer the rule to Fraud Ops as an explainable check."),
     ]
+    if "fraud_value_concentration" in f:
+        value = f["fraud_value_concentration"]["test"]
+        workload = f["hourly_volume"]["test"]
+        share = value["value_share"]["top_5_pct"]
+        share_text = f"{share:.2%}" if share is not None else "not defined (no fraud value)"
+        rows.extend([
+            dict(question="Q1", kpi_node="D1", eda_stage="3 Fraud value concentration",
+                 source="reports/eda_findings_facts.json",
+                 fact=(f"The largest 5% of {value['fraud_cases']:,} confirmed fraud cases hold "
+                       f"{share_text} of fraudulent amount in the in-regime test split."),
+                 quality_issue="Amounts reflect the simulator. The denominator is confirmed fraud only.",
+                 business_meaning="Case count and financial exposure can favor different review priorities.",
+                 open_question="Will prioritizing expected losses save more USD for the same analyst hours?",
+                 next_action="Compare case recall and value recall at equal review capacity."),
+            dict(question="Q2", kpi_node="L1, L2", eda_stage="7 Hourly workload",
+                 source="reports/eda_findings_facts.json",
+                 fact=(f"Test has {workload['mean_transactions_per_hour']:,.0f} transactions/hour on average, "
+                       f"{workload['p95_transactions_per_hour']:,.0f} at p95 and "
+                       f"{workload['max_transactions_per_hour']:,} at the peak across {workload['n_hours']} hours."),
+                 quality_issue="PaySim gives hourly steps, without within-hour arrival times.",
+                 business_meaning="Queue assessment should carry unresolved review candidates across hours.",
+                 open_question="How often does an hourly arrival peak exhaust review slots?",
+                 next_action="Simulate the queue with a staffing curve and an SLA fallback."),
+        ])
     for i, r in enumerate(rows, 1):
         r["finding_id"] = f"F{i:02d}"
     return [{c: r[c] for c in COLUMNS} for r in rows]
@@ -261,7 +289,7 @@ def _replace_block(text: str, marker: str, body: str, where: str) -> str:
 
 def update_eda_report(rows: List[Dict[str, str]], path: str = EDA_REPORT_MD) -> None:
     p = Path(path)
-    text = p.read_text() if p.exists() else "# Exploratory Data Analysis Report\n\n---\n"
+    text = p.read_text(encoding="utf-8") if p.exists() else "# Exploratory Data Analysis Report\n\n---\n"
     q_rows = "\n".join(f"| **{q}** | {node} | {txt} | " + ", ".join(r["finding_id"] for r in rows if r["question"] == q) + " |"
                        for q, node, txt in QUESTIONS)
     questions = f"""## EDA Questions (Task 7)
@@ -273,12 +301,15 @@ The EDA starts from four questions, each tied to a node of the KPI tree (`docs/b
 {q_rows}
 
 Formal tests for Q1 and Q2 are in `reports/eda_tests.json` (H-a, H-b, H-c). The RFM analysis for Q3 is in `docs/rfm_analysis.md`."""
+    fields = ("finding_id", "question", "fact", "quality_issue",
+              "business_meaning", "open_question", "next_action")
     log_rows = "\n".join(
-        f"| {r['finding_id']} | {r['question']} | {r['fact']} | {r['quality_issue']} | {r['business_meaning']} | {r['open_question']} | {r['next_action']} |"
-        for r in rows)
+        "| " + " | ".join(row[field].replace("|", r"\|") for field in fields) + " |"
+        for row in rows
+    )
     log = f"""## Finding Log (Task 7)
 
-Generated by `python -m src.eda.finding_log` from the raw PaySim CSV, `reports/eda_tests.json` and `reports/rfm_summary.json`. The same rows are in `reports/eda_findings.csv`. Findings on the synthetic columns are added once data v2 is final (B14).
+Generated by `python -m src.eda.finding_log` from the raw PaySim CSV, `reports/eda_tests.json` and `reports/rfm_summary.json`. The same rows are in `reports/eda_findings.csv`. The v2 refresh also reads fraud value and hourly volume from the validation and test cleaned splits.
 
 | ID | Q | Fact (with denominator) | Data-quality issue | Business meaning | Open question | Next action |
 |---|---|---|---|---|---|---|
@@ -286,22 +317,33 @@ Generated by `python -m src.eda.finding_log` from the raw PaySim CSV, `reports/e
     text = _replace_block(text, "EDA-QUESTIONS", questions, "top")
     text = _replace_block(text, "FINDING-LOG", log, "bottom")
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(text)
+    p.write_text(text, encoding="utf-8")
 
 
 def main() -> None:
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("--processed-dir", type=Path, default=Path(PROCESSED_DATA_DIR))
+    args = parser.parse_args()
+    ops_evidence = (
+        collect_eda_evidence(args.processed_dir, Path(FIGURES_DIR))
+        if DATA_VERSION == "v2" else {}
+    )
     for need in (EDA_TESTS_PATH, RFM_SUMMARY_PATH):
         if not Path(need).exists():
             raise SystemExit(f"{need} not found: run src.eda.hypothesis_tests and src.eda.run_rfm first.")
     df = load_raw(columns=("step", "type", "amount", "nameOrig", "oldbalanceOrg", "newbalanceOrig",
                            "nameDest", "oldbalanceDest", "newbalanceDest", "isFraud", "isFlaggedFraud"))
-    facts = compute_facts(df)
+    facts = {**report_metadata(), **compute_facts(df), **ops_evidence}
     del df
     tests = json.loads(Path(EDA_TESTS_PATH).read_text())
     rfm = json.loads(Path(RFM_SUMMARY_PATH).read_text())
     champ = None
-    if Path(KPI_TREE_JSON).exists():
-        champ = json.loads(Path(KPI_TREE_JSON).read_text())["splits"]["test"]["O_net_fraud_loss_usd"]
+    if DATA_VERSION == "v2" and Path(MODELING_SUMMARY_PATH).exists():
+        benchmark = json.loads(Path(MODELING_SUMMARY_PATH).read_text(encoding="utf-8"))
+        if benchmark.get("data_version") == DATA_VERSION:
+            champ = benchmark["champion_contract"]["test_total_cost_usd"]
+    elif DATA_VERSION == "v1" and Path(KPI_TREE_JSON).exists():
+        champ = json.loads(Path(KPI_TREE_JSON).read_text(encoding="utf-8"))["splits"]["test"]["O_net_fraud_loss_usd"]
     rows = build_findings(facts, tests, rfm, champ)
 
     Path(FACTS_JSON).write_text(json.dumps(facts, indent=2, default=float))

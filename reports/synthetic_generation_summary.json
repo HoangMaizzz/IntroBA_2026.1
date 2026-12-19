@@ -1,4 +1,7 @@
 {
+  "data_version": "v2",
+  "generator": "v2 customer-layer + fraud events",
+  "generation_uses_label_in": "_inject_fraud_events only",
   "raw_rows": 6362620,
   "raw_fraud_count": 8213,
   "raw_fraud_rate": 0.001291,
@@ -32,52 +35,215 @@
     "is_night_tx"
   ],
   "num_columns": 26,
-  "parquet_size_mb": 448.45,
+  "parquet_size_mb": 440.89,
+  "customers_total": 363579,
+  "fraud_archetype_counts": {
+    "account_takeover": 3281,
+    "new_mule_account": 3253,
+    "velocity": 1679
+  },
   "imperfections_injected": {
-    "ip_country_missing_count": 95667,
-    "ip_distance_missing_count": 95667,
-    "browser_family_missing_count": 50461,
-    "channel_noncanonical_count": 25577,
-    "account_age_sentinel_count": 4988,
-    "ip_distance_sentinel_count": 4492
+    "ip_country_missing_count": 94886,
+    "ip_distance_missing_count": 94886,
+    "browser_family_missing_count": 50577,
+    "channel_noncanonical_count": 25553,
+    "account_age_sentinel_count": 5064,
+    "ip_distance_sentinel_count": 4342
   },
   "anti_leakage_auc_sample": {
     "account_age_days": {
-      "raw_roc_auc": 0.2402,
-      "directional_roc_auc": 0.7598
+      "raw_roc_auc": 0.3814,
+      "directional_roc_auc": 0.6186
     },
     "is_new_device": {
-      "raw_roc_auc": 0.6697,
-      "directional_roc_auc": 0.6697
+      "raw_roc_auc": 0.5688,
+      "directional_roc_auc": 0.5688
     },
     "shipping_billing_mismatch": {
-      "raw_roc_auc": 0.6598,
-      "directional_roc_auc": 0.6598
+      "raw_roc_auc": 0.5141,
+      "directional_roc_auc": 0.5141
     },
     "ip_to_billing_distance_km": {
-      "raw_roc_auc": 0.627,
-      "directional_roc_auc": 0.627
+      "raw_roc_auc": 0.5125,
+      "directional_roc_auc": 0.5125
     },
     "failed_payment_attempts_24h": {
-      "raw_roc_auc": 0.6766,
-      "directional_roc_auc": 0.6766
+      "raw_roc_auc": 0.5309,
+      "directional_roc_auc": 0.5309
     },
     "prior_tx_count_24h": {
-      "raw_roc_auc": 0.71,
-      "directional_roc_auc": 0.71
+      "raw_roc_auc": 0.3672,
+      "directional_roc_auc": 0.6328
     },
     "time_since_last_tx_hours": {
-      "raw_roc_auc": 0.3124,
-      "directional_roc_auc": 0.6876
+      "raw_roc_auc": 0.6673,
+      "directional_roc_auc": 0.6673
     },
     "tx_hour_of_day": {
-      "raw_roc_auc": 0.3413,
-      "directional_roc_auc": 0.6587
+      "raw_roc_auc": 0.341,
+      "directional_roc_auc": 0.659
     },
     "is_night_tx": {
-      "raw_roc_auc": 0.6127,
-      "directional_roc_auc": 0.6127
+      "raw_roc_auc": 0.6128,
+      "directional_roc_auc": 0.6128
     }
   },
-  "elapsed_seconds": 10.91
+  "synthetic_only_multivariate": {
+    "roc_auc": 0.7169,
+    "ap_on_sample": 0.0875,
+    "holdout_fraud_rate_on_sample": 0.035,
+    "no_event_floor_roc_auc": 0.6411,
+    "no_event_floor_ap": 0.0528,
+    "event_lift_over_floor_auc": 0.0758,
+    "within_target": true,
+    "v1_baseline_roc_auc": 0.889,
+    "test_341_400": {
+      "columns": [
+        "account_age_days",
+        "is_new_device",
+        "shipping_billing_mismatch",
+        "ip_to_billing_distance_km",
+        "failed_payment_attempts_24h",
+        "prior_tx_count_24h",
+        "time_since_last_tx_hours",
+        "browser_family",
+        "channel",
+        "billing_country",
+        "shipping_country",
+        "ip_country"
+      ],
+      "train_step_max": 340,
+      "test_step_min": 341,
+      "test_step_max": 400,
+      "train_rows": 253801,
+      "test_rows": 1001386,
+      "train_fraud_rows": 3801,
+      "train_legit_sampling_rate": 0.05228109747643325,
+      "test_legit_sampling_rate": 1.0,
+      "test_fraud_rate": 0.0006750643607959368,
+      "roc_auc": 0.6921036478301589,
+      "average_precision": 0.0020470758599247345,
+      "recall_at_5pct": 0.21745562130177515,
+      "baseline": {
+        "v1_roc_auc": 0.889,
+        "method_note": "Historical team figure; v1 was not rerun on this test window."
+      }
+    }
+  },
+  "validation": {
+    "single": {
+      "account_age_days": {
+        "raw_roc_auc": 0.3814,
+        "directional_roc_auc": 0.6186
+      },
+      "is_new_device": {
+        "raw_roc_auc": 0.5688,
+        "directional_roc_auc": 0.5688
+      },
+      "shipping_billing_mismatch": {
+        "raw_roc_auc": 0.5141,
+        "directional_roc_auc": 0.5141
+      },
+      "ip_to_billing_distance_km": {
+        "raw_roc_auc": 0.5125,
+        "directional_roc_auc": 0.5125
+      },
+      "failed_payment_attempts_24h": {
+        "raw_roc_auc": 0.5309,
+        "directional_roc_auc": 0.5309
+      },
+      "prior_tx_count_24h": {
+        "raw_roc_auc": 0.3672,
+        "directional_roc_auc": 0.6328
+      },
+      "time_since_last_tx_hours": {
+        "raw_roc_auc": 0.6673,
+        "directional_roc_auc": 0.6673
+      },
+      "tx_hour_of_day": {
+        "raw_roc_auc": 0.341,
+        "directional_roc_auc": 0.659
+      },
+      "is_night_tx": {
+        "raw_roc_auc": 0.6128,
+        "directional_roc_auc": 0.6128
+      }
+    },
+    "multivariate": {
+      "roc_auc": 0.7169,
+      "ap_on_sample": 0.0875,
+      "holdout_fraud_rate_on_sample": 0.035,
+      "no_event_floor_roc_auc": 0.6411,
+      "no_event_floor_ap": 0.0528,
+      "event_lift_over_floor_auc": 0.0758,
+      "within_target": true,
+      "v1_baseline_roc_auc": 0.889
+    },
+    "age_0_7d_lift": 1.08
+  },
+  "parameters": {
+    "tx_per_customer_min": 5,
+    "tx_per_customer_max": 30,
+    "known_devices_weights": [
+      0.6,
+      0.3,
+      0.1
+    ],
+    "shared_device_share": 0.06,
+    "shared_pool_size": 6000,
+    "shared_geometric_p": 0.002,
+    "p_new_device_event": 0.07,
+    "new_account_share": 0.035,
+    "new_account_age_scale_days": 5.0,
+    "established_age_lognorm_mean": 5.15,
+    "established_age_lognorm_sigma": 1.02,
+    "age_max_days": 2500.0,
+    "browser_probs": [
+      0.44,
+      0.24,
+      0.16,
+      0.08,
+      0.06,
+      0.02
+    ],
+    "browser_stickiness": 0.85,
+    "channel_probs": [
+      0.5,
+      0.32,
+      0.18
+    ],
+    "channel_stickiness": 0.85,
+    "ship_country_diff": 0.06,
+    "domestic_mismatch": 0.08,
+    "ip_country_diff": 0.08,
+    "ip_same_country_lognorm_mean": 3.3,
+    "ip_same_country_lognorm_sigma": 1.05,
+    "failed_attempt_share": 0.17,
+    "failed_attempt_poisson_lam": 0.85,
+    "geoip_timeout_rate": 0.015,
+    "ua_blocked_rate": 0.008,
+    "channel_noise_rate": 0.004,
+    "age_sentinel_rate": 0.0008,
+    "dist_sentinel_rate": 0.0007,
+    "fraud_archetype_probs": [
+      0.4,
+      0.4,
+      0.2
+    ],
+    "ato_p_unknown_device": 0.15,
+    "ato_p_foreign_ip": 0.1,
+    "mule_age_lognorm_mean": 3.5,
+    "mule_age_lognorm_sigma": 1.05,
+    "mule_p_shipping_diff": 0.15,
+    "velocity_p_failed": 0.3,
+    "velocity_failed_lam": 1.5,
+    "velocity_p_unknown_device": 0.12,
+    "mule_p_unknown_device": 0.2,
+    "target_auc_low": 0.7,
+    "target_auc_high": 0.75,
+    "max_auc_hard": 0.85,
+    "validation_legit_sample": 491787
+  },
+  "elapsed_seconds": 95.8,
+  "created_at": "2026-12-17T14:43:09+00:00"
 }

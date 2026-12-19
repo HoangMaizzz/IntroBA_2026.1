@@ -1,10 +1,72 @@
 {
-  "oot_drift_stream_clean.parquet": "ad2dde8497facdd44e65f5102dc2fbd8542eff26a54f61bb810b8901b97cccaf",
-  "oot_drift_stream_features.parquet": "6d25683e4bb87739b00cbf1a36e0c20f1eea0fcf3c6a6303a70fea72f12ecfab",
-  "test_in_regime_clean.parquet": "9980b346b6958b22124a7e1ea8004e4c39c76a369ff79626b9eebbac1e912b67",
-  "test_in_regime_features.parquet": "570c574dae7b78b896c37e26899ab6fe360ddc03a87c84d3e70fdb24e924cbbd",
-  "train_clean.parquet": "ebe8b8691012941969ed721993e94df0d43a46ecb1326d309af270361c5fe3de",
-  "train_features.parquet": "4b1ad53f4ec3203e837f70b4dcda9199732a1ac6afa24ec0a85b779a40d00bd6",
-  "val_clean.parquet": "38a43c043b23fd896a75903880bf479d6ee0dc0d5b2ce600e6b1aa162f28714a",
-  "val_features.parquet": "5d3cc1c5df63e26e55dbe7ab91160592ec4e121ce4f103746c71f3cbd7e66340"
+  "data_version": "v2",
+  "created_at": "2026-12-17T14:43:09+00:00",
+  "source": "https://www.kaggle.com/datasets/rupakroy/online-payments-fraud-detection-dataset",
+  "git_commit": "7a536c7763206fd40e157c8a0aad29f69cbc34a8",
+  "seed": 42,
+  "files": [
+    {
+      "path": "data/synthetic/v2/paysim_enriched.parquet",
+      "rows": 6362620,
+      "fraud_count": 8213,
+      "sha256": "9d67038ea65281185f5efd9f9d15fe036d9e38ecb82559e898773e4f2e55a646",
+      "size_bytes": 440894714
+    },
+    {
+      "path": "data/processed/v2/train_clean.parquet",
+      "rows": 3792821,
+      "fraud_count": 3175,
+      "sha256": "ebe8b8691012941969ed721993e94df0d43a46ecb1326d309af270361c5fe3de",
+      "size_bytes": 232262861
+    },
+    {
+      "path": "data/processed/v2/train_features.parquet",
+      "rows": 3792821,
+      "fraud_count": 3175,
+      "sha256": "bee72701e246fd4652f69fd187d484fd8519de632428677aeb70818e5a2988cb",
+      "size_bytes": 172964613
+    },
+    {
+      "path": "data/processed/v2/val_clean.parquet",
+      "rows": 992823,
+      "fraud_count": 626,
+      "sha256": "38a43c043b23fd896a75903880bf479d6ee0dc0d5b2ce600e6b1aa162f28714a",
+      "size_bytes": 60363519
+    },
+    {
+      "path": "data/processed/v2/val_features.parquet",
+      "rows": 992823,
+      "fraud_count": 626,
+      "sha256": "36a5b92e2149fc8eee8055ff721b8fed5fff2325f9d66c7914922e60308abd96",
+      "size_bytes": 44966727
+    },
+    {
+      "path": "data/processed/v2/test_in_regime_clean.parquet",
+      "rows": 1001386,
+      "fraud_count": 676,
+      "sha256": "9980b346b6958b22124a7e1ea8004e4c39c76a369ff79626b9eebbac1e912b67",
+      "size_bytes": 60952924
+    },
+    {
+      "path": "data/processed/v2/test_in_regime_features.parquet",
+      "rows": 1001386,
+      "fraud_count": 676,
+      "sha256": "d26e7c08f777923cf3fb4a402d748df379d3e702fb28f92053abddea7af4918d",
+      "size_bytes": 45390164
+    },
+    {
+      "path": "data/processed/v2/oot_drift_stream_clean.parquet",
+      "rows": 575590,
+      "fraud_count": 3736,
+      "sha256": "ad2dde8497facdd44e65f5102dc2fbd8542eff26a54f61bb810b8901b97cccaf",
+      "size_bytes": 35798872
+    },
+    {
+      "path": "data/processed/v2/oot_drift_stream_features.parquet",
+      "rows": 575590,
+      "fraud_count": 3736,
+      "sha256": "af03139c5bcc71bc26ead8162d8abd456155fd3803feddf00f55cb8b929ef4ca",
+      "size_bytes": 27584265
+    }
+  ]
 }

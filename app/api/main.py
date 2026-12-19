@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 import json
+import os
 import uuid
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import numpy as np
 from fastapi import FastAPI, HTTPException, Query
 
-from app.api.predictor import FraudPredictor
+from app.api.predictor import FraudPredictor, has_velocity_history
 from app.api.schemas import (
     BatchPredictRequest,
     DispositionRequest,
@@ -21,7 +23,7 @@ from app.api.schemas import (
     QueueItem,
 )
 from app.api.store import FraudOpsStore
-from src.config import COUNTRY_METADATA
+from src.config import COST_CONFIG, COUNTRY_METADATA, OpsConfig
 
 _predictor: Optional[FraudPredictor] = None
 _store: Optional[FraudOpsStore] = None
@@ -31,6 +33,16 @@ _store: Optional[FraudOpsStore] = None
 async def lifespan(app: FastAPI):
     global _predictor, _store
     _predictor = FraudPredictor(artifacts_dir="artifacts")
+    path = Path(os.getenv("FRAUD_CHAMPION_POLICY_PATH", "artifacts/champion.json"))
+    if not path.is_file():
+        raise RuntimeError("Missing artifacts/champion.json. Generate the v2 serving policy first.")
+    policy = json.loads(path.read_text(encoding="utf-8"))
+    model = policy["model_name"]
+    _predictor.thresholds[model] = {key: policy[key] for key in ("tau_review", "tau_block")}
+    _predictor.selection_meta.update(
+        champion_model_key=model, serving_revision=policy["revision"],
+        champion_thresholds=_predictor.thresholds[model],
+    )
     _store = FraudOpsStore()
     yield
 
@@ -52,6 +64,29 @@ def _get_services() -> tuple[FraudPredictor, FraudOpsStore]:
     return _predictor, _store
 
 
+def _read_only() -> bool:
+    return os.getenv("FRAUD_READ_ONLY", "0") == "1"
+
+
+def _require_writable_demo() -> None:
+    if _read_only():
+        raise HTTPException(status_code=403, detail="Review-queue writes are available in the demo app.")
+
+
+def _decision_fields(row: Dict[str, Any]) -> Dict[str, Any]:
+    probability = row.get("calibrated_prob", row.get("calibrated_probability", 0.0))
+    exposure = round(row["expected_dollar_risk"] + COST_CONFIG.chargeback_fee_usd * probability, 2)
+    return {"expected_loss_usd": exposure, "priority_score": exposure}
+
+
+def _queue_item(row: Dict[str, Any]) -> QueueItem:
+    created = datetime.fromisoformat(row["created_at"])
+    until = datetime.fromisoformat(row["reviewed_at"]) if row["reviewed_at"] else datetime.now(timezone.utc)
+    waited = max(0.0, (until - created).total_seconds() / 3600)
+    return QueueItem(**row, **_decision_fields(row), waited_hours=round(waited, 4),
+                     sla_breached=row["decision"] == "MANUAL_REVIEW" and waited > OpsConfig().sla_hours)
+
+
 @app.get("/health")
 def health() -> Dict[str, Any]:
     pred, store = _get_services()
@@ -59,6 +94,7 @@ def health() -> Dict[str, Any]:
         "status": "ok",
         "loaded_models": ["xgb", "dl_tabular_resnet_focal", "gbdt_dl_blend"],
         "champion_model": pred.selection_meta["champion_model_key"],
+        "serving_revision": pred.selection_meta.get("serving_revision"),
         "total_features": pred.feature_spec["total_model_features"],
         "default_thresholds": pred.thresholds,
         "logged_transactions": store.count_transactions(),
@@ -91,7 +127,13 @@ def models_info() -> Dict[str, Any]:
                 "cpu_latency_ms_per_tx": r["cpu_latency_ms_per_tx"],
                 "artifact_mb": r["artifact_mb"],
             })
+    audit_path = Path("reports/score_source_check.json")
+    serving_test = {}
+    if audit_path.is_file():
+        audit = json.loads(audit_path.read_text(encoding="utf-8"))
+        serving_test = audit["splits"]["test"]
     return {
+        "serving_test": serving_test,
         "selection_metadata": pred.selection_meta,
         "thresholds": pred.thresholds,
         "benchmark_summary": benchmark_summary,
@@ -103,16 +145,17 @@ def predict(req: PredictRequest) -> PredictResponse:
     pred, store = _get_services()
     payload = req.transaction.model_dump()
     tx_id = f"TX_{uuid.uuid4().hex[:10].upper()}"
+    model_name = req.model_name or pred.selection_meta["champion_model_key"]
     res = pred.predict_single(
         payload,
-        model_name=req.model_name,
+        model_name=model_name,
         tau_review=req.tau_review,
         tau_block=req.tau_block,
     )
-    if req.log_to_queue:
+    if req.log_to_queue and not _read_only():
         store.insert_transaction(
             tx_id=tx_id,
-            model_name=req.model_name,
+            model_name=model_name,
             payload=payload,
             calibrated_prob=res["calibrated_probability"],
             decision=res["decision"],
@@ -120,7 +163,7 @@ def predict(req: PredictRequest) -> PredictResponse:
             top_risk_factors=res["top_risk_factors"],
             comparison_scores=res["comparison_scores"],
         )
-    return PredictResponse(tx_id=tx_id, **res)
+    return PredictResponse(tx_id=tx_id, **res, **_decision_fields(res))
 
 
 @app.post("/predict_batch")
@@ -130,16 +173,17 @@ def predict_batch(req: BatchPredictRequest) -> Dict[str, Any]:
     if not records:
         return {"count": 0, "results": []}
 
+    model_name = req.model_name or pred.selection_meta["champion_model_key"]
     raw_map, cal_map, X_tree = pred.predict_batch_arrays(records)
-    dflt = pred.thresholds[req.model_name]
+    dflt = pred.thresholds[model_name]
     t_rev = float(dflt["tau_review"] if req.tau_review is None else req.tau_review)
     t_blk = float(dflt["tau_block"] if req.tau_block is None else req.tau_block)
 
     results = []
     for idx, rec in enumerate(records):
         tx_id = f"TX_{uuid.uuid4().hex[:10].upper()}"
-        cal_p = float(cal_map[req.model_name][idx])
-        raw_p = float(raw_map[req.model_name][idx])
+        cal_p = float(cal_map[model_name][idx])
+        raw_p = float(raw_map[model_name][idx])
         decision = (
             "AUTO_BLOCK"
             if cal_p >= t_blk
@@ -148,10 +192,10 @@ def predict_batch(req: BatchPredictRequest) -> Dict[str, Any]:
         exp_risk = round(cal_p * float(rec["amount"]), 2)
         comp = {k: round(float(v[idx]), 6) for k, v in cal_map.items()}
         factors = pred.explain_single(X_tree.iloc[[idx]], rec, top_k=5)
-        if req.log_to_queue:
+        if req.log_to_queue and not _read_only():
             store.insert_transaction(
                 tx_id=tx_id,
-                model_name=req.model_name,
+                model_name=model_name,
                 payload=rec,
                 calibrated_prob=cal_p,
                 decision=decision,
@@ -161,13 +205,15 @@ def predict_batch(req: BatchPredictRequest) -> Dict[str, Any]:
             )
         results.append({
             "tx_id": tx_id,
-            "model_name": req.model_name,
+            "model_name": model_name,
             "raw_probability": round(raw_p, 6),
             "calibrated_probability": round(cal_p, 6),
             "decision": decision,
             "expected_dollar_risk": exp_risk,
+            **_decision_fields({"calibrated_probability": cal_p, "expected_dollar_risk": exp_risk}),
             "comparison_scores": comp,
             "top_risk_factors": factors,
+            "history_available": has_velocity_history(rec),
         })
     return {"count": len(results), "results": results}
 
@@ -175,10 +221,12 @@ def predict_batch(req: BatchPredictRequest) -> Dict[str, Any]:
 @app.post("/simulate_batch")
 def simulate_batch(
     n: int = Query(default=25, ge=1, le=200),
-    model_name: str = Query(default="xgb"),
+    model_name: Optional[str] = Query(default=None),
 ) -> Dict[str, Any]:
     """Generate and score realistic mixed transactions into the analyst review queue."""
     pred, store = _get_services()
+    _require_writable_demo()
+    model_name = model_name or pred.selection_meta["champion_model_key"]
     if model_name not in ("xgb", "dl_tabular_resnet_focal", "gbdt_dl_blend"):
         raise HTTPException(status_code=400, detail="Unsupported model_name.")
 
@@ -286,6 +334,7 @@ def simulate_batch(
 @app.post("/admin/reset_demo")
 def reset_demo() -> Dict[str, Any]:
     """Demo helper: wipe the logged transactions / review queue so a presentation can start clean."""
+    _require_writable_demo()
     _, store = _get_services()
     return {"deleted_rows": store.reset()}
 
@@ -298,12 +347,13 @@ def get_queue(
 ) -> List[QueueItem]:
     _, store = _get_services()
     rows = store.list_queue(decision=decision, disposition=disposition, limit=limit)
-    return [QueueItem(**r) for r in rows]
+    return [_queue_item(r) for r in rows]
 
 
 @app.post("/queue/{tx_id}/disposition", response_model=QueueItem)
 def set_disposition(tx_id: str, body: DispositionRequest) -> QueueItem:
     _, store = _get_services()
+    _require_writable_demo()
     updated = store.update_disposition(
         tx_id=tx_id,
         disposition=body.disposition,
@@ -311,7 +361,7 @@ def set_disposition(tx_id: str, body: DispositionRequest) -> QueueItem:
     )
     if updated is None:
         raise HTTPException(status_code=404, detail=f"Transaction {tx_id} not found.")
-    return QueueItem(**updated)
+    return _queue_item(updated)
 
 
 @app.get("/stats", response_model=OpsStatsResponse)

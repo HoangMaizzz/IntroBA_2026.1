@@ -1,7 +1,6 @@
 """Real-time Fraud Scoring Predictor (XGBoost Champion + TabularResNet ONNX + Hybrid Blend).
 
-Guarantees 100% training-serving parity with Module 3 (cleaning_imputers.json) and
-Module 4 (feature_spec.json, dl_scaler.joblib) plus Module 5 OOF calibration and TreeSHAP.
+Uses persisted cleaning, feature, scaling, and calibration artifacts for serving.
 """
 
 from __future__ import annotations
@@ -19,6 +18,14 @@ import xgboost as xgb
 
 from src.models.metrics_and_cost import apply_calibrator
 
+DEVICE_HISTORY = ("dev_hist_tx_count", "dev_hist_amount_mean", "dev_tx_prev_step")
+ACCOUNT_HISTORY = ("prior_tx_count_24h", "time_since_last_tx_hours")
+
+
+def has_velocity_history(record: Dict[str, Any]) -> bool:
+    """Return whether both account and device history were supplied."""
+    return all(pd.notna(record.get(col)) for col in ACCOUNT_HISTORY + DEVICE_HISTORY)
+
 
 class FraudPredictor:
     """Loads persisted artifacts and scores single or batch pre-authorization transactions."""
@@ -35,11 +42,9 @@ class FraudPredictor:
         self.dl_scaler = joblib.load(self.art_dir / "dl_scaler.joblib")
         self.calibrators = joblib.load(self.art_dir / "calibrators.joblib")
 
-        self.xgb_model = joblib.load(self.art_dir / "xgb.joblib")
-        try:
-            self.xgb_model.set_params(device="cpu")
-        except Exception:
-            pass
+        # Use the portable trained model instead of the version-bound Python pickle.
+        self.xgb_model = xgb.XGBClassifier(device="cpu")
+        self.xgb_model.load_model(self.art_dir / "xgb.ubj")
         self.xgb_booster = self.xgb_model.get_booster()
 
         self.onnx_session = ort.InferenceSession(
@@ -63,7 +68,7 @@ class FraudPredictor:
         self.w_dl = float(blend_w["dl_tabular_resnet_focal"])
 
     def prepare_feature_matrices(
-        self, records: List[Dict[str, Any]]
+        self, records: List[Dict[str, Any]] | pd.DataFrame
     ) -> Tuple[pd.DataFrame, np.ndarray, np.ndarray]:
         """Apply Module 3 cleaning & Module 4 causal feature transforms to raw dicts."""
         df = pd.DataFrame(records).copy()
@@ -75,9 +80,8 @@ class FraudPredictor:
             "channel": "mobile_app",
             "ip_country": None,
             "ip_to_billing_distance_km": np.nan,
-            "dev_hist_tx_count": 0.0,
-            "dev_hist_amount_mean": 0.0,
-            "dev_tx_prev_step": 0.0,
+            **dict.fromkeys(DEVICE_HISTORY + ACCOUNT_HISTORY, np.nan),
+            "failed_payment_attempts_24h": 0.0,
             "dest_hist_tx_count": 0.0,
             "dest_hist_amount_mean": 0.0,
             "nameDest": "",
@@ -117,9 +121,9 @@ class FraudPredictor:
         df["oldbalanceOrg"] = old_org.astype(np.float32)
         df["oldbalanceDest"] = old_dest.astype(np.float32)
 
-        dev_hist_cnt = pd.to_numeric(df["dev_hist_tx_count"], errors="coerce").fillna(0.0).to_numpy(dtype=np.float32)
-        dev_hist_mean = pd.to_numeric(df["dev_hist_amount_mean"], errors="coerce").fillna(0.0).to_numpy(dtype=np.float32)
-        dev_prev = pd.to_numeric(df["dev_tx_prev_step"], errors="coerce").fillna(0.0).to_numpy(dtype=np.float32)
+        dev_hist_cnt = pd.to_numeric(df["dev_hist_tx_count"], errors="coerce").to_numpy(dtype=np.float32)
+        dev_hist_mean = pd.to_numeric(df["dev_hist_amount_mean"], errors="coerce").to_numpy(dtype=np.float32)
+        dev_prev = pd.to_numeric(df["dev_tx_prev_step"], errors="coerce").to_numpy(dtype=np.float32)
         dest_hist_cnt = pd.to_numeric(df["dest_hist_tx_count"], errors="coerce").fillna(0.0).to_numpy(dtype=np.float32)
         dest_hist_mean = pd.to_numeric(df["dest_hist_amount_mean"], errors="coerce").fillna(0.0).to_numpy(dtype=np.float32)
 
@@ -158,8 +162,8 @@ class FraudPredictor:
         ).astype(np.int8)
 
         failed_att = pd.to_numeric(df["failed_payment_attempts_24h"], errors="coerce").fillna(0.0).to_numpy(dtype=np.float32)
-        prior_24h = pd.to_numeric(df["prior_tx_count_24h"], errors="coerce").fillna(0.0).to_numpy(dtype=np.float32)
-        tsl = pd.to_numeric(df["time_since_last_tx_hours"], errors="coerce").fillna(24.0).to_numpy(dtype=np.float32)
+        prior_24h = pd.to_numeric(df["prior_tx_count_24h"], errors="coerce").to_numpy(dtype=np.float32)
+        tsl = pd.to_numeric(df["time_since_last_tx_hours"], errors="coerce").to_numpy(dtype=np.float32)
         tx_hr = pd.to_numeric(df["tx_hour_of_day"], errors="coerce").fillna(12).to_numpy(dtype=np.int8)
 
         df["failed_payment_attempts_24h"] = failed_att
@@ -193,7 +197,19 @@ class FraudPredictor:
             X_dl_cat[:, j] = idx_arr.astype(np.int64)
             X_tree[col] = pd.Categorical(idx_arr, categories=list(range(unk + 1)))
 
-        X_num = df[self.numeric_cols].to_numpy(dtype=np.float32, copy=True)
+        # Tree inputs retain unavailable history as NaN. The fitted ONNX network
+        # has no missing-value branch and needs the existing finite cold-start values.
+        dl_defaults = {
+            **dict.fromkeys(DEVICE_HISTORY, 0.0),
+            "prior_tx_count_24h": 0.0,
+            "time_since_last_tx_hours": 24.0,
+            "dev_amount_ratio_to_hist": pd.Series(amt, index=df.index),
+            "velocity_burst_score": (
+                (df["prior_tx_count_24h"].fillna(0.0) + 1.0)
+                / (df["time_since_last_tx_hours"].fillna(24.0) + 0.5)
+            ),
+        }
+        X_num = df[self.numeric_cols].fillna(dl_defaults).to_numpy(dtype=np.float32, copy=True)
         for j, col in enumerate(self.numeric_cols):
             if col in self.log1p_set:
                 X_num[:, j] = np.log1p(np.clip(X_num[:, j], 0.0, None))
@@ -202,7 +218,7 @@ class FraudPredictor:
         return X_tree, X_dl_cont, X_dl_cat
 
     def predict_batch_arrays(
-        self, records: List[Dict[str, Any]]
+        self, records: List[Dict[str, Any]] | pd.DataFrame
     ) -> Tuple[Dict[str, np.ndarray], Dict[str, np.ndarray], pd.DataFrame]:
         """Return calibrated & raw scores for all 3 serving models across a batch."""
         X_tree, X_dl_cont, X_dl_cat = self.prepare_feature_matrices(records)
@@ -299,4 +315,5 @@ class FraudPredictor:
             },
             "top_risk_factors": top_factors,
             "latency_ms": latency_ms,
+            "history_available": has_velocity_history(record),
         }

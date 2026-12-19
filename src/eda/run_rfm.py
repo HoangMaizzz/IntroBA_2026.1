@@ -36,7 +36,7 @@ import pandas as pd
 import seaborn as sns
 
 from src.config import TRAIN_MAX_STEP, VAL_MAX_STEP
-from src.eda.raw_paysim import DOCS_DIR, FIGURES_DIR, REPORTS_DIR, load_raw
+from src.eda.raw_paysim import DOCS_DIR, FIGURES_DIR, REPORTS_DIR, load_raw, report_metadata
 
 RFM_SUMMARY_PATH = f"{REPORTS_DIR}/rfm_summary.json"
 RFM_FIGURE_PATH = f"{FIGURES_DIR}/rfm_segments.png"
@@ -207,6 +207,7 @@ def run_rfm() -> Dict[str, Any]:
     combo = rule_check["rules"][2]
 
     summary: Dict[str, Any] = {
+        **report_metadata(),
         "data": "raw PaySim CSV (independent of the synthetic data version)",
         "entity": "nameDest (recipient)",
         "train_steps": f"1-{TRAIN_MAX_STEP}",
@@ -303,11 +304,11 @@ The review capacity in the KPI tree is {100 * s['review_capacity_share']:.0f}% o
 ## 6. Limitations
 
 - PaySim recipients are simulated. In a real shop the recipient would be the merchant or the seller's payout account, so the same segment would need to be rebuilt on the platform's own account IDs.
-- RFM uses raw PaySim columns only, so it does not depend on the synthetic data version (v1/v2).
+- RFM uses original PaySim columns in both versions. This report was generated with the {s['data_version']} pipeline context.
 - "First time seen" is measured from step 1 of this dataset. A real platform has a longer history, so fewer recipients would look new.
 """
     Path(RFM_REPORT_PATH).parent.mkdir(parents=True, exist_ok=True)
-    Path(RFM_REPORT_PATH).write_text(md)
+    Path(RFM_REPORT_PATH).write_text(md, encoding="utf-8")
 
 
 if __name__ == "__main__":

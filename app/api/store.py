@@ -5,26 +5,36 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 
-DEFAULT_DB_PATH = os.environ.get("FRAUD_DB_PATH", "data/runtime/fraud_ops.db")
+from src.config import COST_CONFIG
+
+
+DEFAULT_DB_PATH = "data/runtime/fraud_ops.db"
 
 
 class FraudOpsStore:
     """Thread-safe lightweight SQLite store for review queue & analyst dispositions."""
 
     def __init__(self, db_path: Optional[str] = None) -> None:
-        self.db_path = Path(db_path or DEFAULT_DB_PATH)
+        self.db_path = Path(db_path or os.environ.get("FRAUD_DB_PATH") or DEFAULT_DB_PATH)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_schema()
 
-    def _connect(self) -> sqlite3.Connection:
+    @contextmanager
+    def _connect(self) -> Iterator[sqlite3.Connection]:
         conn = sqlite3.connect(str(self.db_path), check_same_thread=False)
         conn.row_factory = sqlite3.Row
-        return conn
+        try:
+            with conn:
+                yield conn
+        finally:
+            conn.close()
 
     def _init_schema(self) -> None:
         with self._connect() as conn:
@@ -113,9 +123,9 @@ class FraudOpsStore:
         where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         sql = (
             f"SELECT * FROM transactions {where_sql} "
-            "ORDER BY expected_dollar_risk DESC, created_at DESC LIMIT ?"
+            "ORDER BY (expected_dollar_risk + calibrated_prob * ?) DESC, created_at ASC, tx_id ASC LIMIT ?"
         )
-        params.append(int(limit))
+        params.extend((COST_CONFIG.chargeback_fee_usd, int(limit)))
         with self._connect() as conn:
             rows = conn.execute(sql, params).fetchall()
 

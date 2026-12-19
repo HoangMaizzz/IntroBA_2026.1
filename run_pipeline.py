@@ -24,7 +24,9 @@ STAGES = [
     (6, "train_classical_models", "src.models.train_classical"),
     (7, "train_dl_models", "src.models.train_dl"),
     (8, "evaluate_and_explain", "src.models.evaluate_and_explain"),
-    (9, "run_monitoring", "src.monitoring.run_monitoring"),
+    (9, "serving_replay", "src.models.serving_replay"),
+    (10, "ops_capacity", "src.ops.run_capacity"),
+    (11, "run_oot_monitoring", "src.monitoring.run_oot_monitoring"),
 ]
 
 
@@ -39,7 +41,7 @@ def resolve(value: str) -> int:
 def main() -> None:
     ap = argparse.ArgumentParser(description="Fraud detection pipeline runner")
     ap.add_argument("--from-step", default="1", help="stage number or name (default 1)")
-    ap.add_argument("--to-step", default=str(len(STAGES)), help="stage number or name (default 9)")
+    ap.add_argument("--to-step", default=str(len(STAGES)), help="stage number or name (default last)")
     ap.add_argument("--list", action="store_true", help="print stages and exit")
     args = ap.parse_args()
 
@@ -53,7 +55,7 @@ def main() -> None:
         sys.exit("--from-step must not be after --to-step")
 
     env = os.environ.copy()
-    env.setdefault("DATA_VERSION", "v1")
+    env.setdefault("DATA_VERSION", "v2")
     env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
 
     # Only stage 1 reads the raw PaySim CSV
@@ -70,6 +72,9 @@ def main() -> None:
     t_all = time.time()
     for num, name, module in STAGES:
         if not start <= num <= end:
+            continue
+        if num >= 9 and env["DATA_VERSION"] != "v2":
+            print(f"Skipping {name}: the deployed evaluation is for v2.")
             continue
         print(f"\n=== Stage {num}/{len(STAGES)}: {name} ({module}) ===", flush=True)
         t0 = time.time()

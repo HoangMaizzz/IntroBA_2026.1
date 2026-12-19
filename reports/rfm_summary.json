@@ -1,4 +1,6 @@
 {
+  "data_version": "v2",
+  "created_at": "2026-12-17T14:46:18.281896+00:00",
   "data": "raw PaySim CSV (independent of the synthetic data version)",
   "entity": "nameDest (recipient)",
   "train_steps": "1-280",

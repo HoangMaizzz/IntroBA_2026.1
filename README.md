@@ -1,5 +1,7 @@
 # Real-Time Payment Fraud Detection for an E-Commerce Platform
 
+[![Tests](https://github.com/HoangMaizzz/IntroBA_2026.1/actions/workflows/test.yml/badge.svg?branch=de)](https://github.com/HoangMaizzz/IntroBA_2026.1/actions/workflows/test.yml)
+
 An end-to-end Business Analytics capstone project covering synthetic contextual data engineering, downstream-oriented EDA, cleaning, causal feature engineering, imbalanced learning (Classical ML + **PyTorch TabularResNet Deep Learning**), containerized FastAPI + Streamlit deployment, Evidently AI monitoring, and risk-policy design.
 
 ## 1. Live Demo
@@ -25,6 +27,8 @@ docker compose up -d
 - Streamlit Fraud Analyst Console: `http://localhost:8501`
 - FastAPI Swagger Docs: `http://localhost:8000/docs`
 - Health Check: `http://localhost:8000/health`
+- Local API benchmark: p50 86.2 ms, p95 343.1 ms across 500 sequential champion requests on the development machine ([latency run](reports/latency.json)). Re-run from the checkout with `python -m scripts.measure_latency`.
+- The deployed model replay achieved test AP **0.8667**. See the [technical handoff](docs/technical_handoff.md), [decision memo](docs/decision_memo.md) and [score audit](reports/score_source_check.json). Benchmark AP **0.9047** belongs to the earlier prediction archive.
 
 ## 3. Retrain from Scratch
 
@@ -65,7 +69,12 @@ If a stage fails, the runner prints the stage number and the exact `--from-step`
 | 6 | train_classical_models | `src/models/train_classical.py` |
 | 7 | train_dl_models | `src/models/train_dl.py` |
 | 8 | evaluate_and_explain | `src/models/evaluate_and_explain.py` |
-| 9 | run_monitoring | `src/monitoring/run_monitoring.py` |
+| 9 | Replay deployed model on v2 holdouts | src/models/serving_replay.py |
+| 10 | Optimize staffing and simulate the queue | src/ops/run_capacity.py |
+| 11 | Replay chronological OOT monitoring | src/monitoring/run_oot_monitoring.py |
+
+The [analyst capacity analysis](docs/ops_capacity.md) evaluates the v2 champion
+after confirming that its scores align with the corresponding feature rows.
 
 ### Configuration (environment variables)
 
@@ -73,7 +82,7 @@ If a stage fails, the runner prints the stage number and the exact `--from-step`
 | --- | --- | --- |
 | `FRAUD_OUT_ROOT` | `.` | Root folder for `data/`, `reports/`, `docs/`, `artifacts/` |
 | `RAW_DATA_PATH` | `data/raw/PS_20174392719_1491204439457_log.csv` | PaySim CSV location |
-| `DATA_VERSION` | `v1` | `v1` writes to `data/processed/`; any other value (e.g. `v2`) writes to `data/processed/<version>/` |
+| `DATA_VERSION` | `v2` | `v1` writes to `data/processed/`; any other value (e.g. `v2`) writes to `data/processed/<version>/` |
 | `XGB_DEVICE` | `cpu` | Set to `cuda` for GPU training |
 
 Example (data version 2): `DATA_VERSION=v2 python run_pipeline.py --from-step 3`
@@ -100,10 +109,19 @@ uv export --no-hashes --no-dev -o requirements.txt
 
 `requirements-serving.txt` is the lightweight set used by the Docker image.
 
+## Quy ước làm việc
+
+- Tạo một nhánh `fix/<mã>-<mô-tả>` từ `origin/de` cho mỗi việc. Dùng tên commit dạng `fix(<mã>): <mô tả ngắn>`.
+- Trước khi mở PR, chạy `git pull --rebase origin de` và `python -m pytest -q`. Mở một PR vào `de` cho mỗi việc.
+- Ghi trong PR vấn đề, thay đổi, lệnh kiểm tra cùng kết quả, và việc còn dang dở. Trưởng nhóm duyệt và merge.
+- Theo dõi nội dung và bằng chứng của tám module trong [khung báo cáo](report/outline.md).
+
 ## Repository Structure
 
+See the [data architecture](docs/data_architecture.md) for the Bronze, Silver, Gold and Serving layers and the proposed warehouse schema.
+
 ```text
-├── run_pipeline.py                   # Runs the 9 pipeline stages (--from-step / --to-step)
+├── run_pipeline.py                   # Runs individual or consecutive pipeline stages
 ├── Dockerfile
 ├── docker-compose.yml
 ├── pyproject.toml, uv.lock           # uv dependency management
@@ -160,7 +178,7 @@ uv export --no-hashes --no-dev -o requirements.txt
 | 8. Final report | `docs/final_report.tex`, `docs/presentation_slide_outline.md` |
 
 ## Module Progress
-- **Module 1 (Business Understanding, Synthetic Data & Data Dictionary):** Complete — 6,362,620 rows enriched to 26 columns, anti-leakage verified (`ROC-AUC <= 0.85`).
+- **Module 1 (Business Understanding, Synthetic Data & Data Dictionary):** Complete — 6,362,620 rows enriched to 26 columns, per-column checks plus a synthetic-only combination check on test steps 341–400 with ROC-AUC 0.6921 ([leakage report](reports/leakage_multivariate.json)).
 - **Module 2 (Exploratory Data Analysis):** Complete — 8-stage audit, Conditional EDA (`TRANSFER+CASH_OUT`), Two-Regime split specification.
 - **Module 3 (Data Cleaning & Split):** Complete — zero NaNs, exact row/fraud preservation, Train-fit median imputers, leakage/post-settlement drop.
 - **Module 4 (Causal Feature Engineering & Imbalance):** Complete — 42 pre-auth features (PaySim exact-drain shortcuts audited & excluded), dual preprocessors, 4-strategy imbalance benchmark.

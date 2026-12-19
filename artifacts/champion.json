@@ -1,0 +1,10 @@
+{
+  "revision": "v2-serving-replay",
+  "data_version": "v2",
+  "model_name": "gbdt_dl_blend",
+  "model_label": "20% XGBoost + 80% TabularResNet",
+  "tau_review": 0.0002228113806917904,
+  "tau_block": 0.65,
+  "test_auc_pr": 0.8667268576436716,
+  "threshold_selection": "Lowest estimated cost on validation under review and false-block constraints."
+}
