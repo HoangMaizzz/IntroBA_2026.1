@@ -1,4 +1,6 @@
 {
+  "data_version": "v2",
+  "created_at": "2026-12-17T14:53:14.036428+00:00",
   "n": 6362620,
   "n_fraud": 8213,
   "by_type": {
@@ -307,5 +309,51 @@
   "merchant_fraud": 0,
   "merchant_nonzero_dest_balance": 0,
   "nameOrig_repeat_pct": 0.29,
-  "nameDest_repeat_pct": 64.44
+  "nameDest_repeat_pct": 64.44,
+  "fraud_value_concentration": {
+    "val": {
+      "fraud_cases": 626,
+      "fraud_usd": 830117975.6600001,
+      "value_share": {
+        "top_1_pct": 0.08432536344529253,
+        "top_5_pct": 0.33594881021372147,
+        "top_10_pct": 0.5410302069810258,
+        "top_20_pct": 0.743979078333985
+      }
+    },
+    "test": {
+      "fraud_cases": 676,
+      "fraud_usd": 1160404951.25,
+      "value_share": {
+        "top_1_pct": 0.06032376880553232,
+        "top_5_pct": 0.29213663083290814,
+        "top_10_pct": 0.510732241345217,
+        "top_20_pct": 0.7520484607549625
+      }
+    }
+  },
+  "hourly_volume": {
+    "val": {
+      "step_from": 281,
+      "step_to": 340,
+      "n_hours": 60,
+      "n_transactions": 992823,
+      "mean_transactions_per_hour": 16547.05,
+      "p95_transactions_per_hour": 37143.149999999994,
+      "max_transactions_per_hour": 46968
+    },
+    "test": {
+      "step_from": 341,
+      "step_to": 400,
+      "n_hours": 60,
+      "n_transactions": 1001386,
+      "mean_transactions_per_hour": 16689.766666666666,
+      "p95_transactions_per_hour": 37843.149999999994,
+      "max_transactions_per_hour": 44787
+    }
+  },
+  "operating_evidence_sources": {
+    "val": "val_clean.parquet",
+    "test": "test_in_regime_clean.parquet"
+  }
 }

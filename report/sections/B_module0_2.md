@@ -26,20 +26,20 @@ Each driver has leading indicators the team can watch day to day: catch rate and
 
 ![KPI tree](../../reports/figures/kpi_tree.png)
 
-The model mainly moves **D1 and D3**: better ranking means fewer frauds approved and fewer genuine customers blocked. The thresholds decide **D2**. With the current champion (XGBoost, data v1) on the test period (steps 341–400, 1,001,386 transactions) (`reports/kpi_tree.json`):
+The model mainly moves **D1 and D3**: better ranking means fewer frauds approved and fewer genuine customers blocked. The thresholds decide **D2**. With the v2 benchmark champion (20% XGBoost and 80% TabularResNet) on the test period (steps 341–400, 1,001,386 transactions) (`reports/modeling_summary.json`, `benchmark.test_policy`):
 
 | | Approve everything | Champion |
 |---|---:|---:|
 | D1 missed fraud | 1,160,421,851 | 0 |
-| D2 review cost | 0 | 132,444 |
-| D3 false declines | 0 | 150 |
-| **Net fraud loss (USD)** | **1,160,421,851** | **132,594** |
-| Review rate / auto-block FPR | 0% / 0% | 3.31% / 0.001% |
+| D2 review cost | 0 | 84,720 |
+| D3 false declines | 0 | 285 |
+| **Net fraud loss (USD)** | **1,160,421,851** | **85,005** |
+| Review rate / auto-block FPR | 0% / 0% | 2.12% / 0.0019% |
 
 Two observations shape the rest of the project:
 
-- **On the test period, review cost is 99.9% of the loss.** A review costs 4 USD while the average fraud is about 1.47 million, so the optimiser fills the queue almost to the 5% cap. The result depends heavily on that 4 USD and on analysts catching every fraud they see. This is tested in the cost sensitivity analysis (Section C).
-- **On the out-of-time stream (steps 401–743) the mix flips.** Missed fraud becomes 82% of a 558,926 USD loss (`reports/kpi_tree.json`). When the fraud rate rises, catching fraud matters more than saving review cost.
+- **On the test period, review costs account for 99.7% of the benchmark policy cost.** The benchmark treats reviewed fraud as caught and does not simulate hourly analyst capacity (`reports/modeling_summary.json`).
+- **On the out-of-time stream (steps 401–743), missed fraud accounts for 93.8% of 896,257 USD in policy costs** (`reports/modeling_summary.json`, `benchmark.oot_policy`).
 
 The "1.16 billion saved" is therefore an **estimated cost difference in the PaySim simulation**, not money saved in practice.
 
@@ -70,28 +70,28 @@ The EDA starts from four questions, each tied to a node of the KPI tree (`docs/e
 | Q3 | D3, D2 | Which signals separate fraud without blocking more genuine customers? Does the existing rule already do this? |
 | Q4 | Quality | Are there errors, or fields only known after payment, that would flatter the model? |
 
-This section covers the **original PaySim columns** (6,362,620 transactions, 8,213 fraud). The synthetic columns are analysed once data v2 is final; their patterns were set by our own generator, so they are reported separately and labelled as such.
+The original-column results cover **6,362,620 PaySim transactions and 8,213 fraud cases**. The v2 refresh adds evidence from the cleaned validation and test splits (`reports/eda_findings_facts.json`).
 
 ## B.5 Main findings
 
-The full log has 10 findings, each with its denominator, quality issue, business meaning, open question and next action (`reports/eda_findings.csv`). The key points:
+The full log has 12 findings, each with its denominator, quality issue, business meaning, open question and next action (`reports/eda_findings.csv`). The key points:
 
 **Q1, where fraud is.**
 - **By type:** all fraud is in TRANSFER (4,097 of 532,909, 0.77%) and CASH_OUT (4,116 of 2,237,500, 0.18%). The other three types, 56.5% of transactions, have none.
 - **By money:** fraud is 0.13% of transactions but 1.05% of the money.
 - **By amount:** the fraud rate rises steadily with amount, reaching 3.09% in the top 1% of amounts, 24 times the average (`reports/eda_findings_facts.json`).
 
-So a missed fraud is usually an expensive one, which is why the review queue is ordered by probability × amount.
+The largest 5% of confirmed fraud cases account for 33.59% of validation fraud amount and 29.21% of test fraud amount. This motivates evaluating prioritization by both case recall and value recall (`reports/eda_findings_facts.json`).
 
 **Q2, time.**
 - **Regime shift:** until step 400 there are about 14,468 transactions and 11.2 frauds per hour. After it, traffic drops to 1,678 per hour while fraud stays at 10.9, so the fraud rate goes from 0.077% to 0.649%.
 - **Time of day:** fraud is spread almost evenly across the 24 hours, but genuine traffic nearly stops between 1 am and 8 am. Hours 0–5 hold 1.8% of transactions and 24.3% of fraud.
 
-Both patterns come from genuine traffic changing while fraud stays constant. This is why the data is split by time and steps 401–743 are kept for monitoring.
+On the v2 validation split the mean is 16,547 transactions/hour and p95 is 37,143. On test the mean is 16,690 and p95 is 37,843. These are all incoming transactions and motivate checking carryover under hourly analyst capacity (`reports/eda_findings_facts.json`). The longer-term regime shift comes from genuine traffic changing while hourly fraud counts stay similar. This is why the data is split by time and steps 401–743 are kept for monitoring.
 
 **Q3, useful signals and the existing rule.**
 - **New recipients:** within TRANSFER and CASH_OUT, a first payment to a new recipient is fraud 1.32% of the time, against 0.13% for recipients seen before.
-- **The existing rule:** `isFlaggedFraud` fired on only 16 transactions in 30 days. Used alone on the test period it would block 1 of 676 frauds and cost about 1.16 billion USD, against 132,594 for the champion. The model clearly beats the rule already in place.
+- **The existing rule:** `isFlaggedFraud` fired on only 16 transactions in 30 days. Used alone on the test period it would block 1 of 676 frauds and cost about 1.16 billion USD, against 85,005 USD for the v2 benchmark champion (`reports/eda_findings_facts.json`, `reports/modeling_summary.json`). The model clearly beats the rule already in place.
 
 **Q4, quality and leakage.**
 - **Simulator shortcut:** the amount equals the sender's full balance in 97.8% of frauds against 0.0013% of genuine transactions.
@@ -134,11 +134,11 @@ It is a simple, explainable check that analysts can use, and it backs the model'
 - **PaySim is not checkout data.** It simulates mobile-money transfers, and card payments (PAYMENT) never contain fraud. Real e-commerce fraud would look different.
 - **Several strong signals are simulator artefacts:** the exact account drain, the 10 million cap, the night-time pattern and the regime shift. We used them to design the split and the checks, not as evidence about real fraud.
 - **Amounts are far larger than typical orders.** This makes review look cheap next to missed fraud.
-- **The KPI-tree numbers use the v1 champion.** They are regenerated with `python -m src.business.kpi_tree` once the final champion is chosen.
+- **The v2 benchmark assumes every reviewed fraud is caught.** Use the queue simulation to evaluate time, staffing and OTP assumptions separately.
 
 ## Slide bullets (for P5)
 
-- KPI tree: net fraud loss = missed fraud + review cost + false declines. On test, the model cuts it from 1.16 billion (approve all) to about 133k USD, almost all of it review cost.
+- KPI tree: net fraud loss = missed fraud + review cost + false declines. On test, the model cuts it from 1.16 billion (approve all) to about 85k USD in the v2 benchmark, almost all of it review cost (`reports/modeling_summary.json`).
 - Fraud lives only in TRANSFER and CASH_OUT and grows with amount. The top 1% of amounts carries 24 times the average fraud rate.
 - After step 400 genuine traffic collapses and the fraud rate jumps 8.4 times, so we split by time and monitor on steps 401–743.
 - Simple rule from RFM: a first payment to a new recipient above 2.58M flags 0.15% of traffic and covers 42% of fraud money.

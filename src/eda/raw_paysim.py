@@ -8,11 +8,12 @@ pipeline, and needs well under 1 GB of RAM.
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Iterable, Optional
 
 import pandas as pd
 
-from src.config import OUT_ROOT, RAW_DATA_PATH
+from src.config import DATA_VERSION, OUT_ROOT, RAW_DATA_PATH
 
 # P2 output paths (kept here so src/config.py, owned by P1, does not need to change)
 REPORTS_DIR = f"{OUT_ROOT}/reports"
@@ -32,6 +33,10 @@ _DTYPES = {
     "isFraud": "int8",
     "isFlaggedFraud": "int8",
 }
+
+
+def report_metadata() -> dict[str, str]:
+    return {"data_version": DATA_VERSION, "created_at": datetime.now(timezone.utc).isoformat()}
 
 
 def load_raw(
