@@ -14,6 +14,14 @@ def test_deployed_champion_matches_twenty_holdout_cases(tmp_path, monkeypatch):
     with TestClient(app) as client:
         health = client.get("/health").json()
         assert health["serving_revision"] == "v2-serving-replay"
+        contract = json.loads(Path("artifacts/champion.json").read_text(encoding="utf-8"))
+        audit = json.loads(Path("reports/score_source_check.json").read_text(encoding="utf-8"))
+        spec = json.loads(Path("artifacts/feature_spec.json").read_text(encoding="utf-8"))
+        assert contract["feature_list"] == spec["numeric_cols"] + spec["categorical_cols"]
+        assert contract["model_name"] == health["champion_model"] == audit["model_name"]
+        assert health["default_thresholds"][contract["model_name"]] == audit["thresholds"]
+        for key in ("model_path", "xgb_model_path", "calibrator_path"):
+            assert Path(contract[key]).is_file()
         for case in cases:
             response = client.post("/predict", json={"transaction": case["transaction"], "log_to_queue": False})
             assert response.status_code == 200

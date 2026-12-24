@@ -129,6 +129,12 @@ def evaluate(root, processed):
     champion = {
         "revision": REVISION, "data_version": "v2", "model_name": MODEL,
         "model_label": "20% XGBoost + 80% TabularResNet",
+        "model_path": "artifacts/tabular_resnet.onnx",
+        "xgb_model_path": "artifacts/xgb.ubj",
+        "blend_weights": predictor.selection_meta["blend_weights"],
+        "calibrator_path": "artifacts/calibrators.joblib",
+        "calibrator_key": MODEL,
+        "feature_list": predictor.all_feature_cols,
         "tau_review": deployed["tau_review"], "tau_block": deployed["tau_block"],
         "test_auc_pr": audits["test"]["average_precision"],
         "threshold_selection": "Lowest estimated cost on validation under review and false-block constraints.",
