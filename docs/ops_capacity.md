@@ -14,7 +14,7 @@ flowchart LR
 
 ## Inputs and business assumptions
 
-The v2 champion contract in `reports/modeling_summary.json` specifies the thresholds. The simulation joins the saved calibrated scores in `artifacts/preds/champion_calibrated.npz` to the step, amount and fraud label in the same feature Parquet order that the model used. It stops before writing results if the split lengths or the test AP rounding to three decimals disagree with the contract. When the original targets archive is present, matching vectors provide an additional check on order.
+The deployed simulation reads the [champion thresholds](../artifacts/champion.json) and scores from `artifacts/preds/serving_calibrated_v2.npz`. It verifies the score archive and feature Parquet checksums against the [serving audit](../reports/score_source_check.json) before pairing each score with the transaction step, amount and label.
 
 The rows below are team assumptions from `OpsConfig` in `src/config.py`.
 

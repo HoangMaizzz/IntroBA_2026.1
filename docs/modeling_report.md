@@ -1,11 +1,13 @@
 # Module 5 — Model Development, Cost-Based Champion Selection & Explainability Report (`v2`)
 
+For the deployed release use [Module 5](../report/sections/C_module5.md) and the [serving audit](../reports/score_source_check.json). Test AP was 0.8667 on replay. The following training comparisons use archived predictions.
+
 > **Simulation & Split Governance Notice:**
 > - **Chronological Split Discipline:** `Val` (`step 281..340`, 992,823 tx, 626 frauds, **prevalence = 0.0631%**) is used strictly for early stopping, OOF probability calibration, blend weights, and cost-threshold optimization. `Test In-Regime` (`step 341..400`, 1,001,386 tx, 676 frauds, **prevalence = 0.0675%**) is evaluated **strictly once** with locked thresholds.
-> - **Prevalence & Dollar Estimate Disclosure:** Raw `AP` depends strongly on dataset fraud prevalence. All dollar figures below (`*`) are **PaySim simulation estimates under stated cost parameters (`$4` review, `$15` false decline, `amount + $25` missed fraud) assuming 100% analyst catch rate**; see `docs/cost_sensitivity.md` / `reports/cost_sensitivity.json` for stress tests down to `80%` catch rate and `$5,000` basket caps.
+> - **Prevalence & Dollar Estimate Disclosure:** Raw `AP` depends strongly on dataset fraud prevalence. All dollar figures below (`*`) are **PaySim simulation estimates under stated cost parameters (`$4` review, `$15` false decline, `amount + $25` missed fraud) assuming 100% analyst catch rate**. [Serving sensitivity analysis](../report/sections/C_module5.md)
 
 ## 1. Executive Summary
-- **Champion Model (`Hybrid Blend (20%XGB+80%DL)`):** Selected strictly by **lowest Validation Expected Total Cost (`$83,328.00`)** among ALL candidates satisfying `review <= 5%` and `Auto-Block FPR <= 1%` (`artifacts/champion.json`). <!-- TODO(T7): artifacts/champion.json does not exist yet; it will be created in task T7. -->
+- The 20% XGBoost and 80% TabularResNet blend achieved the lowest eligible validation cost in the historical training benchmark (USD 83,328).
 - **Locked Test In-Regime Performance (`prevalence = 0.0675%`):**
   - **Test AUC-PR:** **0.90470** (**1340.2x** baseline prevalence) | **Recall @ FPR <= 1%:** **99.70%**
   - **Frauds Caught (Counts):** **676/676** combined (`506` Auto-Blocked + `170` Manual Review, **0** missed; **19** false Auto-Blocks = `0.0019%` FPR).
@@ -143,7 +145,7 @@ All numbers in this appendix come from the **v1** synthetic data and the v1 trai
 
 ### A.1 B21 — Cost-based replay of the saved v1 benchmark (v1 results)
 
-The selector evaluated all seven saved validation policies under the 5% review and 1% false-block limits. LightGBM has the lowest eligible validation cost. The historical training run below used XGBoost for serving and error analysis. B24 will determine the deployable v2 model.
+The selector evaluated all seven saved validation policies under the 5% review and 1% false-block limits. LightGBM has the lowest eligible validation cost. The historical training run below used XGBoost for serving and error analysis.
 
 | Candidate | Val cost (USD) | Test cost (USD) | Review val / test / OOT | Block FPR val / test / OOT | OOT limits |
 | --- | ---: | ---: | --- | --- | --- |

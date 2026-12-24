@@ -4,6 +4,8 @@
 
 ## Thiết kế và thời gian
 
+**Chính sách thử nghiệm.** Dùng ngưỡng review 0,022281% và chặn 65% của [bản triển khai v2](../artifacts/champion.json). Chọn phương án nhân sự B trong [decision memo](decision_memo.md) làm chuẩn cho quy mô toàn bộ lưu lượng, với 50 analyst mỗi giờ, xử lý theo thứ tự đến và chuyển OTP khi quá hạn 4 giờ. Phân bổ năng lực theo lưu lượng từng nhóm khi chia đôi thử nghiệm. Ghi nhận cả hồ sơ tồn cuối kỳ và theo dõi đến khi xử lý xong.
+
 1. **Shadow trong 4 tuần.** Chạy song song hai chính sách, giữ quyết định vận hành theo luật hiện hành. Ghi nhóm tài khoản, điểm, ngưỡng, quyết định giả lập, thời điểm vào/ra hàng đợi, phí xử lý và khiếu nại. Chờ nhãn chargeback đủ 30 ngày để ước tính chi phí nền, phương sai và cỡ mẫu.
 2. **A/B 50/50 theo tài khoản.** Cố định nhóm bằng mã tài khoản ổn định và seed đã lưu. Mọi giao dịch tiếp theo của tài khoản vào cùng nhóm. A dùng luật cũ, B dùng ngưỡng B24. Phân bổ số analyst và giờ trực bằng nhau. Ghi cả giao dịch bị chặn, chuyển OTP và các lần analyst can thiệp. Lấy mẫu kiểm tra ngẫu nhiên ở cả hai nhóm để đánh giá nhãn fraud bị bỏ sót và các giao dịch chặn nhầm.
 3. **Thời gian đo.** Dự kiến tuyển tối thiểu 4 tuần, tiếp tục đến khi đủ cỡ mẫu đã chốt sau shadow. Khóa dữ liệu sau khi giao dịch cuối cùng đủ 30 ngày. So sánh theo nhóm đã phân ban đầu. Gộp theo tài khoản khi ước lượng sai số và khoảng tin cậy.
@@ -12,7 +14,8 @@
 
 | Chỉ số | Cách tính, ngưỡng |
 |---|---|
-| Tổn thất ròng trên 1.000 giao dịch | 1.000 × (tiền fraud thực mất + phí chargeback + phí review + chi phí chặn nhầm) / tổng giao dịch của nhóm. Chốt cùng biểu phí cho hai nhóm trước khi chạy. |
+| Tổn thất ròng trên 1.000 giao dịch | 1.000 × (tiền fraud thực mất + phí chargeback + phí review + chi phí chặn nhầm + chi phí OTP + chi phí nhân sự) / tổng giao dịch của nhóm. Dùng cùng biểu phí cho hai nhóm, loại phần nhân công trùng trong phí review. |
+| Hiệu quả nhân sự | Theo [cây KPI](business/kpi_tree.md), báo thêm chi phí tránh được trên mỗi giờ analyst. Với lưu lượng khác nhau, chuẩn hóa chi phí của nhóm đối chứng theo số giao dịch nhóm thử nghiệm rồi trừ chi phí nhóm thử nghiệm và chia cho số giờ analyst được bố trí ở nhóm thử nghiệm. |
 | FPR chặn | Giao dịch hợp lệ bị chặn / tổng giao dịch hợp lệ có nhãn đã trưởng thành. Mức tối đa 1%. |
 | Tải và thời gian chờ review | Số giao dịch vào review / tổng giao dịch ≤ 5%. p95 thời gian từ lúc vào hàng đợi đến khi bắt đầu xử lý ≤ 4 giờ. |
 | Khiếu nại | Số giao dịch phát sinh khiếu nại / tổng giao dịch. Yêu cầu tỷ lệ ở B không tăng so với A. |
