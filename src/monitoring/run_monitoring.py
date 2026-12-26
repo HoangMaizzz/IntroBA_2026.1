@@ -16,6 +16,7 @@ import seaborn as sns
 from sklearn.metrics import average_precision_score, recall_score
 
 from app.api.predictor import FraudPredictor
+from src.monitoring.evidently_report import write_drift_report
 from src.monitoring.simulate_production import generate_monitoring_stream
 from src.monitoring.triggers import (
     MONITORED_FEATURES,
@@ -50,46 +51,19 @@ def _score_and_enrich_df(predictor: FraudPredictor, df: pd.DataFrame) -> pd.Data
     return scored
 
 
-def _generate_evidently_report(
-    ref_df: pd.DataFrame, cur_df: pd.DataFrame, out_html: Path
-) -> str:
-    """Generate Evidently HTML Drift & Classification Report (version-safe for 0.4–0.6)."""
-    ev_cols = MONITORED_FEATURES + [
-        "type",
-        "channel",
-        "browser_family",
-        "is_new_device",
-        "shipping_billing_mismatch",
-        "xgb_prob",
-        "dl_prob",
-    ]
-    ref_sub = ref_df[ev_cols].copy()
-    cur_sub = cur_df[ev_cols].copy()
-
-    try:
-        from evidently.metric_preset import DataDriftPreset
-        from evidently.pipeline.column_mapping import ColumnMapping
-        from evidently.report import Report
-    except ImportError:
-        from evidently.presets import DataDriftPreset  # type: ignore
-        from evidently import ColumnMapping, Report  # type: ignore
-
-    col_map = ColumnMapping(
+def _generate_evidently_report(ref_df: pd.DataFrame, cur_df: pd.DataFrame, out_html: Path) -> str:
+    return write_drift_report(
+        ref_df, cur_df, out_html,
+        numerical=MONITORED_FEATURES + ["xgb_prob", "dl_prob"],
+        categorical=["type", "channel", "browser_family", "is_new_device", "shipping_billing_mismatch"],
         prediction="xgb_prob",
-        numerical_features=MONITORED_FEATURES + ["xgb_prob", "dl_prob"],
-        categorical_features=["type", "channel", "browser_family", "is_new_device", "shipping_billing_mismatch"],
     )
-    report = Report(metrics=[DataDriftPreset()])
-    report.run(reference_data=ref_sub, current_data=cur_sub, column_mapping=col_map)
-    out_html.parent.mkdir(parents=True, exist_ok=True)
-    report.save_html(str(out_html))
-    return str(out_html)
 
 
 def run_monitoring(
     reports_dir: str = "reports/monitoring",
     figures_dir: str = "reports/figures",
-    report_md_path: str = "docs/monitoring_report.md",
+    report_md_path: str = "docs/monitoring_simulation_v1.md",
 ) -> Dict[str, Any]:
     """Execute Module 7 monitoring pipeline across Reference + 10 Production Windows."""
     t0 = time.time()
@@ -335,7 +309,9 @@ def _write_monitoring_report(s: Dict[str, Any], report_path: str) -> None:
         for w in s["windows"]
     )
 
-    md = f"""# Module 7 — Model Monitoring, Evidently Drift Audit & Retraining Trigger Report
+    md = f"""# Module 7 — Simulated drift scenarios with XGBoost (v1 parameters)
+
+This is the earlier simulation. The current report on the deployed model and real out-of-time data is [monitoring_report.md](monitoring_report.md).
 
 ## 1. Executive Summary
 - **Monitored Production Simulation:** Evaluated **50,000 incoming transactions** across **10 chronological windows (`W01–W10`)** against a **20,000-row Reference baseline** (`XGB AUC-PR = {ref['xgb_auc_pr']:.4f}`, `TabularResNet DL AUC-PR = {ref['dl_auc_pr']:.4f}`), scoring every transaction live through `FraudPredictor` (`xgb.joblib` + `tabular_resnet.onnx`).
