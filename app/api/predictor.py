@@ -1,4 +1,4 @@
-"""Real-time Fraud Scoring Predictor (XGBoost Champion + TabularResNet ONNX + Hybrid Blend).
+"""Real-time fraud scoring with XGBoost, the TabularResNet (ONNX) and their blend.
 
 Uses persisted cleaning, feature, scaling, and calibration artifacts for serving.
 """
@@ -16,18 +16,22 @@ import onnxruntime as ort
 import pandas as pd
 import xgboost as xgb
 
+from src.features.history import amount_ratio, cap_device_age
 from src.models.blend_shap import Explanation, group_columns, log_odds, shapley_values
 from src.models.metrics_and_cost import apply_calibrator
 
 DEVICE_HISTORY = ("dev_hist_tx_count", "dev_hist_amount_mean", "dev_tx_prev_step")
 ACCOUNT_HISTORY = ("prior_tx_count_24h", "time_since_last_tx_hours")
+# Newer history fields. Older callers may leave them out.
+EXTRA_HISTORY = ("prior_tx_count_1h", "device_age_hours", "cust_hist_tx_count", "cust_hist_amount_mean",
+                 "dev_other_customers")
 SHAP_REFERENCE = "shap_reference.npz"
 # Request field shown next to each signal group in the explanation
 GROUP_FIELD = {
     "balance": "oldbalanceOrg", "device": "is_new_device", "device_ship": "is_new_device",
     "age": "account_age_days", "ip_young": "account_age_days", "geo_ip": "ip_country",
     "geo_ship": "shipping_country", "failed": "failed_payment_attempts_24h",
-    "velocity": "prior_tx_count_24h", "hour": "tx_hour_of_day", "dest": "oldbalanceDest",
+    "velocity": "prior_tx_count_24h", "customer": "cust_hist_amount_mean", "hour": "tx_hour_of_day", "dest": "oldbalanceDest",
 }
 
 
@@ -68,6 +72,12 @@ class FraudPredictor:
         self.all_feature_cols: List[str] = self.numeric_cols + self.categorical_cols
         self.train_p99_amount = float(self.feature_spec["train_p99_amount_cutoff"])
 
+        # Train medians on the original scale. History that the caller does not have takes these values.
+        center = np.asarray(self.dl_scaler.center_, dtype=np.float64)
+        self.train_medians = {
+            col: float(np.expm1(value) if col in self.log1p_set else value)
+            for col, value in zip(self.numeric_cols, center)
+        }
         med = self.imputers["numeric_medians_fit_on_train"]
         self.age_median = float(med["account_age_days"])
         self.dist_median = float(med["ip_to_billing_distance_km"])
@@ -100,7 +110,7 @@ class FraudPredictor:
             "channel": "mobile_app",
             "ip_country": None,
             "ip_to_billing_distance_km": np.nan,
-            **dict.fromkeys(DEVICE_HISTORY + ACCOUNT_HISTORY, np.nan),
+            **dict.fromkeys(DEVICE_HISTORY + ACCOUNT_HISTORY + EXTRA_HISTORY, np.nan),
             "failed_payment_attempts_24h": 0.0,
             "dest_hist_tx_count": 0.0,
             "dest_hist_amount_mean": 0.0,
@@ -150,7 +160,11 @@ class FraudPredictor:
         df["dev_hist_tx_count"] = dev_hist_cnt
         df["dev_hist_amount_mean"] = dev_hist_mean
         df["dev_tx_prev_step"] = dev_prev
-        df["dev_amount_ratio_to_hist"] = (amt / (dev_hist_mean.astype(np.float64) + 1.0)).astype(np.float32)
+        df["dev_amount_ratio_to_hist"] = amount_ratio(amt, dev_hist_mean, dev_hist_cnt)
+        for col in EXTRA_HISTORY:
+            df[col] = pd.to_numeric(df[col], errors="coerce").astype(np.float32)
+        df["device_age_hours"] = cap_device_age(df["device_age_hours"])
+        df["cust_amount_ratio_to_hist"] = amount_ratio(amt, df["cust_hist_amount_mean"], df["cust_hist_tx_count"])
 
         df["dest_hist_tx_count"] = dest_hist_cnt
         df["dest_hist_amount_mean"] = dest_hist_mean
@@ -191,7 +205,7 @@ class FraudPredictor:
         df["time_since_last_tx_hours"] = tsl
         df["tx_hour_of_day"] = tx_hr
         df["is_night_tx"] = ((tx_hr >= 0) & (tx_hr <= 5)).astype(np.int8)
-        # v2 feature (src/features/build_features.py): first transaction of the customer; 0 when unknown
+        # First transaction of the customer, 0 when unknown
         if "is_first_customer_tx" not in df.columns:
             df["is_first_customer_tx"] = 0
         df["is_first_customer_tx"] = (
@@ -208,7 +222,8 @@ class FraudPredictor:
         df["hour_cos"] = np.cos(hour_rad).astype(np.float32)
 
         # Build XGBoost Tree DataFrame + DL Continuous & Categorical Tensors
-        X_tree = df[self.numeric_cols].copy()
+        # The models never saw missing values in training, so unknown history becomes the train median.
+        X_tree = df[self.numeric_cols].fillna(self.train_medians)
         X_dl_cat = np.empty((len(df), len(self.categorical_cols)), dtype=np.int64)
         for j, col in enumerate(self.categorical_cols):
             vocab = self.vocabs[col]
@@ -217,19 +232,7 @@ class FraudPredictor:
             X_dl_cat[:, j] = idx_arr.astype(np.int64)
             X_tree[col] = pd.Categorical(idx_arr, categories=list(range(unk + 1)))
 
-        # Tree inputs retain unavailable history as NaN. The fitted ONNX network
-        # has no missing-value branch and needs the existing finite cold-start values.
-        dl_defaults = {
-            **dict.fromkeys(DEVICE_HISTORY, 0.0),
-            "prior_tx_count_24h": 0.0,
-            "time_since_last_tx_hours": 24.0,
-            "dev_amount_ratio_to_hist": pd.Series(amt, index=df.index),
-            "velocity_burst_score": (
-                (df["prior_tx_count_24h"].fillna(0.0) + 1.0)
-                / (df["time_since_last_tx_hours"].fillna(24.0) + 0.5)
-            ),
-        }
-        X_num = df[self.numeric_cols].fillna(dl_defaults).to_numpy(dtype=np.float32, copy=True)
+        X_num = X_tree[self.numeric_cols].to_numpy(dtype=np.float32, copy=True)
         for j, col in enumerate(self.numeric_cols):
             if col in self.log1p_set:
                 X_num[:, j] = np.log1p(np.clip(X_num[:, j], 0.0, None))

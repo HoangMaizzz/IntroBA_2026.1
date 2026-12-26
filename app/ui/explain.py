@@ -23,9 +23,9 @@ PRIORITY_BANDS: List[Tuple[float, str]] = [
 ]
 
 MODEL_LABELS = {
-    "xgb": "XGBoost (champion)",
+    "xgb": "XGBoost",
     "dl_tabular_resnet_focal": "TabularResNet (deep learning)",
-    "gbdt_dl_blend": "Hybrid blend (20% XGB + 80% DL)",
+    "gbdt_dl_blend": "Blend (XGBoost + TabularResNet)",
 }
 
 def usd(v: float) -> str:
@@ -142,11 +142,23 @@ def _describe(group: str, payload: Dict[str, Any], up: bool) -> Tuple[str, str]:
             return (f"Modest amount ({usd(amount)})", "Modest amount")
         return generic(f"Amount ({usd(amount)})")
     if group == "device":
+        others = int(_num(payload, "dev_other_customers"))
+        if up and others > 0:
+            return (f"{others} other customer(s) used this device before", "Shared device")
         if up and int(_num(payload, "is_new_device")) == 1:
             return ("First time this device is seen on the account", "New device")
         if not up and int(_num(payload, "is_new_device")) == 0 and _num(payload, "dev_hist_tx_count") > 0:
             return ("Familiar device with a normal history", "Known device")
         return generic("Device history")
+    if group == "customer":
+        usual, count = _num(payload, "cust_hist_amount_mean"), int(_num(payload, "cust_hist_tx_count"))
+        if count == 0:
+            return generic("No past payments by this customer")
+        if up and amount >= 3 * usual > 0:
+            return (f"Amount is {amount / usual:,.0f} times this customer's usual {usd(usual)}", "Unusual amount")
+        if not up and amount <= 1.5 * usual:
+            return (f"Amount is in line with this customer's usual {usd(usual)}", "Usual amount")
+        return generic("Customer payment history")
     if group == "device_ship":
         if up:
             return ("New device combined with a shipping/billing mismatch", "New device + address mismatch")
