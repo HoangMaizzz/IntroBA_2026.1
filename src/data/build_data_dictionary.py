@@ -15,7 +15,14 @@ from src.config import (
     DATA_DICTIONARY_MD_PATH,
     DATA_DICTIONARY_XLSX_PATH,
     ENRICHED_DATA_PATH,
+    OpsConfig,
 )
+from src.data.generate_synthetic import P
+
+# Generator parameters, so that the dictionary always states the values in use.
+V: Dict[str, Any] = {name: value for name, (value, _, _) in P.items()}
+OPS = OpsConfig()
+_ATO, _MULE, _VELOCITY = V["fraud_archetype_probs"]
 
 
 COLUMN_SPECS: List[Dict[str, str]] = [
@@ -140,149 +147,156 @@ COLUMN_SPECS: List[Dict[str, str]] = [
     # (B) Synthetic Contextual & Behavioral Columns
     {
         "column_name": "account_age_days",
-        "source": "Synthetic (NumPy LogNormal Mixture)",
+        "source": "Synthetic (computed from customer history)",
         "data_type": "float32",
         "unit": "days",
         "valid_range": "0.1 to 2500.0 (sentinel -1.0 ~0.08% noise)",
         "generation_logic_and_assumptions": (
-            "Legit accounts follow a 2-component mixture: 3.5% genuine new shoppers via "
-            "Exponential(scale=5d, <=30d) and 96.5% returning shoppers via LogNormal(mu=5.15, sigma=1.02). "
-            "Fraud blends 3 archetypes: New-Account (40%, LogNormal(2.0, 1.05)), Account Takeover "
-            "(40%, LogNormal(5.0, 1.05)), and Velocity (20%, LogNormal(3.5, 1.10))."
+            f"Step of the row minus the account creation time of its synthetic customer. {V['new_account_share']:.1%} of customers "
+            f"start young (exponential, mean {V['new_account_age_scale_days']:g} days, at most 30). The rest are "
+            f"LogNormal({V['established_age_lognorm_mean']}, {V['established_age_lognorm_sigma']}). A new-account fraud makes its "
+            f"customer young: LogNormal({V['mule_age_lognorm_mean']}, {V['mule_age_lognorm_sigma']}) days. "
+            f"{V['age_sentinel_rate']:.2%} of rows get the parsing error -1."
         ),
     },
     {
         "column_name": "device_id",
-        "source": "Synthetic (Faker + BLAKE2b Pool)",
+        "source": "Synthetic (customer layer)",
         "data_type": "string",
         "unit": "hashed fingerprint",
-        "valid_range": "DEV_<10-hex-chars>",
+        "valid_range": "DEV_<12-hex-chars>",
         "generation_logic_and_assumptions": (
-            "Hashed device fingerprint seeded via Faker user-agent & UUID pools (350k general "
-            "devices + 6k shared/household/emulator pool). Legit uses shared pool 6%; fraud 26% "
-            "(heavy-head geometric sampling) to enable realistic device-velocity features in Module 4."
+            f"Hashed code of the device used. Each customer has 1, 2 or 3 known devices (shares {V['known_devices_weights']}) and "
+            f"{V['shared_device_share']:.0%} of device slots come from {V['shared_pool_size']:,} shared devices. Any payment has a "
+            f"{V['p_new_device_event']:.0%} chance of a one-off device. Fraud uses an unknown device with probability "
+            f"{V['ato_p_unknown_device']:.0%} (account takeover), {V['mule_p_unknown_device']:.0%} (new account) or "
+            f"{V['velocity_p_unknown_device']:.0%} (card testing)."
         ),
     },
     {
         "column_name": "is_new_device",
-        "source": "Synthetic (Bernoulli by Archetype)",
+        "source": "Synthetic (computed from customer history)",
         "data_type": "int8",
         "unit": "binary flag",
         "valid_range": "{0, 1}",
         "generation_logic_and_assumptions": (
-            "1 if device_id has not been previously linked to the customer account. "
-            "Probabilities: 14% legit, 62% ATO fraud, 42% New-Account fraud, 34% Velocity fraud."
+            f"1 if this customer has earlier rows and none of them used this device_id. 0 for the customer's first row. "
+            f"It is never drawn from the label."
         ),
     },
     {
         "column_name": "browser_family",
-        "source": "Synthetic (Faker UA Distribution)",
+        "source": "Synthetic (customer layer)",
         "data_type": "string",
         "unit": "categorical",
         "valid_range": "{Chrome, Safari, MobileWebView, Edge, Firefox, Other_Headless} (~0.8% NaN)",
         "generation_logic_and_assumptions": (
-            "Client browser/runtime family. Legit skewed to Chrome/Safari (68%); fraud has elevated "
-            "Other_Headless (13% vs 2%) and MobileWebView (23% vs 16%). ~0.8% missing simulates UA blocking."
+            f"Each customer has a preferred browser, used in {V['browser_stickiness']:.0%} of payments. Otherwise it is drawn from "
+            f"{V['browser_probs']} (Chrome, Safari, MobileWebView, Edge, Firefox, Other_Headless). Same rule for fraud and "
+            f"legitimate rows. {V['ua_blocked_rate']:.1%} are missing, as if the user agent was blocked."
         ),
     },
     {
         "column_name": "channel",
-        "source": "Synthetic (Categorical Sampling)",
+        "source": "Synthetic (customer layer)",
         "data_type": "string",
         "unit": "categorical",
         "valid_range": "{mobile_app, web, mobile_web} (~0.4% casing/whitespace noise)",
         "generation_logic_and_assumptions": (
-            "Checkout channel: legit favors mobile_app (50%); fraud shifts toward web (44%) and "
-            "mobile_web (26%). Includes ~0.4% casing/whitespace drift ('Web', 'MOBILE_APP') for Module 3."
+            f"Each customer has a preferred channel, used in {V['channel_stickiness']:.0%} of payments. Otherwise it is drawn from "
+            f"{V['channel_probs']} (mobile_app, web, mobile_web). Same rule for fraud and legitimate rows. "
+            f"{V['channel_noise_rate']:.1%} get casing or whitespace errors for Module 3 to clean."
         ),
     },
     {
         "column_name": "billing_country",
-        "source": "Synthetic (Weighted Country Pool)",
+        "source": "Synthetic (customer layer)",
         "data_type": "string",
         "unit": "ISO-3166 alpha-2",
         "valid_range": "15 e-commerce markets (US, GB, DE, FR, CA, AU, VN, SG, JP, BR, MX, IN, NG, RU, ID)",
         "generation_logic_and_assumptions": (
-            "Cardholder billing country sampled from realistic global e-commerce market share weights "
-            "(identical prior for legit & fraud so country alone is non-leaking)."
+            f"One fixed country per customer, drawn from market weights in src/config.py. Same rule for fraud and legitimate rows."
         ),
     },
     {
         "column_name": "shipping_country",
-        "source": "Synthetic (Conditional Country Match)",
+        "source": "Synthetic (customer layer)",
         "data_type": "string",
         "unit": "ISO-3166 alpha-2",
         "valid_range": "15 e-commerce markets (same pool as billing_country)",
         "generation_logic_and_assumptions": (
-            "Order shipping destination. Matches billing_country in 94% of legit orders and 72% of "
-            "fraud orders; cross-border mismatches sample from market/risk-tilted destination pools."
+            f"Equals the billing country, but {V['ship_country_diff']:.0%} of rows redraw it from the market weights. "
+            f"New-account fraud redraws it from the higher-risk weights with probability {V['mule_p_shipping_diff']:.0%} "
+            f"(drop address)."
         ),
     },
     {
         "column_name": "shipping_billing_mismatch",
-        "source": "Synthetic (Composite Risk Flag)",
+        "source": "Synthetic (derived flag)",
         "data_type": "int8",
         "unit": "binary flag",
         "valid_range": "{0, 1}",
         "generation_logic_and_assumptions": (
-            "1 if shipping_country != billing_country OR domestic shipping/billing street mismatch "
-            "(8% legit gift/office deliveries vs 26% fraud drop-address divergence)."
+            f"1 if shipping_country differs from billing_country, or if a domestic address mismatch was drawn "
+            f"({V['domestic_mismatch']:.0%} of rows, such as gifts and office deliveries)."
         ),
     },
     {
         "column_name": "ip_country",
-        "source": "Synthetic (Conditional GeoIP)",
+        "source": "Synthetic (customer layer)",
         "data_type": "string",
         "unit": "ISO-3166 alpha-2",
         "valid_range": "15 e-commerce markets (~1.5% NaN)",
         "generation_logic_and_assumptions": (
-            "GeoIP country of checkout session. Matches billing_country 92% for legit (8% travel/VPN) "
-            "and 65% for fraud (35% proxy/foreign attacker). ~1.5% NaN simulates GeoIP lookup timeout."
+            f"Equals the billing country, but {V['ip_country_diff']:.0%} of rows redraw it from the market weights (travel, VPN). "
+            f"Account takeover redraws it from the higher-risk weights with probability {V['ato_p_foreign_ip']:.0%}. "
+            f"{V['geoip_timeout_rate']:.1%} are missing, as if the lookup timed out."
         ),
     },
     {
         "column_name": "ip_to_billing_distance_km",
-        "source": "Synthetic (Haversine + Jitter)",
+        "source": "Synthetic (haversine distance plus noise)",
         "data_type": "float32",
         "unit": "kilometers",
         "valid_range": "1.0 to 19500.0 (~1.5% NaN, ~0.07% sentinel -999.0)",
         "generation_logic_and_assumptions": (
-            "Great-circle Haversine distance between ip_country and billing_country centroids plus "
-            "intra-country log-normal jitter (1–450 km when same country). Missing when ip_country is NaN."
+            f"Great-circle distance between the centres of ip_country and billing_country plus noise. Inside one country it is "
+            f"LogNormal({V['ip_same_country_lognorm_mean']}, {V['ip_same_country_lognorm_sigma']}) km, from 1 to 450. "
+            f"Missing when ip_country is missing. {V['dist_sentinel_rate']:.2%} of rows get the parsing error -999."
         ),
     },
     {
         "column_name": "failed_payment_attempts_24h",
-        "source": "Synthetic (Zero-Inflated Poisson)",
+        "source": "Synthetic (zero-inflated Poisson)",
         "data_type": "int16",
         "unit": "count (24h)",
         "valid_range": "0 to 20",
         "generation_logic_and_assumptions": (
-            "Declined payment attempts in prior 24h. Zero for 83% of legit orders (17% draw "
-            "1 + Poisson(0.85)) vs 55% New/ATO and 32% Velocity/Card-Testing fraud; positive "
-            "fraud counts drawn from shifted Poisson(1.6 / 3.2)."
+            f"{V['failed_attempt_share']:.0%} of rows have 1 + Poisson({V['failed_attempt_poisson_lam']}) failed attempts, "
+            f"the others have 0. Card-testing fraud draws 1 + Poisson({V['velocity_failed_lam']}) with probability "
+            f"{V['velocity_p_failed']:.0%}."
         ),
     },
     {
         "column_name": "prior_tx_count_24h",
-        "source": "Synthetic (Poisson Velocity)",
+        "source": "Synthetic (computed from customer history)",
         "data_type": "int16",
         "unit": "count (24h)",
         "valid_range": "0 to 30",
         "generation_logic_and_assumptions": (
-            "Pre-transaction 24h order frequency on account: Poisson(0.55) for legit; "
-            "Poisson(0.9 / 1.4 / 3.1) for ATO / New-Account / Velocity fraud."
+            f"Number of the same customer's payments in the 24 steps before this one, at most 30. It is counted, not drawn, so it "
+            f"rises and falls with total traffic. Monitoring corrects for this."
         ),
     },
     {
         "column_name": "time_since_last_tx_hours",
-        "source": "Synthetic (LogNormal Recency)",
+        "source": "Synthetic (computed from customer history)",
         "data_type": "float32",
         "unit": "hours",
-        "valid_range": "0.02 to 2160.0",
+        "valid_range": "0.05 to 2160.0",
         "generation_logic_and_assumptions": (
-            "Elapsed hours since customer's prior transaction. Short bursts in Velocity fraud "
-            "(median ~2.5h) vs dormant spike in ATO fraud (median ~45h) vs legit (median ~33h)."
+            f"Hours since the same customer's previous payment, at least 0.05. For a first payment it is the account age in hours, "
+            f"at most 2160."
         ),
     },
     {
@@ -354,6 +368,31 @@ BUSINESS_KPIS: List[Dict[str, Any]] = [
         ),
     },
     {
+        "kpi_or_parameter": "Operations KPI — Net USD Saved per Analyst-Hour",
+        "target_or_value": "Maximize on validation",
+        "definition_and_rationale": (
+            "Net savings against no analysts, divided by paid analyst hours. It shows whether one more analyst pays off."
+        ),
+    },
+    {
+        "kpi_or_parameter": "Operations Assumption — Analyst Capacity",
+        "target_or_value": (
+            f"{OPS.cases_per_analyst_hour} cases per hour at ${OPS.analyst_hour_cost_usd:.2f} per hour, "
+            f"decision within {OPS.sla_hours} hours"
+        ),
+        "definition_and_rationale": "Limits how many cases people can check each hour in the queue simulation.",
+    },
+    {
+        "kpi_or_parameter": "Operations Assumption — One-Time Password (OTP)",
+        "target_or_value": (
+            f"stops {OPS.otp_fraud_stop_rate:.0%} of fraud alone, {OPS.otp_after_review_stop_rate:.0%} of the fraud an analyst "
+            "missed"
+        ),
+        "definition_and_rationale": (
+            "Team assumption. A pilot must measure it before the routing optimiser is used on real payments."
+        ),
+    },
+    {
         "kpi_or_parameter": "Primary Business KPI — Net Financial Loss Avoided",
         "target_or_value": "Maximize vs. Do-Nothing & Legacy Rule Baseline",
         "definition_and_rationale": (
@@ -365,31 +404,50 @@ BUSINESS_KPIS: List[Dict[str, Any]] = [
 
 SYNTHETIC_ASSUMPTIONS: List[Dict[str, str]] = [
     {
+        "aspect": "Customer Layer",
+        "assumption_and_justification": (
+            f"Rows are assigned at random to synthetic customers with {V['tx_per_customer_min']} to "
+            f"{V['tx_per_customer_max']} payments each. History columns are then computed from those payments, "
+            "so they agree with each other. PaySim itself has almost no repeat senders."
+        ),
+    },
+    {
         "aspect": "Fraud Archetype Mixture",
         "assumption_and_justification": (
-            "Fraudulent orders are split 40% New-Account Fraud, 40% Account Takeover (established "
-            "accounts), and 20% Velocity/Card-Testing so no single synthetic attribute trivially separates fraud."
+            f"Fraud rows are {_ATO:.0%} account takeover, {_MULE:.0%} new account and {_VELOCITY:.0%} card testing. "
+            "Each type changes a few events, such as the device or the failed attempts. This is the only step that "
+            "reads isFraud."
         ),
     },
     {
         "aspect": "Anti-Leakage Guardrail",
         "assumption_and_justification": (
-            "Every individual synthetic feature is validated to have directional single-feature ROC-AUC <= 0.85 "
-            "on a 500k stratified sample, ensuring models must combine non-linear signals."
+            f"Generation stops if a single drawn numeric column, or all synthetic columns together, exceeds ROC-AUC "
+            f"{V['max_auc_hard']}. A separate model checks their joint signal on steps 341-400 and excludes "
+            "out-of-time data. See [the test-window report](../reports/leakage_multivariate.json)."
         ),
     },
     {
         "aspect": "Telemetry Noise Injection",
         "assumption_and_justification": (
-            "Realistic production flaws (~1.5% GeoIP NaN, ~0.8% UA NaN, ~0.4% channel casing drift, "
-            "~0.15% sentinel -1/-999) are explicitly injected and audited in Module 2 -> cleaned in Module 3."
+            f"Missing GeoIP ({V['geoip_timeout_rate']:.1%}), missing user agent ({V['ua_blocked_rate']:.1%}), channel "
+            f"casing errors ({V['channel_noise_rate']:.1%}) and the values -1 and -999 are added without reading the "
+            "label. Module 2 audits them and Module 3 cleans them."
         ),
     },
     {
         "aspect": "Temporal Consistency",
         "assumption_and_justification": (
-            "Pre-transaction counters (prior_tx_count_24h, failed_payment_attempts_24h, time_since_last_tx_hours) "
-            "represent strictly pre-authorization history available before approval."
+            "prior_tx_count_24h, failed_payment_attempts_24h and time_since_last_tx_hours describe the period before "
+            "the payment, so they are known before approval."
+        ),
+    },
+    {
+        "aspect": "Source of the Parameters",
+        "assumption_and_justification": (
+            "All rates are team assumptions listed in [synthetic_parameters.csv](../reports/synthetic_parameters.csv). "
+            "Lifts on these columns test the system. They are not findings about real fraud. "
+            "See [the design document](synthetic_data_design.md)."
         ),
     },
 ]

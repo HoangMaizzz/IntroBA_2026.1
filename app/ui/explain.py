@@ -11,6 +11,8 @@ from collections import OrderedDict
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
+from src.models.blend_shap import FEATURE_GROUP
+
 # Assumed operating parameters of the (simulated) review team. Shown in the UI as assumptions.
 SLA_HOURS = 4.0
 PRIORITY_BANDS: List[Tuple[float, str]] = [
@@ -25,28 +27,6 @@ MODEL_LABELS = {
     "dl_tabular_resnet_focal": "TabularResNet (deep learning)",
     "gbdt_dl_blend": "Hybrid blend (20% XGB + 80% DL)",
 }
-
-# SHAP feature name -> reasoning group (several engineered features describe the same real-world signal)
-FEATURE_GROUP: Dict[str, str] = {
-    "type": "type", "is_high_risk_type": "type",
-    "oldbalanceOrg": "balance", "is_zero_oldbalance_org": "balance",
-    "amount": "amount", "is_extreme_amount": "amount", "is_zero_amount": "amount",
-    "is_new_device": "device", "dev_hist_tx_count": "device", "dev_hist_amount_mean": "device",
-    "dev_amount_ratio_to_hist": "device", "dev_tx_prev_step": "device",
-    "new_device_x_shipping_mismatch": "device_ship",
-    "account_age_days": "age", "is_missing_age_sentinel": "age", "ip_mismatch_div_account_age": "ip_young",
-    "ip_billing_mismatch": "geo_ip", "ip_country": "geo_ip", "ip_to_billing_distance_km": "geo_ip",
-    "is_missing_geoip": "geo_ip",
-    "shipping_billing_mismatch": "geo_ship", "shipping_country_mismatch": "geo_ship",
-    "shipping_country": "geo_ship", "billing_country": "geo_ship",
-    "failed_payment_attempts_24h": "failed", "failed_attempts_x_log_amount": "failed",
-    "prior_tx_count_24h": "velocity", "velocity_burst_score": "velocity", "time_since_last_tx_hours": "velocity",
-    "tx_hour_of_day": "hour", "is_night_tx": "hour", "hour_sin": "hour", "hour_cos": "hour",
-    "channel": "channel", "browser_family": "channel", "is_missing_browser": "channel",
-    "oldbalanceDest": "dest", "is_zero_oldbalance_dest": "dest", "dest_hist_tx_count": "dest",
-    "dest_hist_amount_mean": "dest", "dest_is_new_counterparty": "dest", "is_merchant_dest": "dest",
-}
-
 
 def usd(v: float) -> str:
     return f"${v:,.0f}"

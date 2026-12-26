@@ -116,7 +116,7 @@ LIMITATIONS_TEXT = """\
 - Synthetic customers are not linked to PaySim `nameOrig`, so balances do not match the customer's history.
 - The signal strength is a generator assumption. Lifts and rules based on these columns are stress tests
   for the system, not findings about real fraud.
-- Mule accounts move a fraud row to a new one-transaction customer, so base customers lose that row.
+- A mule fraud makes its whole customer account young, so that customer's other rows also get a young age.
 - Parameters are team assumptions, not sourced from industry reports, unless the table says otherwise.
 """
 

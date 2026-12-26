@@ -282,7 +282,7 @@ def render_case_detail(case: Dict[str, Any], thresholds: Dict[str, Any], qv: int
             st.markdown("**Reassuring signals**")
             for r in reasons["down"]:
                 st.markdown(f"- 🟢 {md(r['text'])}")
-        st.caption("Reasons = champion-model TreeSHAP drivers, folded into plain English.")
+        st.caption("Reasons = Shapley contributions to the deployed blend (both models), folded into plain English. They describe the score, not the cause.")
 
         p = case["payload"]
         st.markdown("#### Context")
@@ -504,7 +504,7 @@ with tab_try:
                     pd.DataFrame([{"Model": a["model"], "Score": fmt_prob(a["score"]), "Would…": f"{icon[a['verdict']]} {a['verdict']}"} for a in ag]),
                     hide_index=True, width="stretch",
                 )
-            with st.expander("Technical view: TreeSHAP contributions (log-odds)"):
+            with st.expander("Technical view: Shapley contributions to the blend score (log-odds)"):
                 rf_df = pd.DataFrame(res["top_risk_factors"]).iloc[::-1]
                 fig, ax = plt.subplots(figsize=(6, 2.8))
                 ax.barh(rf_df["feature"], rf_df["shap_value"], color=["#C53030" if v >= 0 else "#2F855A" for v in rf_df["shap_value"]])
@@ -675,17 +675,20 @@ with tab_oot:
         st.warning("Run OOT monitoring to populate this tab.")
     else:
         monitoring = json.loads(path.read_text(encoding="utf-8"))
-        st.caption("Training reference for drift. Confirmed labels become available one window later.")
+        st.caption("Training reference for drift. Confirmed labels become available one window later. "
+                   "Rolling AP pools the last three windows and is restated at the validation fraud rate.")
         windows = []
         for row in monitoring["windows"]:
             available = row["label_metrics"] or {}
             windows.append({
                 "Step": row["start_step"], "Score PSI": row["score_psi"],
-                "Review rate": row["review_rate"], "AP": available.get("average_precision"),
+                "Review rate": row["review_rate"],
+                "Rolling AP": (row.get("rolling_performance") or {}).get("adjusted_average_precision"),
                 "Precision": available.get("flagged_precision"), "Recall": available.get("flagged_recall"),
+                "Level": row.get("level"),
                 "Actions": " · ".join(row["triggers"].values()) or "None",
                 **{f'Option {name} breach rate': v["breach_rate"] for name, v in row["queue"].items()},
             })
         frame = pd.DataFrame(windows).set_index("Step")
-        st.line_chart(frame[["AP", "Precision", "Recall"]])
+        st.line_chart(frame[["Rolling AP", "Precision", "Recall"]])
         st.dataframe(frame, width="stretch")

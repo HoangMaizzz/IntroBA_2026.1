@@ -1,6 +1,6 @@
 {
   "data_version": "v2",
-  "created_at": "2026-12-17T14:56:16.010942+00:00",
+  "created_at": "2026-12-26T13:04:20.461878+00:00",
   "fixed_lightgbm_parameters": {
     "n_estimators": 1500,
     "learning_rate": 0.05,
@@ -11,11 +11,18 @@
     "colsample_bytree": 0.8,
     "scale_pos_weight": 1.0,
     "random_state": 42,
-    "n_jobs": 6,
+    "n_jobs": 4,
     "verbosity": -1,
     "metric": "average_precision"
   },
-  "training_note": "Same training rows for all configurations. No SMOTE.",
+  "training_note": "Five draws per configuration: all frauds plus 20 random legitimate rows each. The same draws are used for every configuration. Values are means, *_sd is the spread over draws.",
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
   "evaluation_note": "Thresholds selected on validation. Test recall ranks raw model scores and breaks ties by original file order.",
   "source_files": [
     "artifacts/feature_spec.json",
@@ -43,6 +50,25 @@
   "configurations": {
     "A_paysim_only": {
       "n_features": 16,
+      "best_iteration": 349.8,
+      "val_ap": 0.8524577126857444,
+      "val_fraud_rate": 0.0006305252799340869,
+      "test_ap": 0.8454631007009314,
+      "fraud_rate": 0.0006750643607959368,
+      "ap_over_fraud_rate": 1252.4185097019276,
+      "recall_at_5pct": 1.0,
+      "value_recall_at_1pct": 0.9990572893309169,
+      "value_recall_at_5pct": 1.0,
+      "test_cost_usd": 322245.834,
+      "review_rate": 0.015707629225892913,
+      "block_fpr": 3.637417433622128e-05,
+      "tau_review": 0.01814649670690669,
+      "tau_block": 0.99,
+      "val_ap_sd": 0.008790498854541232,
+      "test_ap_sd": 0.0025776597261278522,
+      "value_recall_at_1pct_sd": 0.00014395382829915528,
+      "value_recall_at_5pct_sd": 1.1102230246251565e-16,
+      "test_cost_usd_sd": 240278.68591798565,
       "features": [
         "amount",
         "oldbalanceOrg",
@@ -61,23 +87,42 @@
         "hour_sin",
         "hour_cos"
       ],
-      "best_iteration": 1,
-      "val_ap": 0.6190863010218718,
-      "val_fraud_rate": 0.0006305252799340869,
-      "test_ap": 0.6714209040497905,
-      "fraud_rate": 0.0006750643607959368,
-      "ap_over_fraud_rate": 994.602800921307,
-      "recall_at_5pct": 0.764792899408284,
-      "value_recall_at_1pct": 0.9652424478915289,
-      "value_recall_at_5pct": 0.9660970405481112,
-      "test_cost_usd": 41664970.88,
-      "review_rate": 0.0005672138416155209,
-      "block_fpr": 4.996452518711715e-06,
-      "tau_review": 0.005,
-      "tau_block": 1.0
+      "best_iterations": [
+        319,
+        369,
+        300,
+        346,
+        415
+      ],
+      "test_ap_by_seed": [
+        0.8427575771198728,
+        0.8486855500594598,
+        0.8435031490200107,
+        0.8447720435715105,
+        0.8475971837338039
+      ]
     },
     "B_synthetic_only": {
       "n_features": 27,
+      "best_iteration": 13.6,
+      "val_ap": 0.01910984087449231,
+      "val_fraud_rate": 0.0006305252799340869,
+      "test_ap": 0.04805888960824481,
+      "fraud_rate": 0.0006750643607959368,
+      "ap_over_fraud_rate": 71.19156690716248,
+      "recall_at_5pct": 0.5215976331360946,
+      "value_recall_at_1pct": 0.7627136892828731,
+      "value_recall_at_5pct": 0.8921690702463728,
+      "test_cost_usd": 126912503.086,
+      "review_rate": 0.043653496254191695,
+      "block_fpr": 0.00442026161425388,
+      "tau_review": 0.07132447227457976,
+      "tau_block": 0.2256794087966049,
+      "val_ap_sd": 0.0025634756871520926,
+      "test_ap_sd": 0.016005072199241455,
+      "value_recall_at_1pct_sd": 0.04635445041762785,
+      "value_recall_at_5pct_sd": 0.02417620607941531,
+      "test_cost_usd_sd": 30223417.687007677,
       "features": [
         "account_age_days",
         "is_new_device",
@@ -107,23 +152,42 @@
         "shipping_country",
         "ip_country"
       ],
-      "best_iteration": 19,
-      "val_ap": 0.008057503108040945,
-      "val_fraud_rate": 0.0006305252799340869,
-      "test_ap": 0.029850142080272125,
-      "fraud_rate": 0.0006750643607959368,
-      "ap_over_fraud_rate": 44.218216534312695,
-      "recall_at_5pct": 0.492603550295858,
-      "value_recall_at_1pct": 0.6500558991819452,
-      "value_recall_at_5pct": 0.8051988564625662,
-      "test_cost_usd": 224982604.03,
-      "review_rate": 0.04644063328227077,
-      "block_fpr": 0.005223291463061226,
-      "tau_review": 0.0011070418876954358,
-      "tau_block": 0.006580521215968204
+      "best_iterations": [
+        4,
+        6,
+        2,
+        2,
+        54
+      ],
+      "test_ap_by_seed": [
+        0.057895695388319776,
+        0.0221588515551933,
+        0.04477880610871923,
+        0.05228840889804,
+        0.06317268609095175
+      ]
     },
     "C_full": {
       "n_features": 43,
+      "best_iteration": 172.8,
+      "val_ap": 0.8277644280865626,
+      "val_fraud_rate": 0.0006305252799340869,
+      "test_ap": 0.8235946182537358,
+      "fraud_rate": 0.0006750643607959368,
+      "ap_over_fraud_rate": 1220.0238467376264,
+      "recall_at_5pct": 1.0,
+      "value_recall_at_1pct": 0.9979270294569075,
+      "value_recall_at_5pct": 0.9999999999999998,
+      "test_cost_usd": 182556.39,
+      "review_rate": 0.03790686109052853,
+      "block_fpr": 2.857970840703101e-05,
+      "tau_review": 0.015429845592306424,
+      "tau_block": 0.966,
+      "val_ap_sd": 0.007096981482430477,
+      "test_ap_sd": 0.0034465914218576557,
+      "value_recall_at_1pct_sd": 0.0005513748399877673,
+      "value_recall_at_5pct_sd": 2.482534153247273e-16,
+      "test_cost_usd_sd": 29330.804657728026,
       "features": [
         "amount",
         "oldbalanceOrg",
@@ -169,23 +233,42 @@
         "shipping_country",
         "ip_country"
       ],
-      "best_iteration": 1,
-      "val_ap": 0.6185185129079178,
-      "val_fraud_rate": 0.0006305252799340869,
-      "test_ap": 0.663081884708188,
-      "fraud_rate": 0.0006750643607959368,
-      "ap_over_fraud_rate": 982.2498760360851,
-      "recall_at_5pct": 0.764792899408284,
-      "value_recall_at_1pct": 0.9652424478915287,
-      "value_recall_at_5pct": 0.966097040548111,
-      "test_cost_usd": 41397285.03,
-      "review_rate": 0.0009436920428286395,
-      "block_fpr": 5.9957430224540576e-06,
-      "tau_review": 0.005,
-      "tau_block": 1.0
+      "best_iterations": [
+        104,
+        369,
+        122,
+        166,
+        103
+      ],
+      "test_ap_by_seed": [
+        0.8225695548609545,
+        0.8247143244786805,
+        0.8232763489640357,
+        0.8284543348613896,
+        0.8189585281036181
+      ]
     },
     "D_full_no_balance": {
       "n_features": 39,
+      "best_iteration": 51.2,
+      "val_ap": 0.29303514036751377,
+      "val_fraud_rate": 0.0006305252799340869,
+      "test_ap": 0.46249135255191814,
+      "fraud_rate": 0.0006750643607959368,
+      "ap_over_fraud_rate": 685.1070496546674,
+      "recall_at_5pct": 0.8727810650887575,
+      "value_recall_at_1pct": 0.9685679024303455,
+      "value_recall_at_5pct": 0.9875289017679465,
+      "test_cost_usd": 14629305.330000002,
+      "review_rate": 0.04316517307012481,
+      "block_fpr": 0.006560941731370726,
+      "tau_review": 0.051151170088107524,
+      "tau_block": 0.4108542944138572,
+      "val_ap_sd": 0.055704287090837704,
+      "test_ap_sd": 0.03729368335468868,
+      "value_recall_at_1pct_sd": 0.0019737411159346813,
+      "value_recall_at_5pct_sd": 0.0005390999510680891,
+      "test_cost_usd_sd": 820950.9779147961,
       "features": [
         "amount",
         "account_age_days",
@@ -227,23 +310,42 @@
         "shipping_country",
         "ip_country"
       ],
-      "best_iteration": 127,
-      "val_ap": 0.3213403752573724,
-      "val_fraud_rate": 0.0006305252799340869,
-      "test_ap": 0.3919791991220623,
-      "fraud_rate": 0.0006750643607959368,
-      "ap_over_fraud_rate": 580.6545596036176,
-      "recall_at_5pct": 0.7781065088757396,
-      "value_recall_at_1pct": 0.7458259015593803,
-      "value_recall_at_5pct": 0.7823442976454638,
-      "test_cost_usd": 251984474.49,
-      "review_rate": 0.05101729003601009,
-      "block_fpr": 0.007245855442635728,
-      "tau_review": 0.0006109204371812978,
-      "tau_block": 0.00851357182679067
+      "best_iterations": [
+        43,
+        35,
+        62,
+        44,
+        72
+      ],
+      "test_ap_by_seed": [
+        0.4891536290775653,
+        0.4255475736207451,
+        0.48074200213824086,
+        0.49802079936995414,
+        0.4189927585530855
+      ]
     },
     "E_paysim_no_balance": {
       "n_features": 12,
+      "best_iteration": 43.4,
+      "val_ap": 0.2306565924527913,
+      "val_fraud_rate": 0.0006305252799340869,
+      "test_ap": 0.38731476706222984,
+      "fraud_rate": 0.0006750643607959368,
+      "ap_over_fraud_rate": 573.7449487120978,
+      "recall_at_5pct": 0.8591715976331361,
+      "value_recall_at_1pct": 0.9671772855786495,
+      "value_recall_at_5pct": 0.98548250254719,
+      "test_cost_usd": 16903257.684,
+      "review_rate": 0.04455284975024616,
+      "block_fpr": 0.0061894055220793245,
+      "tau_review": 0.04807936327089612,
+      "tau_block": 0.43312425778659386,
+      "val_ap_sd": 0.03822865326341492,
+      "test_ap_sd": 0.03655846062054505,
+      "value_recall_at_1pct_sd": 0.0016716379318085992,
+      "value_recall_at_5pct_sd": 0.00036654213178115253,
+      "test_cost_usd_sd": 568356.2900562283,
       "features": [
         "amount",
         "type",
@@ -258,62 +360,62 @@
         "hour_sin",
         "hour_cos"
       ],
-      "best_iteration": 112,
-      "val_ap": 0.25696474273413034,
-      "val_fraud_rate": 0.0006305252799340869,
-      "test_ap": 0.3439437432747619,
-      "fraud_rate": 0.0006750643607959368,
-      "ap_over_fraud_rate": 509.49770606943895,
-      "recall_at_5pct": 0.7869822485207101,
-      "value_recall_at_1pct": 0.8803754903919796,
-      "value_recall_at_5pct": 0.9078138780476872,
-      "test_cost_usd": 106297573.35,
-      "review_rate": 0.05028330733603226,
-      "block_fpr": 0.008032297069080952,
-      "tau_review": 0.0006775157643352908,
-      "tau_block": 0.011045543039697448
+      "best_iterations": [
+        35,
+        32,
+        36,
+        68,
+        46
+      ],
+      "test_ap_by_seed": [
+        0.39599398135345304,
+        0.36380660883846594,
+        0.4039684604896549,
+        0.4335145539498427,
+        0.33929023067973285
+      ]
     }
   },
   "configuration_d_top_shap": [
     {
       "feature": "is_high_risk_type",
-      "mean_abs_shap": 2.205452883834603
-    },
-    {
-      "feature": "time_since_last_tx_hours",
-      "mean_abs_shap": 2.095038474143112
-    },
-    {
-      "feature": "amount",
-      "mean_abs_shap": 1.8353029630864877
-    },
-    {
-      "feature": "velocity_burst_score",
-      "mean_abs_shap": 1.4232571377624315
-    },
-    {
-      "feature": "is_merchant_dest",
-      "mean_abs_shap": 1.2064873349006682
+      "mean_abs_shap": 0.6812872496387086
     },
     {
       "feature": "type",
-      "mean_abs_shap": 0.6727892864695952
-    },
-    {
-      "feature": "dest_hist_tx_count",
-      "mean_abs_shap": 0.5554790116691404
-    },
-    {
-      "feature": "tx_hour_of_day",
-      "mean_abs_shap": 0.4866445272047774
+      "mean_abs_shap": 0.2610336414710145
     },
     {
       "feature": "dest_hist_amount_mean",
-      "mean_abs_shap": 0.29982806024788355
+      "mean_abs_shap": 0.1874301451085695
     },
     {
-      "feature": "hour_cos",
-      "mean_abs_shap": 0.1928048628000442
+      "feature": "amount",
+      "mean_abs_shap": 0.12434872081387739
+    },
+    {
+      "feature": "dest_hist_tx_count",
+      "mean_abs_shap": 0.09342639718586732
+    },
+    {
+      "feature": "tx_hour_of_day",
+      "mean_abs_shap": 0.07485661213204821
+    },
+    {
+      "feature": "account_age_days",
+      "mean_abs_shap": 0.07177539594282206
+    },
+    {
+      "feature": "dev_amount_ratio_to_hist",
+      "mean_abs_shap": 0.0458282732218427
+    },
+    {
+      "feature": "is_merchant_dest",
+      "mean_abs_shap": 0.03319206383718932
+    },
+    {
+      "feature": "time_since_last_tx_hours",
+      "mean_abs_shap": 0.030013714702616594
     }
   ]
 }

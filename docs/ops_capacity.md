@@ -56,3 +56,7 @@ The release replay uses 992,823 validation, 1,001,386 test and 575,590 OOT rows.
 - The simulation preserves end-of-period backlog. Compare unresolved reviews alongside observed breaches. Catch rates and costs are assumptions. Scenario sensitivity and the 20-seed P5–P95 range quantify selected assumptions.
 
 See the [decision memo](decision_memo.md), [scenario outputs](../reports/ops_capacity_v2.json) and [score audit](../reports/score_source_check.json).
+
+## Next step: use OTP and analysts together
+
+This report describes the deployed queue, where an OTP is only a fallback. The [optimised action policy](optimal_routing.md) sends the OTP at once and lowers simulated operating cost by about 31% on test with the same 28 analysts, if the OTP stops 35% of the frauds analysts miss.

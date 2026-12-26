@@ -24,6 +24,8 @@ python run_pipeline.py --to-step 4
 python -m src.models.serving_replay
 python -m src.ops.run_capacity
 python -m src.models.run_serving_evidence
+python -m src.ops.optimal_routing
+python -m src.models.benchmark_replay
 python -m src.monitoring.run_oot_monitoring
 python -m scripts.make_serving_examples
 python -m src.business.kpi_tree
@@ -36,12 +38,17 @@ Stages 5–8 of `run_pipeline.py` support a full model rebuild, which needs more
 
 | Topic | Source |
 | --- | --- |
-| Training and comparison across model families | [Historical comparison](../reports/modeling_summary.json) |
+| Comparison of the seven saved models on current data | [Benchmark replay](../reports/benchmark_replay_v2.json) |
+| Training run and first comparison | [Historical comparison](../reports/modeling_summary.json) |
+| Optimised use of OTP and analysts | [Routing document](optimal_routing.md), [results](../reports/optimal_routing_v2.json) |
+| Coverage of the project brief | [Checklist](requirements_coverage.md) |
 | Serving score provenance, guardrails and policy costs | [Serving (v2) evaluation](../reports/score_source_check.json) |
 | Precision and recall, confusion matrices, cumulative gain | [Operating evidence](../reports/decision_evidence_v2.json) |
 | Cost sensitivity | [Static cost scenarios](../reports/cost_sensitivity_serving_v2.json) |
 | Staffing, incremental value and SLA | [Capacity analysis](../reports/ops_capacity_v2.json), [decision memo](decision_memo.md) |
-| Training-reference drift and delayed-label performance | [OOT metrics](../reports/monitoring/oot_windows.json), [HTML dashboard](../reports/monitoring/oot_dashboard.html) |
+| Drift, delayed-label performance, retraining rule | [Monitoring report](monitoring_report.md), [OOT metrics](../reports/monitoring/oot_windows.json), [HTML dashboard](../reports/monitoring/oot_dashboard.html) |
 | Data definitions | [Data dictionary](data_dictionary.md) |
 
 The HTML dashboard references the repository's figures. Open it from the local checkout for the complete dashboard or use the Streamlit monitoring tab.
+
+`benchmark_replay` loads scikit-learn models saved with version 1.6.1, so run it in the serving environment (Python 3.11, `deploy/requirements.txt` plus `lightgbm` and `pyarrow`).

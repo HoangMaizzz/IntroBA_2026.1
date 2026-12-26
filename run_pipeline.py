@@ -26,7 +26,8 @@ STAGES = [
     (8, "evaluate_and_explain", "src.models.evaluate_and_explain"),
     (9, "serving_replay", "src.models.serving_replay"),
     (10, "ops_capacity", "src.ops.run_capacity"),
-    (11, "run_oot_monitoring", "src.monitoring.run_oot_monitoring"),
+    (11, "optimal_routing", "src.ops.optimal_routing"),
+    (12, "run_oot_monitoring", "src.monitoring.run_oot_monitoring"),
 ]
 
 

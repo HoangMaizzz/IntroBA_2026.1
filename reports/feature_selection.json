@@ -1,6 +1,6 @@
 {
   "data_version": "v2",
-  "created_at": "2026-12-17T14:56:16.010942+00:00",
+  "created_at": "2026-12-26T13:04:20.461878+00:00",
   "sources": [
     "artifacts/feature_spec.json",
     "docs/feature_leakage_checklist.md"
@@ -11,7 +11,7 @@
       "source": "Synthetic v2 Design",
       "available_at": "Created -> t",
       "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "reason": "Keep — Generated from customer behaviour plus a small fraud-event step; multivariate synth-only AUC = 0.6921 on the test window (v1: 0.889).",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -47,7 +47,7 @@
       "source": "Synthetic v2 Design",
       "available_at": "Session at step t",
       "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "reason": "Keep — Generated from customer behaviour plus a small fraud-event step; multivariate synth-only AUC = 0.6921 on the test window (v1: 0.889).",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -60,7 +60,7 @@
       "source": "Synthetic v2 Design",
       "available_at": "Session at step t",
       "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "reason": "Keep — Generated from customer behaviour plus a small fraud-event step; multivariate synth-only AUC = 0.6921 on the test window (v1: 0.889).",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -73,7 +73,7 @@
       "source": "Synthetic v2 Design",
       "available_at": "Session at step t",
       "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "reason": "Keep — Generated from customer behaviour plus a small fraud-event step; multivariate synth-only AUC = 0.6921 on the test window (v1: 0.889).",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -211,7 +211,7 @@
       "source": "Synthetic v2 Design",
       "available_at": "Rolling 24h < t",
       "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "reason": "Keep — Generated from customer behaviour plus a small fraud-event step; multivariate synth-only AUC = 0.6921 on the test window (v1: 0.889).",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -265,7 +265,7 @@
       "source": "Synthetic v2 Design",
       "available_at": "Session at step t",
       "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "reason": "Keep — Generated from customer behaviour plus a small fraud-event step; multivariate synth-only AUC = 0.6921 on the test window (v1: 0.889).",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -291,7 +291,7 @@
       "source": "Synthetic v2 Design",
       "available_at": "Session at step t",
       "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "reason": "Keep — Generated from customer behaviour plus a small fraud-event step; multivariate synth-only AUC = 0.6921 on the test window (v1: 0.889).",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -425,7 +425,7 @@
       "source": "Synthetic v2 Design",
       "available_at": "Customer device history < t",
       "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "reason": "Keep — Generated from customer behaviour plus a small fraud-event step; multivariate synth-only AUC = 0.6921 on the test window (v1: 0.889).",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -438,7 +438,7 @@
       "source": "Synthetic v2 Design",
       "available_at": "Session at step t",
       "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "reason": "Keep — Generated from customer behaviour plus a small fraud-event step; multivariate synth-only AUC = 0.6921 on the test window (v1: 0.889).",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -562,7 +562,7 @@
       "source": "Synthetic v2 Design",
       "available_at": "Rolling 24h < t",
       "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "reason": "Keep — Generated from customer behaviour plus a small fraud-event step; multivariate synth-only AUC = 0.6921 on the test window (v1: 0.889).",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -575,7 +575,7 @@
       "source": "Synthetic v2 Design",
       "available_at": "Session at step t",
       "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "reason": "Keep — Generated from customer behaviour plus a small fraud-event step; multivariate synth-only AUC = 0.6921 on the test window (v1: 0.889).",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -588,7 +588,7 @@
       "source": "Synthetic v2 Design",
       "available_at": "Session at step t",
       "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "reason": "Keep — Generated from customer behaviour plus a small fraud-event step; multivariate synth-only AUC = 0.6921 on the test window (v1: 0.889).",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -614,7 +614,7 @@
       "source": "Synthetic v2 Design",
       "available_at": "step(t) - step(prev)",
       "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "reason": "Keep — Generated from customer behaviour plus a small fraud-event step; multivariate synth-only AUC = 0.6921 on the test window (v1: 0.889).",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",

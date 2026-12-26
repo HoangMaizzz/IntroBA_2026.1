@@ -34,3 +34,7 @@ def test_champion_matches_offline_fixture(tmp_path, monkeypatch):
             result = response.json()
             assert result["calibrated_probability"] == pytest.approx(score, abs=1e-6, rel=0)
             assert result["decision"] == decision
+            assert result["suggested_route"] in {
+                "AUTO_BLOCK": {"block"}, "AUTO_APPROVE": {"approve"},
+                "MANUAL_REVIEW": {"approve", "otp", "review_and_otp"},
+            }[decision]

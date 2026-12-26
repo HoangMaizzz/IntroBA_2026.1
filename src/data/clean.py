@@ -388,7 +388,7 @@ Following the Module 2 EDA specifications, we executed a strictly **zero-leakage
 ---
 
 ## 3. Outlier Retention Policy
-In line with Module 2 Stage 3 findings (`amount > p99` exhibits **~24x fraud lift**, `ip_to_billing_distance_km > p99` exhibits **~4.3x lift**), **no upper-tail outliers were winsorized or removed** in Module 3. Instead, heavy-tailed skewness is handled cleanly in Module 4 via `log1p + RobustScaler` for Linear/DL models and explicit tail indicators (`is_extreme_amount`).
+In line with Module 2 Stage 3 findings (`amount > p99` exhibits **~24x fraud lift**, `ip_to_billing_distance_km > p99` exhibits **~1.4x lift**), **no upper-tail outliers were winsorized or removed** in Module 3. Instead, heavy-tailed skewness is handled cleanly in Module 4 via `log1p + RobustScaler` for Linear/DL models and explicit tail indicators (`is_extreme_amount`).
 
 ---
 

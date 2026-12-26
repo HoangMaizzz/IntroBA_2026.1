@@ -8,14 +8,14 @@ The pipeline turns raw PaySim transactions into features and scores. Academic an
 | --- | --- | --- | --- |
 | Bronze | Original PaySim data | `data/raw/PS_20174392719_1491204439457_log.csv` | Kaggle download configured by `RAW_DATA_PATH` |
 | Silver | Transactions enriched with synthetic context, then cleaned and split by PaySim step | `data/synthetic/v2/paysim_enriched.parquet`, `data/processed/v2/*_clean.parquet` | `src/data/generate_synthetic.py`, `src/data/clean.py` |
-| Gold | Features by split, saved scores and model evaluation | `data/processed/v2/*_features.parquet`, `artifacts/preds/champion_calibrated.npz`, `reports/modeling_summary.json` | `src/features/build_features.py`, `src/models/evaluate_and_explain.py` |
+| Gold | Features by split, saved scores and model evaluation | `data/processed/v2/*_features.parquet`, `artifacts/preds/serving_calibrated_v2.npz`, `reports/score_source_check.json`, `reports/benchmark_replay_v2.json` | `src/features/build_features.py`, `src/models/serving_replay.py`, `src/models/benchmark_replay.py` |
 | Serving | SQLite prediction log and analyst review queue backed by the `transactions` table | `data/runtime/fraud_ops.db` | `app/api/store.py`, called by the FastAPI service |
 
 `DATA_VERSION=v2` gives the versioned Silver and Gold paths above. With v1, those paths omit the `v2/` directory. `FRAUD_OUT_ROOT` relocates the offline data, artifact and report paths. `RAW_DATA_PATH` and `FRAUD_DB_PATH` configure the raw input and serving database independently.
 
 ## Data flow
 
-The dotted path shows the planned capacity analysis and policy handoff in T15 and T11. The deployed API can already serve model artifacts through the solid path.
+Solid lines carry data or scores. The dotted line is advice: the API returns the optimiser's route, but the deployed decision stays with the thresholds.
 
 ```mermaid
 flowchart LR
@@ -25,15 +25,28 @@ flowchart LR
   D --> E["Train and evaluate"]
   E --> F["Artifacts and calibrated scores"]
   F --> H["FastAPI scoring"]
-  F -.-> G["T15: ops_capacity"]
-  G -.-> H
+  F --> G["Queue simulation and staffing"]
+  G --> R["Optimal routing: OTP and analyst per hour"]
+  R -.->|"routing_policy.json"| H
   H --> I["SQLite prediction log and review queue"]
   I --> J["Streamlit analyst console"]
-  D --> K["Offline monitoring"]
+  D --> K["Monitoring: drift, performance, queue"]
   F --> K
+  K -->|"retrain level"| E
+  K -->|"operate level"| G
 ```
 
-The capacity analysis uses the same transactions and score order as model evaluation to estimate how many analysts are needed by hour. The planned policy prioritizes the review queue by expected loss and applies a step-up OTP when a case expires. Net USD saved per analyst-hour is the main operating KPI. Analyst speed, costs and response to OTP are assumptions of the group.
+The capacity analysis uses the same transactions and score order as model evaluation to estimate how many analysts are needed by hour. The deployed policy orders the review queue by expected loss and applies a step-up OTP when a case expires. The [optimised policy](optimal_routing.md) uses both at once. Net USD saved per analyst-hour is the main operating KPI. Analyst speed, costs and response to OTP are assumptions of the group.
+
+## Components
+
+| Component | Input | Output | Code |
+| --- | --- | --- | --- |
+| Scoring | One payment, known before approval | Calibrated probability, decision, reasons, suggested route | `app/api/` |
+| Decision policy | Probability and two thresholds | Approve, review or block | `artifacts/champion.json` |
+| Routing optimiser | Probabilities, amounts, analysts per hour | OTP and analyst cases, staffing | `src/ops/optimal_routing.py` |
+| Analyst console | Review queue | Dispositions, with SHAP reasons | `app/ui/` |
+| Monitoring | Scores, features, delayed labels, queue history | Level per window: info, operate, investigate, retrain | `src/monitoring/` |
 
 ## Warehouse star schema
 
@@ -94,7 +107,7 @@ erDiagram
   }
 ```
 
-The current SQLite store records `created_at`, `calibrated_prob`, `expected_dollar_risk`, `decision` and review updates. The warehouse load would map `created_at` to the time dimension for serving records and `step` for PaySim records. Optional device and counterparty IDs are available in the serving payload. The current API does not accept a sender account ID, so serving rows leave `account_key` empty. The future policy supplies expected loss, and queue history supplies waiting time. In production the finalized fraud label would arrive later from a settlement or chargeback feed and join on the transaction ID.
+The current SQLite store records `created_at`, `calibrated_prob`, `expected_dollar_risk`, `decision` and review updates. The warehouse load would map `created_at` to the time dimension for serving records and `step` for PaySim records. Optional device and counterparty IDs are available in the serving payload. The current API does not accept a sender account ID, so serving rows leave `account_key` empty. The API supplies expected loss, and queue history supplies waiting time. In production the finalized fraud label would arrive later from a settlement or chargeback feed and join on the transaction ID.
 
 ## Deployment proposal
 

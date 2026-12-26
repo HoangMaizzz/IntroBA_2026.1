@@ -1,6 +1,7 @@
 """B09 / Task 5: compute the values shown on the KPI tree (docs/business/kpi_tree.md).
 
-Reads the champion's policy results from reports/modeling_summary.json and the
+Reads the deployed model's policy results from reports/score_source_check.json (or the
+training benchmark in reports/modeling_summary.json when that replay is absent) and the
 cost matrix from src/config.py, then writes reports/kpi_tree.json. No number in
 the KPI tree page is typed by hand: every value there comes from this file.
 
@@ -82,6 +83,13 @@ def build_kpi_tree(summary_path: str = MODELING_SUMMARY_PATH) -> Dict[str, Any]:
         ],
         "splits": {name: _node_values(row[key]) for name, key in SPLITS.items()},
     }
+    # The deployed model was scored again after the benchmark, so its replay is the current result.
+    audit_path = source.with_name("score_source_check.json")
+    if summary["data_version"] == "v2" and audit_path.is_file():
+        audit = json.loads(audit_path.read_text(encoding="utf-8"))
+        if audit["model_name"] == champion:
+            out["source"] = str(audit_path)
+            out["splits"] = {name: _node_values(audit["splits"][name]["policy"]) for name in SPLITS}
     # Fraud count on test comes from the champion's error analysis (by transaction type).
     err = summary.get("error_analysis", {})
     if err.get("champion_key") == champion:

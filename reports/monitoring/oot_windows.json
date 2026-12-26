@@ -7,6 +7,35 @@
     "seed": 42
   },
   "validation_baseline_ap": 0.8860825572093044,
+  "validation_fraud_rate": 0.0006305252799340869,
+  "test_adjusted_ap": 0.8633946702438791,
+  "oot_adjusted_ap": 0.8261296495864059,
+  "oot_adjusted_ap_upper_95": 0.8421753619399883,
+  "rules": {
+    "min_rows": 1000,
+    "min_frauds": 20,
+    "ap_floor": 0.95,
+    "rolling_windows": 3,
+    "bootstrap_draws": 200,
+    "volume_tolerance": 0.25,
+    "prior_tx_per_trailing_transaction": 3.097228584282082e-06,
+    "levels": {
+      "average_precision_drop": "retrain",
+      "average_precision_watch": "investigate",
+      "persistent_feature_drift": "investigate",
+      "score_drift": "investigate",
+      "block_guardrail": "investigate",
+      "review_guardrail": "operate",
+      "volume_shift": "info"
+    }
+  },
+  "level_counts": {
+    "healthy": 0,
+    "info": 5,
+    "operate": 2,
+    "investigate": 5,
+    "retrain": 3
+  },
   "label_delay_windows": 1,
   "windows": [
     {
@@ -23,10 +52,18 @@
         "velocity_burst_score": 0.44048
       },
       "score_psi": 0.00189,
+      "volume_check": {
+        "observed_prior_tx_mean": 1.2850749191580013,
+        "expected_from_traffic": 1.2772603732652132
+      },
+      "volume_explained": true,
+      "drifted_features": [],
+      "enough_rows": true,
       "high_drift": false,
       "review_rate": 0.020624859690770398,
       "label_metrics_from": null,
       "label_metrics": null,
+      "rolling_performance": null,
       "queue": {
         "A": {
           "reviewed": 2894,
@@ -48,8 +85,10 @@
         }
       },
       "triggers": {
+        "volume_shift": "No model action. Counter features moved as total traffic predicts.",
         "sla_A": "Escalate staffing or send eligible overflow to OTP."
-      }
+      },
+      "level": "operate"
     },
     {
       "start_step": 425,
@@ -64,8 +103,15 @@
         "prior_tx_count_24h": 1.03718,
         "velocity_burst_score": 2.3326
       },
-      "score_psi": 0.0274,
-      "high_drift": true,
+      "score_psi": 0.02739,
+      "volume_check": {
+        "observed_prior_tx_mean": 0.2661525879191494,
+        "expected_from_traffic": 0.2663763859157613
+      },
+      "volume_explained": true,
+      "drifted_features": [],
+      "enough_rows": true,
+      "high_drift": false,
       "review_rate": 0.02821591307395724,
       "label_metrics_from": [
         401,
@@ -74,10 +120,19 @@
       "label_metrics": {
         "fraud_rate": 0.0014711571988784815,
         "average_precision": 0.8910293290429552,
+        "adjusted_average_precision": 0.845296213286456,
+        "frauds": 308,
+        "rows": 209359,
         "flagged_precision": 0.06757649130530487,
         "flagged_recall": 0.9967532467532467,
         "flagged_f1": 0.12657184085755516,
         "auto_block_fpr": 4.30516955192752e-05
+      },
+      "rolling_performance": {
+        "frauds": 308,
+        "adjusted_average_precision": 0.845296213286456,
+        "upper_95": 0.8826474211755481,
+        "status": "ok"
       },
       "queue": {
         "A": {
@@ -99,7 +154,10 @@
           "arrivals": 483
         }
       },
-      "triggers": {}
+      "triggers": {
+        "volume_shift": "No model action. Counter features moved as total traffic predicts."
+      },
+      "level": "info"
     },
     {
       "start_step": 449,
@@ -114,8 +172,15 @@
         "prior_tx_count_24h": 3.78399,
         "velocity_burst_score": 3.3312
       },
-      "score_psi": 0.0064,
-      "high_drift": true,
+      "score_psi": 0.00641,
+      "volume_check": {
+        "observed_prior_tx_mean": 0.03921450515029215,
+        "expected_from_traffic": 0.03977172736458814
+      },
+      "volume_explained": true,
+      "drifted_features": [],
+      "enough_rows": true,
+      "high_drift": false,
       "review_rate": 0.028733208842840793,
       "label_metrics_from": [
         425,
@@ -124,10 +189,19 @@
       "label_metrics": {
         "fraud_rate": 0.014604509872648674,
         "average_precision": 0.9724614296263681,
+        "adjusted_average_precision": 0.8588123767391178,
+        "frauds": 250,
+        "rows": 17118,
         "flagged_precision": 0.37936267071320184,
         "flagged_recall": 1.0,
         "flagged_f1": 0.5500550055005501,
         "auto_block_fpr": 0.0
+      },
+      "rolling_performance": {
+        "frauds": 558,
+        "adjusted_average_precision": 0.8531850801849453,
+        "upper_95": 0.8814342404860032,
+        "status": "ok"
       },
       "queue": {
         "A": {
@@ -150,8 +224,9 @@
         }
       },
       "triggers": {
-        "persistent_feature_drift": "Investigate upstream changes and prepare a retraining candidate."
-      }
+        "volume_shift": "No model action. Counter features moved as total traffic predicts."
+      },
+      "level": "info"
     },
     {
       "start_step": 473,
@@ -167,7 +242,14 @@
         "velocity_burst_score": 3.30628
       },
       "score_psi": 0.01036,
-      "high_drift": true,
+      "volume_check": {
+        "observed_prior_tx_mean": 0.06403381737054288,
+        "expected_from_traffic": 0.06338261192301696
+      },
+      "volume_explained": true,
+      "drifted_features": [],
+      "enough_rows": true,
+      "high_drift": false,
       "review_rate": 0.02387568985087479,
       "label_metrics_from": [
         449,
@@ -176,10 +258,19 @@
       "label_metrics": {
         "fraud_rate": 0.014938859104873201,
         "average_precision": 0.9718732423702955,
+        "adjusted_average_precision": 0.7427257259329466,
+        "frauds": 248,
+        "rows": 16601,
         "flagged_precision": 0.38271604938271603,
         "flagged_recall": 1.0,
         "flagged_f1": 0.5535714285714286,
         "auto_block_fpr": 6.115085916957133e-05
+      },
+      "rolling_performance": {
+        "frauds": 806,
+        "adjusted_average_precision": 0.8461699234201884,
+        "upper_95": 0.8753039334834856,
+        "status": "ok"
       },
       "queue": {
         "A": {
@@ -202,8 +293,9 @@
         }
       },
       "triggers": {
-        "persistent_feature_drift": "Investigate upstream changes and prepare a retraining candidate."
-      }
+        "volume_shift": "No model action. Counter features moved as total traffic predicts."
+      },
+      "level": "info"
     },
     {
       "start_step": 497,
@@ -219,7 +311,14 @@
         "velocity_burst_score": 3.03767
       },
       "score_psi": 0.01231,
-      "high_drift": true,
+      "volume_check": {
+        "observed_prior_tx_mean": 0.07574952561669829,
+        "expected_from_traffic": 0.07430030230396378
+      },
+      "volume_explained": true,
+      "drifted_features": [],
+      "enough_rows": true,
+      "high_drift": false,
       "review_rate": 0.02064516129032258,
       "label_metrics_from": [
         473,
@@ -228,10 +327,19 @@
       "label_metrics": {
         "fraud_rate": 0.009080590238365494,
         "average_precision": 0.9535705433278707,
+        "adjusted_average_precision": 0.7977423924337854,
+        "frauds": 232,
+        "rows": 25549,
         "flagged_precision": 0.30247718383311606,
         "flagged_recall": 1.0,
         "flagged_f1": 0.4644644644644645,
         "auto_block_fpr": 7.899830153651697e-05
+      },
+      "rolling_performance": {
+        "frauds": 730,
+        "adjusted_average_precision": 0.7997342159886666,
+        "upper_95": 0.8597207343268004,
+        "status": "watch"
       },
       "queue": {
         "A": {
@@ -254,8 +362,10 @@
         }
       },
       "triggers": {
-        "persistent_feature_drift": "Investigate upstream changes and prepare a retraining candidate."
-      }
+        "volume_shift": "No model action. Counter features moved as total traffic predicts.",
+        "average_precision_watch": "Review missed fraud. The drop is not yet statistically confirmed."
+      },
+      "level": "investigate"
     },
     {
       "start_step": 521,
@@ -271,7 +381,14 @@
         "velocity_burst_score": 2.09041
       },
       "score_psi": 0.00964,
-      "high_drift": true,
+      "volume_check": {
+        "observed_prior_tx_mean": 0.12829984987264478,
+        "expected_from_traffic": 0.12995707266827236
+      },
+      "volume_explained": true,
+      "drifted_features": [],
+      "enough_rows": true,
+      "high_drift": false,
       "review_rate": 0.01786346844795304,
       "label_metrics_from": [
         497,
@@ -280,10 +397,19 @@
       "label_metrics": {
         "fraud_rate": 0.010094876660341557,
         "average_precision": 0.9683690719329539,
+        "adjusted_average_precision": 0.8632401675411137,
+        "frauds": 266,
+        "rows": 26350,
         "flagged_precision": 0.36388508891928867,
         "flagged_recall": 1.0,
         "flagged_f1": 0.5336008024072216,
         "auto_block_fpr": 3.8337678270203954e-05
+      },
+      "rolling_performance": {
+        "frauds": 746,
+        "adjusted_average_precision": 0.808014496671188,
+        "upper_95": 0.8661346503090798,
+        "status": "watch"
       },
       "queue": {
         "A": {
@@ -306,8 +432,10 @@
         }
       },
       "triggers": {
-        "persistent_feature_drift": "Investigate upstream changes and prepare a retraining candidate."
-      }
+        "volume_shift": "No model action. Counter features moved as total traffic predicts.",
+        "average_precision_watch": "Review missed fraud. The drop is not yet statistically confirmed."
+      },
+      "level": "investigate"
     },
     {
       "start_step": 545,
@@ -323,7 +451,14 @@
         "velocity_burst_score": 1.54093
       },
       "score_psi": 0.01502,
-      "high_drift": true,
+      "volume_check": {
+        "observed_prior_tx_mean": 0.1659889663054707,
+        "expected_from_traffic": 0.16538909066121898
+      },
+      "volume_explained": true,
+      "drifted_features": [],
+      "enough_rows": true,
+      "high_drift": false,
       "review_rate": 0.02035299030705321,
       "label_metrics_from": [
         521,
@@ -332,10 +467,19 @@
       "label_metrics": {
         "fraud_rate": 0.004115851087158207,
         "average_precision": 0.9287215748070536,
+        "adjusted_average_precision": 0.8253752345803979,
+        "frauds": 244,
+        "rows": 59283,
         "flagged_precision": 0.19983552631578946,
         "flagged_recall": 0.9959016393442623,
         "flagged_f1": 0.33287671232876714,
         "auto_block_fpr": 3.387591253239384e-05
+      },
+      "rolling_performance": {
+        "frauds": 742,
+        "adjusted_average_precision": 0.8341785832318223,
+        "upper_95": 0.8597534521046664,
+        "status": "watch"
       },
       "queue": {
         "A": {
@@ -358,8 +502,10 @@
         }
       },
       "triggers": {
-        "persistent_feature_drift": "Investigate upstream changes and prepare a retraining candidate."
-      }
+        "volume_shift": "No model action. Counter features moved as total traffic predicts.",
+        "average_precision_watch": "Review missed fraud. The drop is not yet statistically confirmed."
+      },
+      "level": "investigate"
     },
     {
       "start_step": 569,
@@ -375,7 +521,14 @@
         "velocity_burst_score": 1.83887
       },
       "score_psi": 0.01505,
-      "high_drift": true,
+      "volume_check": {
+        "observed_prior_tx_mean": 0.11904709819963687,
+        "expected_from_traffic": 0.11750303006650431
+      },
+      "volume_explained": true,
+      "drifted_features": [],
+      "enough_rows": true,
+      "high_drift": false,
       "review_rate": 0.023078774090521295,
       "label_metrics_from": [
         545,
@@ -384,10 +537,19 @@
       "label_metrics": {
         "fraud_rate": 0.005758621447567972,
         "average_precision": 0.9523030790010438,
+        "adjusted_average_precision": 0.8676488542595534,
+        "frauds": 262,
+        "rows": 45497,
         "flagged_precision": 0.23417721518987342,
         "flagged_recall": 0.9885496183206107,
         "flagged_f1": 0.3786549707602339,
         "auto_block_fpr": 4.421355145352051e-05
+      },
+      "rolling_performance": {
+        "frauds": 772,
+        "adjusted_average_precision": 0.8534728164888553,
+        "upper_95": 0.8799271297089912,
+        "status": "ok"
       },
       "queue": {
         "A": {
@@ -410,8 +572,9 @@
         }
       },
       "triggers": {
-        "persistent_feature_drift": "Investigate upstream changes and prepare a retraining candidate."
-      }
+        "volume_shift": "No model action. Counter features moved as total traffic predicts."
+      },
+      "level": "info"
     },
     {
       "start_step": 593,
@@ -427,7 +590,14 @@
         "velocity_burst_score": 1.55717
       },
       "score_psi": 0.02357,
-      "high_drift": true,
+      "volume_check": {
+        "observed_prior_tx_mean": 0.15815949104897173,
+        "expected_from_traffic": 0.15760231823589368
+      },
+      "volume_explained": true,
+      "drifted_features": [],
+      "enough_rows": true,
+      "high_drift": false,
       "review_rate": 0.02781476549785471,
       "label_metrics_from": [
         569,
@@ -436,10 +606,19 @@
       "label_metrics": {
         "fraud_rate": 0.00564390873493317,
         "average_precision": 0.9480061019581406,
+        "adjusted_average_precision": 0.832479391731091,
+        "frauds": 258,
+        "rows": 45713,
         "flagged_precision": 0.20958570268074736,
         "flagged_recall": 1.0,
         "flagged_f1": 0.3465413028878442,
         "auto_block_fpr": 6.599934000659993e-05
+      },
+      "rolling_performance": {
+        "frauds": 764,
+        "adjusted_average_precision": 0.8422442111762882,
+        "upper_95": 0.8695777417568948,
+        "status": "ok"
       },
       "queue": {
         "A": {
@@ -462,8 +641,9 @@
         }
       },
       "triggers": {
-        "persistent_feature_drift": "Investigate upstream changes and prepare a retraining candidate."
-      }
+        "volume_shift": "No model action. Counter features moved as total traffic predicts."
+      },
+      "level": "info"
     },
     {
       "start_step": 617,
@@ -479,7 +659,14 @@
         "velocity_burst_score": 2.69355
       },
       "score_psi": 0.01112,
-      "high_drift": true,
+      "volume_check": {
+        "observed_prior_tx_mean": 0.06539346917895814,
+        "expected_from_traffic": 0.06381602762861152
+      },
+      "volume_explained": true,
+      "drifted_features": [],
+      "enough_rows": true,
+      "high_drift": false,
       "review_rate": 0.02958478983715577,
       "label_metrics_from": [
         593,
@@ -488,10 +675,19 @@
       "label_metrics": {
         "fraud_rate": 0.007575085071756177,
         "average_precision": 0.9277480355630822,
+        "adjusted_average_precision": 0.7915584353232238,
+        "frauds": 256,
+        "rows": 33795,
         "flagged_precision": 0.2311191992720655,
         "flagged_recall": 0.9921875,
         "flagged_f1": 0.37490774907749075,
         "auto_block_fpr": 2.9816035063657236e-05
+      },
+      "rolling_performance": {
+        "frauds": 776,
+        "adjusted_average_precision": 0.8296746351311357,
+        "upper_95": 0.8577822510959315,
+        "status": "watch"
       },
       "queue": {
         "A": {
@@ -514,8 +710,10 @@
         }
       },
       "triggers": {
-        "persistent_feature_drift": "Investigate upstream changes and prepare a retraining candidate."
-      }
+        "volume_shift": "No model action. Counter features moved as total traffic predicts.",
+        "average_precision_watch": "Review missed fraud. The drop is not yet statistically confirmed."
+      },
+      "level": "investigate"
     },
     {
       "start_step": 641,
@@ -531,7 +729,14 @@
         "velocity_burst_score": 3.1305
       },
       "score_psi": 0.01293,
-      "high_drift": true,
+      "volume_check": {
+        "observed_prior_tx_mean": 0.03469701200781904,
+        "expected_from_traffic": 0.03358618178712483
+      },
+      "volume_explained": true,
+      "drifted_features": [],
+      "enough_rows": true,
+      "high_drift": false,
       "review_rate": 0.03309131527506283,
       "label_metrics_from": [
         617,
@@ -540,10 +745,19 @@
       "label_metrics": {
         "fraud_rate": 0.022849347770483416,
         "average_precision": 0.973983152445157,
+        "adjusted_average_precision": 0.805732014026488,
+        "frauds": 268,
+        "rows": 11729,
         "flagged_precision": 0.5297619047619048,
         "flagged_recall": 0.996268656716418,
         "flagged_f1": 0.6917098445595855,
         "auto_block_fpr": 8.725242125468982e-05
+      },
+      "rolling_performance": {
+        "frauds": 782,
+        "adjusted_average_precision": 0.7993805762047068,
+        "upper_95": 0.832751681202406,
+        "status": "confirmed_drop"
       },
       "queue": {
         "A": {
@@ -566,8 +780,10 @@
         }
       },
       "triggers": {
-        "persistent_feature_drift": "Investigate upstream changes and prepare a retraining candidate."
-      }
+        "volume_shift": "No model action. Counter features moved as total traffic predicts.",
+        "average_precision_drop": "Retrain on confirmed labels, then compare before promotion."
+      },
+      "level": "retrain"
     },
     {
       "start_step": 665,
@@ -582,8 +798,15 @@
         "prior_tx_count_24h": 2.91798,
         "velocity_burst_score": 2.48838
       },
-      "score_psi": 0.01368,
-      "high_drift": true,
+      "score_psi": 0.01369,
+      "volume_check": {
+        "observed_prior_tx_mean": 0.060872422574550236,
+        "expected_from_traffic": 0.06164347279258389
+      },
+      "volume_explained": true,
+      "drifted_features": [],
+      "enough_rows": true,
+      "high_drift": false,
       "review_rate": 0.020756318628659055,
       "label_metrics_from": [
         641,
@@ -592,10 +815,19 @@
       "label_metrics": {
         "fraud_rate": 0.018709857581681096,
         "average_precision": 0.9501802891016526,
+        "adjusted_average_precision": 0.7409802827385009,
+        "frauds": 268,
+        "rows": 14324,
         "flagged_precision": 0.416796267496112,
         "flagged_recall": 1.0,
         "flagged_f1": 0.5883644346871569,
         "auto_block_fpr": 0.00021343198634035288
+      },
+      "rolling_performance": {
+        "frauds": 792,
+        "adjusted_average_precision": 0.7762046730441762,
+        "upper_95": 0.8097754550918635,
+        "status": "confirmed_drop"
       },
       "queue": {
         "A": {
@@ -618,8 +850,10 @@
         }
       },
       "triggers": {
-        "persistent_feature_drift": "Investigate upstream changes and prepare a retraining candidate."
-      }
+        "volume_shift": "No model action. Counter features moved as total traffic predicts.",
+        "average_precision_drop": "Retrain on confirmed labels, then compare before promotion."
+      },
+      "level": "retrain"
     },
     {
       "start_step": 689,
@@ -635,7 +869,14 @@
         "velocity_burst_score": 1.92942
       },
       "score_psi": 0.02838,
-      "high_drift": true,
+      "volume_check": {
+        "observed_prior_tx_mean": 0.14212815507380389,
+        "expected_from_traffic": 0.14056037575053046
+      },
+      "volume_explained": true,
+      "drifted_features": [],
+      "enough_rows": true,
+      "high_drift": false,
       "review_rate": 0.022945991301071954,
       "label_metrics_from": [
         665,
@@ -644,10 +885,19 @@
       "label_metrics": {
         "fraud_rate": 0.006407623428900024,
         "average_precision": 0.946024631838038,
+        "adjusted_average_precision": 0.8591292480030618,
+        "frauds": 234,
+        "rows": 36519,
         "flagged_precision": 0.2549450549450549,
         "flagged_recall": 0.9914529914529915,
         "flagged_f1": 0.40559440559440557,
         "auto_block_fpr": 0.0
+      },
+      "rolling_performance": {
+        "frauds": 770,
+        "adjusted_average_precision": 0.8085032397477744,
+        "upper_95": 0.8392604791999861,
+        "status": "confirmed_drop"
       },
       "queue": {
         "A": {
@@ -670,8 +920,10 @@
         }
       },
       "triggers": {
-        "persistent_feature_drift": "Investigate upstream changes and prepare a retraining candidate."
-      }
+        "volume_shift": "No model action. Counter features moved as total traffic predicts.",
+        "average_precision_drop": "Retrain on confirmed labels, then compare before promotion."
+      },
+      "level": "retrain"
     },
     {
       "start_step": 713,
@@ -686,8 +938,17 @@
         "prior_tx_count_24h": 3.31436,
         "velocity_burst_score": 2.67069
       },
-      "score_psi": 0.07435,
-      "high_drift": true,
+      "score_psi": 0.07434,
+      "volume_check": {
+        "observed_prior_tx_mean": 0.07063030844881538,
+        "expected_from_traffic": 0.06661666762411253
+      },
+      "volume_explained": true,
+      "drifted_features": [
+        "oldbalanceOrg"
+      ],
+      "enough_rows": true,
+      "high_drift": false,
       "review_rate": 0.052302190433616454,
       "label_metrics_from": [
         689,
@@ -696,10 +957,19 @@
       "label_metrics": {
         "fraud_rate": 0.009520874002534334,
         "average_precision": 0.9668674490191389,
+        "adjusted_average_precision": 0.8702238200762251,
+        "frauds": 278,
+        "rows": 29199,
         "flagged_precision": 0.32629107981220656,
         "flagged_recall": 1.0,
         "flagged_f1": 0.4920353982300885,
         "auto_block_fpr": 3.4576951004460425e-05
+      },
+      "rolling_performance": {
+        "frauds": 780,
+        "adjusted_average_precision": 0.8321761613324308,
+        "upper_95": 0.8550173085507371,
+        "status": "watch"
       },
       "queue": {
         "A": {
@@ -722,9 +992,11 @@
         }
       },
       "triggers": {
-        "persistent_feature_drift": "Investigate upstream changes and prepare a retraining candidate.",
-        "review_guardrail": "Review the admission threshold and analyst capacity."
-      }
+        "volume_shift": "No model action. Counter features moved as total traffic predicts.",
+        "review_guardrail": "Review the admission threshold and analyst capacity.",
+        "average_precision_watch": "Review missed fraud. The drop is not yet statistically confirmed."
+      },
+      "level": "investigate"
     },
     {
       "start_step": 737,
@@ -739,8 +1011,21 @@
         "prior_tx_count_24h": 8.51012,
         "velocity_burst_score": 8.22731
       },
-      "score_psi": 8.36771,
-      "high_drift": true,
+      "score_psi": 8.36773,
+      "volume_check": {
+        "observed_prior_tx_mean": 0.0,
+        "expected_from_traffic": 0.007657975105352055
+      },
+      "volume_explained": false,
+      "drifted_features": [
+        "amount",
+        "oldbalanceOrg",
+        "account_age_days",
+        "prior_tx_count_24h",
+        "velocity_burst_score"
+      ],
+      "enough_rows": false,
+      "high_drift": false,
       "review_rate": 0.5,
       "label_metrics_from": [
         713,
@@ -749,10 +1034,19 @@
       "label_metrics": {
         "fraud_rate": 0.06347787215020116,
         "average_precision": 0.9816520807645076,
+        "adjusted_average_precision": 0.8229136040751361,
+        "frauds": 284,
+        "rows": 4474,
         "flagged_precision": 0.6771084337349398,
         "flagged_recall": 0.9894366197183099,
         "flagged_f1": 0.804005722460658,
         "auto_block_fpr": 0.0
+      },
+      "rolling_performance": {
+        "frauds": 796,
+        "adjusted_average_precision": 0.8575564738907021,
+        "upper_95": 0.877919875623026,
+        "status": "ok"
       },
       "queue": {
         "A": {
@@ -775,12 +1069,847 @@
         }
       },
       "triggers": {
-        "persistent_feature_drift": "Investigate upstream changes and prepare a retraining candidate.",
-        "score_drift": "Check the score distribution, calibration and upstream inputs.",
         "review_guardrail": "Review the admission threshold and analyst capacity."
-      }
+      },
+      "level": "operate"
     }
   ],
+  "adaptive_fraud_drill": {
+    "description": "Simulated. From the start step each fraud moves this share of its original amount; the other fields and all legitimate payments are unchanged.",
+    "start_step": 569,
+    "changed_frauds": 1926,
+    "no_change": {
+      "windows": [
+        {
+          "start_step": 401,
+          "frauds": 308,
+          "adjusted_average_precision": 0.845296213286456,
+          "flagged_recall": 0.9967532467532467,
+          "flagged_precision": 0.06757649130530487,
+          "auto_block_recall": 0.7012987012987013,
+          "rolling": {
+            "frauds": 308,
+            "adjusted_average_precision": 0.845296213286456,
+            "upper_95": 0.8826474211755481,
+            "status": "ok"
+          }
+        },
+        {
+          "start_step": 425,
+          "frauds": 250,
+          "adjusted_average_precision": 0.8588123767391178,
+          "flagged_recall": 1.0,
+          "flagged_precision": 0.37936267071320184,
+          "auto_block_recall": 0.704,
+          "rolling": {
+            "frauds": 558,
+            "adjusted_average_precision": 0.8531850801849453,
+            "upper_95": 0.8814342404860032,
+            "status": "ok"
+          }
+        },
+        {
+          "start_step": 449,
+          "frauds": 248,
+          "adjusted_average_precision": 0.7427257259329466,
+          "flagged_recall": 1.0,
+          "flagged_precision": 0.38271604938271603,
+          "auto_block_recall": 0.6854838709677419,
+          "rolling": {
+            "frauds": 806,
+            "adjusted_average_precision": 0.8461699234201884,
+            "upper_95": 0.8753039334834856,
+            "status": "ok"
+          }
+        },
+        {
+          "start_step": 473,
+          "frauds": 232,
+          "adjusted_average_precision": 0.7977423924337854,
+          "flagged_recall": 1.0,
+          "flagged_precision": 0.30247718383311606,
+          "auto_block_recall": 0.6681034482758621,
+          "rolling": {
+            "frauds": 730,
+            "adjusted_average_precision": 0.7997342159886666,
+            "upper_95": 0.8597207343268004,
+            "status": "watch"
+          }
+        },
+        {
+          "start_step": 497,
+          "frauds": 266,
+          "adjusted_average_precision": 0.8632401675411137,
+          "flagged_recall": 1.0,
+          "flagged_precision": 0.36388508891928867,
+          "auto_block_recall": 0.6992481203007519,
+          "rolling": {
+            "frauds": 746,
+            "adjusted_average_precision": 0.808014496671188,
+            "upper_95": 0.8661346503090798,
+            "status": "watch"
+          }
+        },
+        {
+          "start_step": 521,
+          "frauds": 244,
+          "adjusted_average_precision": 0.8253752345803979,
+          "flagged_recall": 0.9959016393442623,
+          "flagged_precision": 0.19983552631578946,
+          "auto_block_recall": 0.6352459016393442,
+          "rolling": {
+            "frauds": 742,
+            "adjusted_average_precision": 0.8341785832318223,
+            "upper_95": 0.8597534521046664,
+            "status": "watch"
+          }
+        },
+        {
+          "start_step": 545,
+          "frauds": 262,
+          "adjusted_average_precision": 0.8676488542595534,
+          "flagged_recall": 0.9885496183206107,
+          "flagged_precision": 0.23417721518987342,
+          "auto_block_recall": 0.6793893129770993,
+          "rolling": {
+            "frauds": 772,
+            "adjusted_average_precision": 0.8534728164888553,
+            "upper_95": 0.8799271297089912,
+            "status": "ok"
+          }
+        },
+        {
+          "start_step": 569,
+          "frauds": 258,
+          "adjusted_average_precision": 0.832479391731091,
+          "flagged_recall": 1.0,
+          "flagged_precision": 0.20958570268074736,
+          "auto_block_recall": 0.6705426356589147,
+          "rolling": {
+            "frauds": 764,
+            "adjusted_average_precision": 0.8422442111762882,
+            "upper_95": 0.8695777417568948,
+            "status": "ok"
+          }
+        },
+        {
+          "start_step": 593,
+          "frauds": 256,
+          "adjusted_average_precision": 0.7915584353232238,
+          "flagged_recall": 0.9921875,
+          "flagged_precision": 0.2311191992720655,
+          "auto_block_recall": 0.6171875,
+          "rolling": {
+            "frauds": 776,
+            "adjusted_average_precision": 0.8296746351311357,
+            "upper_95": 0.8577822510959315,
+            "status": "watch"
+          }
+        },
+        {
+          "start_step": 617,
+          "frauds": 268,
+          "adjusted_average_precision": 0.805732014026488,
+          "flagged_recall": 0.996268656716418,
+          "flagged_precision": 0.5297619047619048,
+          "auto_block_recall": 0.582089552238806,
+          "rolling": {
+            "frauds": 782,
+            "adjusted_average_precision": 0.7993805762047068,
+            "upper_95": 0.832751681202406,
+            "status": "confirmed_drop"
+          }
+        },
+        {
+          "start_step": 641,
+          "frauds": 268,
+          "adjusted_average_precision": 0.7409802827385009,
+          "flagged_recall": 1.0,
+          "flagged_precision": 0.416796267496112,
+          "auto_block_recall": 0.6194029850746269,
+          "rolling": {
+            "frauds": 792,
+            "adjusted_average_precision": 0.7762046730441762,
+            "upper_95": 0.8097754550918635,
+            "status": "confirmed_drop"
+          }
+        },
+        {
+          "start_step": 665,
+          "frauds": 234,
+          "adjusted_average_precision": 0.8591292480030618,
+          "flagged_recall": 0.9914529914529915,
+          "flagged_precision": 0.2549450549450549,
+          "auto_block_recall": 0.6495726495726496,
+          "rolling": {
+            "frauds": 770,
+            "adjusted_average_precision": 0.8085032397477744,
+            "upper_95": 0.8392604791999861,
+            "status": "confirmed_drop"
+          }
+        },
+        {
+          "start_step": 689,
+          "frauds": 278,
+          "adjusted_average_precision": 0.8702238200762251,
+          "flagged_recall": 1.0,
+          "flagged_precision": 0.32629107981220656,
+          "auto_block_recall": 0.6510791366906474,
+          "rolling": {
+            "frauds": 780,
+            "adjusted_average_precision": 0.8321761613324308,
+            "upper_95": 0.8550173085507371,
+            "status": "watch"
+          }
+        },
+        {
+          "start_step": 713,
+          "frauds": 284,
+          "adjusted_average_precision": 0.8229136040751361,
+          "flagged_recall": 0.9894366197183099,
+          "flagged_precision": 0.6771084337349398,
+          "auto_block_recall": 0.6373239436619719,
+          "rolling": {
+            "frauds": 796,
+            "adjusted_average_precision": 0.8575564738907021,
+            "upper_95": 0.877919875623026,
+            "status": "ok"
+          }
+        }
+      ],
+      "retrain_decision_steps": [
+        641,
+        665,
+        689
+      ]
+    },
+    "amount_share": {
+      "0.5": {
+        "windows": [
+          {
+            "start_step": 401,
+            "frauds": 308,
+            "adjusted_average_precision": 0.845296213286456,
+            "flagged_recall": 0.9967532467532467,
+            "flagged_precision": 0.06757649130530487,
+            "auto_block_recall": 0.7012987012987013,
+            "rolling": {
+              "frauds": 308,
+              "adjusted_average_precision": 0.845296213286456,
+              "upper_95": 0.8826474211755481,
+              "status": "ok"
+            }
+          },
+          {
+            "start_step": 425,
+            "frauds": 250,
+            "adjusted_average_precision": 0.8588123767391178,
+            "flagged_recall": 1.0,
+            "flagged_precision": 0.37936267071320184,
+            "auto_block_recall": 0.704,
+            "rolling": {
+              "frauds": 558,
+              "adjusted_average_precision": 0.8531850801849453,
+              "upper_95": 0.8814342404860032,
+              "status": "ok"
+            }
+          },
+          {
+            "start_step": 449,
+            "frauds": 248,
+            "adjusted_average_precision": 0.7427257259329466,
+            "flagged_recall": 1.0,
+            "flagged_precision": 0.38271604938271603,
+            "auto_block_recall": 0.6854838709677419,
+            "rolling": {
+              "frauds": 806,
+              "adjusted_average_precision": 0.8461699234201884,
+              "upper_95": 0.8753039334834856,
+              "status": "ok"
+            }
+          },
+          {
+            "start_step": 473,
+            "frauds": 232,
+            "adjusted_average_precision": 0.7977423924337854,
+            "flagged_recall": 1.0,
+            "flagged_precision": 0.30247718383311606,
+            "auto_block_recall": 0.6681034482758621,
+            "rolling": {
+              "frauds": 730,
+              "adjusted_average_precision": 0.7997342159886666,
+              "upper_95": 0.8597207343268004,
+              "status": "watch"
+            }
+          },
+          {
+            "start_step": 497,
+            "frauds": 266,
+            "adjusted_average_precision": 0.8632401675411137,
+            "flagged_recall": 1.0,
+            "flagged_precision": 0.36388508891928867,
+            "auto_block_recall": 0.6992481203007519,
+            "rolling": {
+              "frauds": 746,
+              "adjusted_average_precision": 0.808014496671188,
+              "upper_95": 0.8661346503090798,
+              "status": "watch"
+            }
+          },
+          {
+            "start_step": 521,
+            "frauds": 244,
+            "adjusted_average_precision": 0.8253752345803979,
+            "flagged_recall": 0.9959016393442623,
+            "flagged_precision": 0.19983552631578946,
+            "auto_block_recall": 0.6352459016393442,
+            "rolling": {
+              "frauds": 742,
+              "adjusted_average_precision": 0.8341785832318223,
+              "upper_95": 0.8597534521046664,
+              "status": "watch"
+            }
+          },
+          {
+            "start_step": 545,
+            "frauds": 262,
+            "adjusted_average_precision": 0.8676488542595534,
+            "flagged_recall": 0.9885496183206107,
+            "flagged_precision": 0.23417721518987342,
+            "auto_block_recall": 0.6793893129770993,
+            "rolling": {
+              "frauds": 772,
+              "adjusted_average_precision": 0.8534728164888553,
+              "upper_95": 0.8799271297089912,
+              "status": "ok"
+            }
+          },
+          {
+            "start_step": 569,
+            "frauds": 258,
+            "adjusted_average_precision": 0.258026492720217,
+            "flagged_recall": 0.875968992248062,
+            "flagged_precision": 0.1884904086738949,
+            "auto_block_recall": 0.08914728682170543,
+            "rolling": {
+              "frauds": 764,
+              "adjusted_average_precision": 0.6744333229201458,
+              "upper_95": 0.7056090797268526,
+              "status": "confirmed_drop"
+            }
+          },
+          {
+            "start_step": 593,
+            "frauds": 256,
+            "adjusted_average_precision": 0.23960892863794941,
+            "flagged_recall": 0.8203125,
+            "flagged_precision": 0.1990521327014218,
+            "auto_block_recall": 0.12109375,
+            "rolling": {
+              "frauds": 776,
+              "adjusted_average_precision": 0.48427888292658944,
+              "upper_95": 0.527854863075942,
+              "status": "confirmed_drop"
+            }
+          },
+          {
+            "start_step": 617,
+            "frauds": 268,
+            "adjusted_average_precision": 0.33299882932297425,
+            "flagged_recall": 0.8246268656716418,
+            "flagged_precision": 0.48253275109170307,
+            "auto_block_recall": 0.15671641791044777,
+            "rolling": {
+              "frauds": 782,
+              "adjusted_average_precision": 0.26404154802605606,
+              "upper_95": 0.2998643290505515,
+              "status": "confirmed_drop"
+            }
+          },
+          {
+            "start_step": 641,
+            "frauds": 268,
+            "adjusted_average_precision": 0.22814478061286128,
+            "flagged_recall": 0.8283582089552238,
+            "flagged_precision": 0.37185929648241206,
+            "auto_block_recall": 0.14925373134328357,
+            "rolling": {
+              "frauds": 792,
+              "adjusted_average_precision": 0.2557839680553514,
+              "upper_95": 0.2946778029628419,
+              "status": "confirmed_drop"
+            }
+          },
+          {
+            "start_step": 665,
+            "frauds": 234,
+            "adjusted_average_precision": 0.449280099862039,
+            "flagged_recall": 0.8589743589743589,
+            "flagged_precision": 0.22866894197952217,
+            "auto_block_recall": 0.2264957264957265,
+            "rolling": {
+              "frauds": 770,
+              "adjusted_average_precision": 0.3286823314472499,
+              "upper_95": 0.36819808449081315,
+              "status": "confirmed_drop"
+            }
+          },
+          {
+            "start_step": 689,
+            "frauds": 278,
+            "adjusted_average_precision": 0.4036663028095058,
+            "flagged_recall": 0.8525179856115108,
+            "flagged_precision": 0.2922318125770654,
+            "auto_block_recall": 0.17266187050359713,
+            "rolling": {
+              "frauds": 780,
+              "adjusted_average_precision": 0.35279937679946777,
+              "upper_95": 0.3921175775515119,
+              "status": "confirmed_drop"
+            }
+          },
+          {
+            "start_step": 713,
+            "frauds": 284,
+            "adjusted_average_precision": 0.30787212429524724,
+            "flagged_recall": 0.8415492957746479,
+            "flagged_precision": 0.6407506702412868,
+            "auto_block_recall": 0.1443661971830986,
+            "rolling": {
+              "frauds": 796,
+              "adjusted_average_precision": 0.3998737935865337,
+              "upper_95": 0.4507574422602834,
+              "status": "confirmed_drop"
+            }
+          }
+        ],
+        "retrain_decision_steps": [
+          593,
+          617,
+          641,
+          665,
+          689,
+          713
+        ]
+      },
+      "0.25": {
+        "windows": [
+          {
+            "start_step": 401,
+            "frauds": 308,
+            "adjusted_average_precision": 0.845296213286456,
+            "flagged_recall": 0.9967532467532467,
+            "flagged_precision": 0.06757649130530487,
+            "auto_block_recall": 0.7012987012987013,
+            "rolling": {
+              "frauds": 308,
+              "adjusted_average_precision": 0.845296213286456,
+              "upper_95": 0.8826474211755481,
+              "status": "ok"
+            }
+          },
+          {
+            "start_step": 425,
+            "frauds": 250,
+            "adjusted_average_precision": 0.8588123767391178,
+            "flagged_recall": 1.0,
+            "flagged_precision": 0.37936267071320184,
+            "auto_block_recall": 0.704,
+            "rolling": {
+              "frauds": 558,
+              "adjusted_average_precision": 0.8531850801849453,
+              "upper_95": 0.8814342404860032,
+              "status": "ok"
+            }
+          },
+          {
+            "start_step": 449,
+            "frauds": 248,
+            "adjusted_average_precision": 0.7427257259329466,
+            "flagged_recall": 1.0,
+            "flagged_precision": 0.38271604938271603,
+            "auto_block_recall": 0.6854838709677419,
+            "rolling": {
+              "frauds": 806,
+              "adjusted_average_precision": 0.8461699234201884,
+              "upper_95": 0.8753039334834856,
+              "status": "ok"
+            }
+          },
+          {
+            "start_step": 473,
+            "frauds": 232,
+            "adjusted_average_precision": 0.7977423924337854,
+            "flagged_recall": 1.0,
+            "flagged_precision": 0.30247718383311606,
+            "auto_block_recall": 0.6681034482758621,
+            "rolling": {
+              "frauds": 730,
+              "adjusted_average_precision": 0.7997342159886666,
+              "upper_95": 0.8597207343268004,
+              "status": "watch"
+            }
+          },
+          {
+            "start_step": 497,
+            "frauds": 266,
+            "adjusted_average_precision": 0.8632401675411137,
+            "flagged_recall": 1.0,
+            "flagged_precision": 0.36388508891928867,
+            "auto_block_recall": 0.6992481203007519,
+            "rolling": {
+              "frauds": 746,
+              "adjusted_average_precision": 0.808014496671188,
+              "upper_95": 0.8661346503090798,
+              "status": "watch"
+            }
+          },
+          {
+            "start_step": 521,
+            "frauds": 244,
+            "adjusted_average_precision": 0.8253752345803979,
+            "flagged_recall": 0.9959016393442623,
+            "flagged_precision": 0.19983552631578946,
+            "auto_block_recall": 0.6352459016393442,
+            "rolling": {
+              "frauds": 742,
+              "adjusted_average_precision": 0.8341785832318223,
+              "upper_95": 0.8597534521046664,
+              "status": "watch"
+            }
+          },
+          {
+            "start_step": 545,
+            "frauds": 262,
+            "adjusted_average_precision": 0.8676488542595534,
+            "flagged_recall": 0.9885496183206107,
+            "flagged_precision": 0.23417721518987342,
+            "auto_block_recall": 0.6793893129770993,
+            "rolling": {
+              "frauds": 772,
+              "adjusted_average_precision": 0.8534728164888553,
+              "upper_95": 0.8799271297089912,
+              "status": "ok"
+            }
+          },
+          {
+            "start_step": 569,
+            "frauds": 258,
+            "adjusted_average_precision": 0.06573075850396015,
+            "flagged_recall": 0.7596899224806202,
+            "flagged_precision": 0.16766467065868262,
+            "auto_block_recall": 0.003875968992248062,
+            "rolling": {
+              "frauds": 764,
+              "adjusted_average_precision": 0.6058483988501229,
+              "upper_95": 0.6430609092874967,
+              "status": "confirmed_drop"
+            }
+          },
+          {
+            "start_step": 593,
+            "frauds": 256,
+            "adjusted_average_precision": 0.0571103893812724,
+            "flagged_recall": 0.68359375,
+            "flagged_precision": 0.1715686274509804,
+            "auto_block_recall": 0.0,
+            "rolling": {
+              "frauds": 776,
+              "adjusted_average_precision": 0.3579663136040901,
+              "upper_95": 0.3918197422686412,
+              "status": "confirmed_drop"
+            }
+          },
+          {
+            "start_step": 617,
+            "frauds": 268,
+            "adjusted_average_precision": 0.13021437889204102,
+            "flagged_recall": 0.6791044776119403,
+            "flagged_precision": 0.4343675417661098,
+            "auto_block_recall": 0.018656716417910446,
+            "rolling": {
+              "frauds": 782,
+              "adjusted_average_precision": 0.0714308588670926,
+              "upper_95": 0.09266702608853714,
+              "status": "confirmed_drop"
+            }
+          },
+          {
+            "start_step": 641,
+            "frauds": 268,
+            "adjusted_average_precision": 0.0542835707301252,
+            "flagged_recall": 0.7388059701492538,
+            "flagged_precision": 0.34554973821989526,
+            "auto_block_recall": 0.022388059701492536,
+            "rolling": {
+              "frauds": 792,
+              "adjusted_average_precision": 0.0651699477880749,
+              "upper_95": 0.08742628049594348,
+              "status": "confirmed_drop"
+            }
+          },
+          {
+            "start_step": 665,
+            "frauds": 234,
+            "adjusted_average_precision": 0.23780983933220706,
+            "flagged_recall": 0.7393162393162394,
+            "flagged_precision": 0.20329024676850763,
+            "auto_block_recall": 0.04700854700854701,
+            "rolling": {
+              "frauds": 770,
+              "adjusted_average_precision": 0.11830112749557878,
+              "upper_95": 0.1487013553223463,
+              "status": "confirmed_drop"
+            }
+          },
+          {
+            "start_step": 689,
+            "frauds": 278,
+            "adjusted_average_precision": 0.18034450851205608,
+            "flagged_recall": 0.7086330935251799,
+            "flagged_precision": 0.25551232166018156,
+            "auto_block_recall": 0.03597122302158273,
+            "rolling": {
+              "frauds": 780,
+              "adjusted_average_precision": 0.13787169041914366,
+              "upper_95": 0.1734403698542595,
+              "status": "confirmed_drop"
+            }
+          },
+          {
+            "start_step": 713,
+            "frauds": 284,
+            "adjusted_average_precision": 0.10498748858382174,
+            "flagged_recall": 0.6654929577464789,
+            "flagged_precision": 0.5851393188854489,
+            "auto_block_recall": 0.01056338028169014,
+            "rolling": {
+              "frauds": 796,
+              "adjusted_average_precision": 0.17775533223827383,
+              "upper_95": 0.23618726917209962,
+              "status": "confirmed_drop"
+            }
+          }
+        ],
+        "retrain_decision_steps": [
+          593,
+          617,
+          641,
+          665,
+          689,
+          713
+        ]
+      },
+      "0.1": {
+        "windows": [
+          {
+            "start_step": 401,
+            "frauds": 308,
+            "adjusted_average_precision": 0.845296213286456,
+            "flagged_recall": 0.9967532467532467,
+            "flagged_precision": 0.06757649130530487,
+            "auto_block_recall": 0.7012987012987013,
+            "rolling": {
+              "frauds": 308,
+              "adjusted_average_precision": 0.845296213286456,
+              "upper_95": 0.8826474211755481,
+              "status": "ok"
+            }
+          },
+          {
+            "start_step": 425,
+            "frauds": 250,
+            "adjusted_average_precision": 0.8588123767391178,
+            "flagged_recall": 1.0,
+            "flagged_precision": 0.37936267071320184,
+            "auto_block_recall": 0.704,
+            "rolling": {
+              "frauds": 558,
+              "adjusted_average_precision": 0.8531850801849453,
+              "upper_95": 0.8814342404860032,
+              "status": "ok"
+            }
+          },
+          {
+            "start_step": 449,
+            "frauds": 248,
+            "adjusted_average_precision": 0.7427257259329466,
+            "flagged_recall": 1.0,
+            "flagged_precision": 0.38271604938271603,
+            "auto_block_recall": 0.6854838709677419,
+            "rolling": {
+              "frauds": 806,
+              "adjusted_average_precision": 0.8461699234201884,
+              "upper_95": 0.8753039334834856,
+              "status": "ok"
+            }
+          },
+          {
+            "start_step": 473,
+            "frauds": 232,
+            "adjusted_average_precision": 0.7977423924337854,
+            "flagged_recall": 1.0,
+            "flagged_precision": 0.30247718383311606,
+            "auto_block_recall": 0.6681034482758621,
+            "rolling": {
+              "frauds": 730,
+              "adjusted_average_precision": 0.7997342159886666,
+              "upper_95": 0.8597207343268004,
+              "status": "watch"
+            }
+          },
+          {
+            "start_step": 497,
+            "frauds": 266,
+            "adjusted_average_precision": 0.8632401675411137,
+            "flagged_recall": 1.0,
+            "flagged_precision": 0.36388508891928867,
+            "auto_block_recall": 0.6992481203007519,
+            "rolling": {
+              "frauds": 746,
+              "adjusted_average_precision": 0.808014496671188,
+              "upper_95": 0.8661346503090798,
+              "status": "watch"
+            }
+          },
+          {
+            "start_step": 521,
+            "frauds": 244,
+            "adjusted_average_precision": 0.8253752345803979,
+            "flagged_recall": 0.9959016393442623,
+            "flagged_precision": 0.19983552631578946,
+            "auto_block_recall": 0.6352459016393442,
+            "rolling": {
+              "frauds": 742,
+              "adjusted_average_precision": 0.8341785832318223,
+              "upper_95": 0.8597534521046664,
+              "status": "watch"
+            }
+          },
+          {
+            "start_step": 545,
+            "frauds": 262,
+            "adjusted_average_precision": 0.8676488542595534,
+            "flagged_recall": 0.9885496183206107,
+            "flagged_precision": 0.23417721518987342,
+            "auto_block_recall": 0.6793893129770993,
+            "rolling": {
+              "frauds": 772,
+              "adjusted_average_precision": 0.8534728164888553,
+              "upper_95": 0.8799271297089912,
+              "status": "ok"
+            }
+          },
+          {
+            "start_step": 569,
+            "frauds": 258,
+            "adjusted_average_precision": 0.01777746743467821,
+            "flagged_recall": 0.5,
+            "flagged_precision": 0.11705989110707804,
+            "auto_block_recall": 0.003875968992248062,
+            "rolling": {
+              "frauds": 764,
+              "adjusted_average_precision": 0.5645915614603324,
+              "upper_95": 0.6013475714390998,
+              "status": "confirmed_drop"
+            }
+          },
+          {
+            "start_step": 593,
+            "frauds": 256,
+            "adjusted_average_precision": 0.015494580319268383,
+            "flagged_recall": 0.46875,
+            "flagged_precision": 0.12435233160621761,
+            "auto_block_recall": 0.0,
+            "rolling": {
+              "frauds": 776,
+              "adjusted_average_precision": 0.2990391723027997,
+              "upper_95": 0.3333862705758677,
+              "status": "confirmed_drop"
+            }
+          },
+          {
+            "start_step": 617,
+            "frauds": 268,
+            "adjusted_average_precision": 0.036100680833625554,
+            "flagged_recall": 0.458955223880597,
+            "flagged_precision": 0.3416666666666667,
+            "auto_block_recall": 0.0,
+            "rolling": {
+              "frauds": 782,
+              "adjusted_average_precision": 0.019319690290497207,
+              "upper_95": 0.023865279075135446,
+              "status": "confirmed_drop"
+            }
+          },
+          {
+            "start_step": 641,
+            "frauds": 268,
+            "adjusted_average_precision": 0.013935417117209171,
+            "flagged_recall": 0.5410447761194029,
+            "flagged_precision": 0.27884615384615385,
+            "auto_block_recall": 0.0037313432835820895,
+            "rolling": {
+              "frauds": 792,
+              "adjusted_average_precision": 0.01794175684993692,
+              "upper_95": 0.02344812579879981,
+              "status": "confirmed_drop"
+            }
+          },
+          {
+            "start_step": 665,
+            "frauds": 234,
+            "adjusted_average_precision": 0.0733104529944329,
+            "flagged_recall": 0.5341880341880342,
+            "flagged_precision": 0.15566625155666253,
+            "auto_block_recall": 0.004273504273504274,
+            "rolling": {
+              "frauds": 770,
+              "adjusted_average_precision": 0.029870224630629702,
+              "upper_95": 0.04077658525976815,
+              "status": "confirmed_drop"
+            }
+          },
+          {
+            "start_step": 689,
+            "frauds": 278,
+            "adjusted_average_precision": 0.05544979651250932,
+            "flagged_recall": 0.48201438848920863,
+            "flagged_precision": 0.18926553672316385,
+            "auto_block_recall": 0.0035971223021582736,
+            "rolling": {
+              "frauds": 780,
+              "adjusted_average_precision": 0.0351375759464948,
+              "upper_95": 0.045257494027484156,
+              "status": "confirmed_drop"
+            }
+          },
+          {
+            "start_step": 713,
+            "frauds": 284,
+            "adjusted_average_precision": 0.030575011181081906,
+            "flagged_recall": 0.5035211267605634,
+            "flagged_precision": 0.516245487364621,
+            "auto_block_recall": 0.007042253521126761,
+            "rolling": {
+              "frauds": 796,
+              "adjusted_average_precision": 0.04964579066706005,
+              "upper_95": 0.07121077785946861,
+              "status": "confirmed_drop"
+            }
+          }
+        ],
+        "retrain_decision_steps": [
+          593,
+          617,
+          641,
+          665,
+          689,
+          713
+        ]
+      }
+    }
+  },
   "last_three_windows_staffing_scenario": {
     "start_step": 689,
     "selection": "Retrospective only. Deployment staffing is fixed on validation.",
