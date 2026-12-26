@@ -12,15 +12,15 @@ Following the Module 2 EDA specifications, we executed a strictly **zero-leakage
 | Total Rows | 6,362,620 | 6,362,620 | Zero rows dropped; preserves rare fraud labels |
 | Total Fraud Labels | 8,213 | 8,213 | 100% label integrity maintained |
 | Exact Duplicate Rows | 0 | 0 | Exact duplicates dropped (first kept), recomputed after cleaning |
-| `ip_country` Missing | 94,886 | 0 | Imputed with `'Unknown'` + `is_missing_geoip` flag |
-| `ip_to_billing_distance_km` Missing | 94,886 | 0 | Train-median (`29.91 km`) + `is_missing_geoip` flag |
-| `browser_family` Missing | 50,577 | 0 | Imputed with `'Unknown'` + `is_missing_browser` flag |
-| `account_age_days < 0` Sentinel | 5,064 | 0 | Sentinel `-1.0` -> `NaN` -> Train-median (`168.04d`) + `is_missing_age_sentinel` |
-| `ip_to_billing_distance_km < 0` Sentinel | 4,342 | 0 | Sentinel `-999.0` -> `NaN` -> Train-median + `is_missing_geoip` |
-| `channel` Unique / Non-Canonical | 7 (25,553 noisy) | 3 (0 noisy) | Normalized via `strip().lower()` (`mobile_app`, `web`, `mobile_web`) |
+| `ip_country` Missing | 86,669 | 0 | Imputed with `'Unknown'` + `is_missing_geoip` flag |
+| `ip_to_billing_distance_km` Missing | 86,669 | 0 | Train-median (`28.64 km`) + `is_missing_geoip` flag |
+| `browser_family` Missing | 60,379 | 0 | Imputed with `'Unknown'` + `is_missing_browser` flag |
+| `account_age_days < 0` Sentinel | 5,064 | 0 | Sentinel `-1.0` -> `NaN` -> Train-median (`258.01d`) + `is_missing_age_sentinel` |
+| `ip_to_billing_distance_km < 0` Sentinel | 4,350 | 0 | Sentinel `-999.0` -> `NaN` -> Train-median + `is_missing_geoip` |
+| `channel` Unique / Non-Canonical | 12 (25,553 noisy) | 3 (0 noisy) | Normalized via `strip().lower()` (`mobile_app`, `web`, `mobile_web`) |
 | `amount <= 0` Rows | 16 (16 fraud) | 16 | **Retained**: 100% are confirmed `CASH_OUT` frauds |
 | Leakage / Post-Settlement Columns | 3 (`isFlaggedFraud`, `newbalanceOrig`, `newbalanceDest`) | 0 | Dropped to prevent target/post-tx leakage in real-time scoring |
-| Total `NaN` Cells Across Dataset | 240,349 | 0 | Clean dataset ready for Module 4 |
+| Total `NaN` Cells Across Dataset | 233,717 | 0 | Clean dataset ready for Module 4 |
 
 ![Module 3 Before After Cleaning](../reports/figures/m3_cleaning_before_after.png)
 
@@ -36,10 +36,9 @@ To guarantee zero temporal leakage, splits were partitioned **before** computing
 
 | Split | Step Range | Rows (% Total) | Fraud Count | Fraud Rate | Parquet Size |
 | --- | --- | ---: | ---: | ---: | ---: |
-| `train` | 1..280 | 3,792,821 (59.61%) | 3,175 | 0.0837% | 232.26 MB |
-| `val` | 281..340 | 992,823 (15.6%) | 626 | 0.0631% | 60.36 MB |
-| `test_in_regime` | 341..400 | 1,001,386 (15.74%) | 676 | 0.0675% | 60.95 MB |
-| `oot_drift_stream` | 401..743 | 575,590 (9.05%) | 3,736 | 0.6491% | 35.8 MB |
+| `train` | 1..280 | 3,792,821 (59.61%) | 3,175 | 0.0837% | 259.18 MB |
+| `val` | 281..340 | 992,823 (15.6%) | 626 | 0.0631% | 67.82 MB |
+| `test_in_regime` | 341..400 | 1,001,386 (15.74%) | 676 | 0.0675% | 68.39 MB |
+| `oot_drift_stream` | 401..743 | 575,590 (9.05%) | 3,736 | 0.6491% | 39.77 MB |
 
-- **Persisted Production Artifact:** `artifacts/cleaning_imputers.json` stores the exact Train medians (`account_age_days = 168.0375`, `ip_to_billing_distance_km = 29.9077`) and categorical fallback rules so Module 6 real-time inference applies identical cleaning logic.
-- **Served model:** the deployed `artifacts/cleaning_imputers.json` holds medians from the first v2 build (164.35 days and 29.93 km). They were kept because the deployed scores were audited with them. The next retraining should use the medians above.
+- **Persisted Production Artifact:** `artifacts/cleaning_imputers.json` stores the exact Train medians (`account_age_days = 258.0075`, `ip_to_billing_distance_km = 28.6381`) and categorical fallback rules so Module 6 real-time inference applies identical cleaning logic.

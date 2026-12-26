@@ -15,5 +15,5 @@ def test_dictionary_covers_the_dataset_and_is_up_to_date(tmp_path):
 
 def test_dictionary_states_the_generator_parameters():
     text = {row["column_name"]: row["generation_logic_and_assumptions"] for row in COLUMN_SPECS}
-    assert f"{P['ip_country_diff'][0]:.0%}" in text["ip_country"]
-    assert f"{P['velocity_p_failed'][0]:.0%}" in text["failed_payment_attempts_24h"]
+    assert f"{P['vpn_session_rate'][0]:.0%}" in text["ip_country"]
+    assert f"{P['ato_p_failed'][0]:.0%}" in text["failed_payment_attempts_24h"]

@@ -1,385 +1,253 @@
-# Exploratory Data Analysis (EDA) Report & Downstream Engineering Specification
+# Exploratory data analysis
 
-**Project:** Real-Time Payment Fraud Detection for an E-Commerce Platform  
-**Dataset:** `paysim_enriched.parquet` — **6,362,620 transactions × 26 columns** (3641.97 MB in RAM) across **743 hourly steps (30 days)**  
-**Global Target Balance:** **8,213 Fraud (0.1291%)** vs. **6,354,407 Legitimate** (Imbalance Ratio **1 : 773.7**)  
-**Total Financial Exposure:** **$12,056,415,427.84** fraudulent volume (**1.0535%** of $1,144,392,944,759.77 total platform volume)
+6,362,620 payments over 743 hours, 30 columns. 8,213 payments are fraud, or 0.129%. Eleven columns come from PaySim and 19 are [synthetic](synthetic_data_design.md).
 
 ---
 
-<!-- P2:EDA-QUESTIONS:START -->
-## EDA Questions (Task 7)
+## Summary
 
-The EDA starts from four questions, each tied to a node of the KPI tree (`docs/business/kpi_tree.md`). Every finding in the log at the end of this report answers one of them.
-
-| # | KPI node | Question | Findings |
-|---|---|---|---|
-| **Q1** | D1 missed fraud loss | Where is fraud concentrated by transaction type and by amount, counted both in cases and in money? | F01, F02, F11 |
-| **Q2** | D1, L1 drift | How do the fraud rate and traffic change over time, and is there a change of regime? | F04, F05, F12 |
-| **Q3** | D3 false-decline friction (and D2 review cost) | Which signals separate fraud without blocking more genuine customers, and does the existing rule already do this? | F06, F10 |
-| **Q4** | Data quality and leakage | Are there data errors, or fields only known after the payment, that would make the model look better than it is? | F03, F07, F08, F09 |
-
-Formal tests for Q1 and Q2 are in `reports/eda_tests.json` (H-a, H-b, H-c). The RFM analysis for Q3 is in `docs/rfm_analysis.md`.
-<!-- P2:EDA-QUESTIONS:END -->
-
-
-## 0. Executive Summary (Key Findings)
-
-1. **Extreme Class Imbalance Coupled with Asymmetric Dollar Exposure:** Fraud accounts for only **0.1291%** of transactions (`1 : 773.7`), yet represents **1.0535%** of gross payment value (**$12,056,415,427.84**), with median fraudulent order size of **$441,423.44** and mean of **$1,467,967.30**. Consequently, accuracy is uninformative; model selection and thresholding must rely on **AUC-PR**, **Recall @ FPR <= 1%**, and **dollar-weighted expected cost**.
-2. **100% Structural Concentration in Two Transaction Mechanisms:** Every single fraudulent transaction in the dataset occurs in **`TRANSFER`** (4,097 frauds, 0.7688% rate) and **`CASH_OUT`** (4,116 frauds, 0.1840% rate). The remaining three types (`PAYMENT`, `CASH_IN`, `DEBIT`) comprise **3,592,211 rows (56.46%)** with **zero observed fraud**. Conditional analysis inside the `2,770,409` high-risk `TRANSFER + CASH_OUT` segment raises the baseline fraud rate to **0.2965%** (`1 : 336.3`).
-3. **High-Value Tail Outliers & Zero-Amount Records Are Fraud Signals, Not Noise:** Transactions above the 99th percentile of `amount` carry a **23.97x** fraud risk lift (**3.0946%**), while all **16** records with `amount <= 0` are confirmed **100.0%** fraudulent (`CASH_OUT: 16 (16 fraud)`). Dropping outliers or zero-amount rows during cleaning would directly discard real fraud.
-4. **Two Critical Data Traps Uncovered (Post-Settlement Leakage & Temporal Regime Shift):**
-   - *Post-settlement leakage:* `isFlaggedFraud` catches only **16/8,213** frauds, whereas `newbalanceOrig`/`newbalanceDest` (and derived `errorBalanceOrig`, AUC **0.8893**) encode post-settlement outcomes unavailable at pre-authorization checkout. Both must be excluded from real-time inference.
-   - *Two-regime temporal collapse:* After `step 400`, legitimate hourly volume collapses from **14,468 tx/hr** (`step 1..400`) to **1,678 tx/hr** (`step 401..743`), raising the fraud rate **8.4x** (`0.0774%` $\rightarrow$ `0.6491%`) while the features in section 8.3 keep almost the same distribution (`PSI < 0.03`). A naive 70/15/15 split therefore introduces severe label-prior shift between Validation and Test.
-5. **Synthetic Signals Are Weak on Purpose:** The v2 generator gives single synthetic columns a directional ROC-AUC between **0.51** and **0.67**, so the model cannot simply learn the team's assumptions. `oldbalanceOrg` is stronger but **not monotonic** (AUC `0.81`, yet `0.93x` lift above `p99`), which favours trees and neural networks over a linear model. The largest combined lift is `amount > 500k × failed_attempts >= 4` at **20.05x**.
-6. **Velocity & Deep Learning Readiness:** Raw `nameOrig` repeats in only **0.29%** of transactions, whereas `device_id` (**92.83%**) and `nameDest` (**64.44%**) support rich historical velocity engineering in Module 4. Exact embedding dimensions and heavy-tail `log1p + RobustScaler` specifications are established for the Module 5 PyTorch Tabular ResNet branch.
-
----
-
-## 1. Dataset Overview & Descriptive Profile
-
-### 1.1 Business & Structural Taxonomy
-This dataset merges the PaySim mobile/e-commerce payment simulation log (11 base columns across 30 simulated days, `step = 1..743`) with 15 Faker-seeded and domain-engineered behavioral/contextual features (26 columns total). From a real-time production risk perspective, columns partition into four strict operational roles:
-
-| Operational Role | Columns | Real-Time Pre-Auth Availability | Downstream Policy |
-| --- | --- | --- | --- |
-| **Base Pre-Auth Transaction & Balance** | `step`, `type`, `amount`, `oldbalanceOrg`, `oldbalanceDest` | Yes (at checkout) | Core numeric/categorical inputs |
-| **Synthetic Contextual & Behavioral** | `account_age_days`, `device_id`, `is_new_device`, `browser_family`, `channel`, `billing_country`, `shipping_country`, `shipping_billing_mismatch`, `ip_country`, `ip_to_billing_distance_km`, `failed_payment_attempts_24h`, `prior_tx_count_24h`, `time_since_last_tx_hours`, `tx_hour_of_day`, `is_night_tx` | Yes (session & pre-auth history) | Core contextual features + velocity keys |
-| **Entity Identifiers** | `nameOrig`, `nameDest` | Yes (lookup keys) | Drop raw IDs; engineer `is_merchant_dest` & historical `nameDest`/`device_id` velocity |
-| **Post-Settlement & Legacy Target/Rules** | `newbalanceOrig`, `newbalanceDest`, `isFlaggedFraud`, `isFraud` (target) | **No** (post-tx / target) | Exclude `isFlaggedFraud`, `newbalanceOrig`, `newbalanceDest` from real-time API |
-
-### 1.2 Global Univariate Descriptive Statistics (All Numeric Features, Valid Non-Sentinel Values)
-
-| Feature | Valid % | Min | Median | Mean | p95 | p99 | Max | Skewness |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `amount` | 100.00% | 0.00 | 74,871.94 | 179,861.90 | 518,634.20 | 1,615,979.47 | 92,445,516.64 | 30.99 |
-| `oldbalanceOrg` | 100.00% | 0.00 | 14,208.00 | 833,883.10 | 5,823,702.28 | 16,027,256.13 | 59,585,040.37 | 5.25 |
-| `newbalanceOrig` | 100.00% | 0.00 | 0.00 | 855,113.67 | 5,980,262.34 | 16,176,160.56 | 49,585,040.37 | 5.18 |
-| `oldbalanceDest` | 100.00% | 0.00 | 132,705.67 | 1,100,701.67 | 5,147,229.71 | 12,371,819.15 | 356,015,889.35 | 19.92 |
-| `newbalanceDest` | 100.00% | 0.00 | 214,661.44 | 1,224,996.40 | 5,515,715.90 | 13,137,866.94 | 356,179,278.92 | 19.35 |
-| `account_age_days` | 99.92% | 0.10 | 171.83 | 281.53 | 905.88 | 1,807.07 | 2,500.00 | 3.19 |
-| `ip_to_billing_distance_km` | 98.44% | 1.00 | 29.91 | 654.26 | 6,780.71 | 14,399.17 | 18,231.04 | 4.37 |
-| `failed_payment_attempts_24h` | 100.00% | 0.00 | 0.00 | 0.31 | 2.00 | 3.00 | 9.00 | 2.82 |
-| `prior_tx_count_24h` | 100.00% | 0.00 | 1.00 | 1.13 | 3.00 | 5.00 | 11.00 | 1.09 |
-| `time_since_last_tx_hours` | 100.00% | 0.05 | 18.00 | 133.92 | 1,037.69 | 2,160.00 | 2,160.00 | 4.10 |
-| `tx_hour_of_day` | 100.00% | 0.00 | 16.00 | 15.32 | 22.00 | 23.00 | 23.00 | -0.61 |
-
-**Interpretation:** Monetary and spatial variables exhibit extreme positive skewness (`amount` skewness = **30.99**, `oldbalanceDest` = **19.92**, `time_since_last_tx_hours` = **4.10**, `ip_to_billing_distance_km` = **4.37**). Mean `amount` (**$179,861.90**) is **2.4x** its median (**$74,871.94**), and mean `ip_to_billing_distance_km` (**654.26 km**) is **21.9x** its median (**29.91 km**) due to domestic vs. cross-border bimodality. Linear and neural models (Logistic Regression and **Tabular ResNet**) therefore require `log1p` compression plus `RobustScaler` in Module 4, whereas tree ensembles remain scale-invariant.
-
----
-
-## 2. Stage 1 — Data Integrity, Telemetry Imperfections & Zero-Amount Audit
-
-- **Exact Duplicates:** **0** duplicate rows across all 26 columns.
-- **Controlled Upstream Telemetry Missingness:** `ip_country` and `ip_to_billing_distance_km` share **94,886 missing values (1.491%)** representing GeoIP lookup timeouts; `browser_family` has **50,577 missing values (0.795%)** representing privacy-blocked user agents.
-- **Sentinels & Category Formatting Drift:** `account_age_days < 0` (`-1.0` sentinel) occurs in **5,064** rows; `ip_to_billing_distance_km < 0` (`-999.0` sentinel) occurs in **4,342** rows; non-canonical `channel` casing/whitespace (`'Web'`, `'MOBILE_APP'`, `'mobile_web '`) affects **25,553** rows (`7` raw unique values collapsing cleanly to `3` canonical channels).
-- **Critical Finding — Zero-Amount Audit (`amount <= 0`):** Exactly **16** rows have `amount == 0.00` (CASH_OUT: 16 (16 fraud)). **100% (16/16) of zero-amount transactions are confirmed fraudulent `CASH_OUT` records** (a known PaySim artifact of drained/cancelled fraud attempts).
-- **Entity Cardinality (`nameDest`):** Out of **6,362,620** transactions, **4,211,125** target `C*` customer accounts and **2,151,495** target `M*` merchants, with **0 frauds** targeting `M*` merchants.
-
-![Stage 1 Data Quality](../reports/figures/eda_01_data_quality_missing_invalid.png)
-
-**Downstream Implication (Module 3):** Cleaning must normalize `channel`, convert negative sentinels to `NaN` *before* Train-median imputation, preserve explicit missingness flags (`is_missing_geoip`, `is_missing_browser`, `is_missing_age_sentinel`), and **retain** `amount == 0` rows rather than filtering `amount <= 0`.
-
----
-
-## 3. Stage 2 — Target Imbalance, Transaction-Type Concentration & Financial Exposure
-
-| Type | Transactions | Share of Volume | Fraud Count | Fraud Rate | Fraud Dollar Volume ($) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `CASH_OUT` | 2,237,500 | 35.17% | 4,116 | 0.1840% | $5,989,202,243.83 |
-| `PAYMENT` | 2,151,495 | 33.81% | 0 | 0.0000% | $0.00 |
-| `CASH_IN` | 1,399,284 | 21.99% | 0 | 0.0000% | $0.00 |
-| `TRANSFER` | 532,909 | 8.38% | 4,097 | 0.7688% | $6,067,213,184.01 |
-| `DEBIT` | 41,432 | 0.65% | 0 | 0.0000% | $0.00 |
-
-- **Fraud Amount Quantiles ($):** `p10` = **$37,720.99**, `p25` = **$127,091.33**, `Median` = **$441,423.44**, `Mean` = **$1,467,967.30**, `p75` = **$1,517,771.48**, `p90` = **$4,521,723.51**, `p95` = **$8,006,429.04**, `p99` = **$10,000,000.00**, `Max` = **$10,000,000.00**.
-
-![Stage 2 Imbalance and Type Exposure](../reports/figures/eda_02_imbalance_and_type_exposure.png)
-
-**Interpretation (What $\rightarrow$ Why $\rightarrow$ So What):**  
-While `CASH_OUT` and `TRANSFER` split total fraud counts nearly evenly (`4,116` vs. `4,097`), `TRANSFER` has more than **4x higher fraud density** (`0.7688%` vs. `0.1840%`) because PaySim models account takeover via a two-step *transfer-then-cash-out* laundering chain. Furthermore, the right panel of Figure 2 demonstrates that transactions **above \$1M** represent the majority of total platform fraud dollar exposure (**> \$10B**) and carry a **2.07%** fraud rate — **16x** the global baseline. This heavy-tailed financial exposure directly motivates Module 5's asymmetric cost matrix: missing one high-value fraud (`amount + \$25` chargeback) dwarfs the `\$4` manual review cost or `\$15` false-decline friction cost, justifying a **3-tier policy (`Auto-Approve` / `Manual Review` / `Auto-Block`)** and prioritizing high-dollar alerts in the analyst review queue.
-
----
-
-## 4. Stage 3 — Univariate Distributions, Heavy Tails & Quantile-Subcolumn Outlier Audit
-
-To test whether statistical outliers represent data errors or high-risk fraud behavior, we partition valid records into three empirical quantile regimes (`< p95`, `p95–p99`, `> p99`) across key risk variables:
-
-<table>
-  <thead>
-    <tr>
-      <th rowspan="2">Feature</th>
-      <th rowspan="2">p95 / p99 Cutoff</th>
-      <th colspan="2">&lt; p95 (Bulk 95%)</th>
-      <th colspan="2">p95 – p99 (Upper 4%)</th>
-      <th colspan="2">&gt; p99 (Extreme Top 1%)</th>
-    </tr>
-    <tr>
-      <th>Fraud Rate</th><th>Lift</th>
-      <th>Fraud Rate</th><th>Lift</th>
-      <th>Fraud Rate</th><th>Lift</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><code>amount</code></td>
-      <td>$518.6k / $1.62M</td>
-      <td>0.0730%</td><td>0.57x</td>
-      <td>0.7206%</td><td>5.58x</td>
-      <td><b>3.0946%</b></td><td><b>23.97x</b></td>
-    </tr>
-    <tr>
-      <td><code>oldbalanceOrg</code></td>
-      <td>$5.82M / $16.03M</td>
-      <td>0.1253%</td><td>0.97x</td>
-      <td>0.2208%</td><td>1.71x</td>
-      <td><b>0.1194%</b></td><td><b>0.93x</b></td>
-    </tr>
-    <tr>
-      <td><code>ip_to_billing_distance_km</code></td>
-      <td>6,781 km / 14,399 km</td>
-      <td>0.1265%</td><td>0.98x</td>
-      <td>0.1812%</td><td>1.40x</td>
-      <td><b>0.1852%</b></td><td><b>1.43x</b></td>
-    </tr>
-    <tr>
-      <td><code>failed_payment_attempts_24h</code></td>
-      <td>2 / 3</td>
-      <td>0.1225%</td><td>0.95x</td>
-      <td>0.1795%</td><td>1.39x</td>
-      <td><b>0.2902%</b></td><td><b>2.25x</b></td>
-    </tr>
-  </tbody>
-</table>
-
-![Stage 3 Univariate Distributions](../reports/figures/eda_03_univariate_distributions_skew.png)
-
-**Interpretation (What $\rightarrow$ Why $\rightarrow$ So What):**  
-1. **Tail Risk Concentration (`amount`, `ip_to_billing_distance_km`, `failed_payment_attempts_24h`):** Moving from the bulk 95% to the top 1% (`> p99`) raises fraud risk **23.97x** for `amount`, **1.43x** (`1.40x` in `p95–p99`) for `ip_to_billing_distance_km`, and **2.25x** for `failed_payment_attempts_24h` (reflecting card-testing retries and proxy/cross-border attacks). **Module 3 must keep all extreme values** and expose them via `log1p` transformations and tail flags (`is_extreme_amount`).
-2. **The Non-Monotonic `oldbalanceOrg` Paradox:** Although `oldbalanceOrg` achieves the highest global single-feature ROC-AUC (`0.8112` in Stage 4), its fraud lift **drops below baseline (`0.93x`) above `p99`** (`> $16.03M`) while peaking in `p95–p99` (`1.71x`). This occurs because most legitimate PaySim transfers have zero or tiny originating balances, whereas fraud targets mid-to-high active balances below the mega-account tier (`p99`). This **non-monotonic U-shaped behavior** explains why linear models (Logistic Regression) underfit without spline/bucket features, whereas GBDT and **Tabular ResNet** naturally capture such thresholds.
-
----
-
-## 5. Stage 4 — Bivariate Fraud Patterns, Conditional Risk-Segment EDA & 2D Interactions
-
-### 5.1 Categorical & Contextual Risk Signal Breakdown (Full 6.36M Dataset)
-| Feature | Subgroup | Transactions (% Share) | Fraud Count | Fraud Rate | Risk Lift |
-| --- | --- | ---: | ---: | ---: | ---: |
-| `channel_clean` | `mobile_app` | 3,176,333 (49.92%) | 3,995 | 0.1258% | **0.97x** |
-| `channel_clean` | `mobile_web` | 1,148,031 (18.04%) | 1,482 | 0.1291% | **1.00x** |
-| `channel_clean` | `web` | 2,038,256 (32.03%) | 2,736 | 0.1342% | **1.04x** |
-| `browser_family` | `Chrome` | 2,779,716 (43.69%) | 3,642 | 0.1310% | **1.02x** |
-| `browser_family` | `Edge` | 505,828 (7.95%) | 645 | 0.1275% | **0.99x** |
-| `browser_family` | `Firefox` | 377,462 (5.93%) | 461 | 0.1221% | **0.95x** |
-| `browser_family` | `MISSING` | 50,577 (0.79%) | 56 | 0.1107% | **0.86x** |
-| `browser_family` | `MobileWebView` | 1,013,821 (15.93%) | 1,286 | 0.1268% | **0.98x** |
-| `browser_family` | `Other_Headless` | 124,522 (1.96%) | 180 | 0.1446% | **1.12x** |
-| `browser_family` | `Safari` | 1,510,694 (23.74%) | 1,943 | 0.1286% | **1.00x** |
-| `is_new_device` | `0_known_device` | 5,738,203 (90.19%) | 6,280 | 0.1094% | **0.85x** |
-| `is_new_device` | `1_new_device` | 624,417 (9.81%) | 1,933 | 0.3096% | **2.40x** |
-| `shipping_billing_mismatch` | `0_match` | 5,548,008 (87.20%) | 6,923 | 0.1248% | **0.97x** |
-| `shipping_billing_mismatch` | `1_mismatch` | 814,612 (12.80%) | 1,290 | 0.1584% | **1.23x** |
-| `ip_billing_mismatch` | `0_match` | 5,832,533 (91.67%) | 7,277 | 0.1248% | **0.97x** |
-| `ip_billing_mismatch` | `1_mismatch` | 435,201 (6.84%) | 827 | 0.1900% | **1.47x** |
-| `ip_billing_mismatch` | `MISSING` | 94,886 (1.49%) | 109 | 0.1149% | **0.89x** |
-| `is_night_tx` | `0_daytime` | 6,250,015 (98.23%) | 6,217 | 0.0995% | **0.77x** |
-| `is_night_tx` | `1_night_00_05` | 112,605 (1.77%) | 1,996 | 1.7726% | **13.73x** |
-| `account_age_bucket` | `0-7d` | 40,293 (0.63%) | 56 | 0.1390% | **1.08x** |
-| `account_age_bucket` | `7-30d` | 324,806 (5.10%) | 931 | 0.2866% | **2.22x** |
-| `account_age_bucket` | `30-90d` | 1,296,893 (20.38%) | 2,723 | 0.2100% | **1.63x** |
-| `account_age_bucket` | `90-365d` | 3,243,122 (50.97%) | 3,286 | 0.1013% | **0.78x** |
-| `account_age_bucket` | `>365d` | 1,452,442 (22.83%) | 1,211 | 0.0834% | **0.65x** |
-| `failed_attempts_bucket` | `0` | 5,280,530 (82.99%) | 6,340 | 0.1201% | **0.93x** |
-| `failed_attempts_bucket` | `1` | 462,720 (7.27%) | 695 | 0.1502% | **1.16x** |
-| `failed_attempts_bucket` | `2-3` | 559,756 (8.80%) | 1,005 | 0.1795% | **1.39x** |
-| `failed_attempts_bucket` | `>=4` | 59,614 (0.94%) | 173 | 0.2902% | **2.25x** |
-| `ip_distance_bucket` | `0-50km` | 4,198,838 (65.99%) | 5,277 | 0.1257% | **0.97x** |
-| `ip_distance_bucket` | `50-300km` | 1,565,267 (24.60%) | 1,901 | 0.1214% | **0.94x** |
-| `ip_distance_bucket` | `300-2000km` | 109,293 (1.72%) | 182 | 0.1665% | **1.29x** |
-| `ip_distance_bucket` | `>2000km` | 389,994 (6.13%) | 738 | 0.1892% | **1.47x** |
-
-**Interpretation of Contextual Drivers:**  
-- **New-Account & Velocity Signals:** Accounts aged `7–30d` carry **2.22x** lift. Newer accounts (`0–7d`) show only **1.08x** risk lift (`0.1390%` fraud rate) while still representing `0.63%` of traffic (`40,237` legitimate orders). High failed payment attempts (`>= 4` in 24h) signal card-testing bursts with **2.25x** lift, and `is_new_device=1` carries **2.4x** lift.
-- **Session & GeoIP Signals:** `Other_Headless` browser user-agents (`1.12x` lift) and `ip_billing_mismatch=1` (**1.47x** lift) reflect automated scripts and VPN/cross-border attacker sessions. Note that missing GeoIP (`ip_billing_mismatch = MISSING`) tracks close to baseline (`0.89x`), confirming non-leaking lookup timeouts.
-
-![Stage 4 Bivariate Risk Lift](../reports/figures/eda_04_bivariate_risk_lift.png)
-
-### 5.2 Global vs. High-Risk Segment (`TRANSFER + CASH_OUT`) Statistical Predictive Audit
-Because `PAYMENT`, `CASH_IN`, and `DEBIT` contain **0 frauds** (`56.46%` of rows), evaluating single-feature strength solely on the full dataset can overstate balance/type discriminability. Below we compare **Global** predictive power (500k stratified sample) against **Conditional** predictive power strictly within **`TRANSFER + CASH_OUT`** (`2,770,409` rows, `0.2965%` fraud rate):
-
-| Feature | Global ROC-AUC | Global Sample AUC-PR | Global IV | Global KS | Cond. (`TRANSFER+CASH_OUT`) ROC-AUC | Cond. Sample AUC-PR | Cond. IV |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `oldbalanceOrg` | 0.8112 | 0.0449 | 2.0165 | 0.5423 | 0.9277 | 0.5673 | 3.6595 |
-| `amount` | 0.7894 | 0.1632 | 1.2884 | 0.4438 | 0.6828 | 0.1712 | 0.7897 |
-| `is_merchant_dest` | 0.6689 | 0.0246 | 3.0515 | 0.3379 | N/A (constant) | N/A | N/A |
-| `time_since_last_tx_hours` | 0.6673 | 0.0276 | 0.4604 | 0.2870 | 0.6687 | 0.0615 | 0.4740 |
-| `oldbalanceDest` | 0.6328 | 0.0237 | 0.2701 | 0.2454 | 0.7858 | 0.1261 | 1.2314 |
-| `prior_tx_count_24h` | 0.6327 | 0.0242 | 0.2754 | 0.2586 | 0.6341 | 0.0542 | 0.2819 |
-| `account_age_days` | 0.6190 | 0.0260 | 0.2062 | 0.1927 | 0.6185 | 0.0576 | 0.2040 |
-| `is_night_tx` | 0.6130 | 0.0590 | 0.6585 | 0.2259 | 0.6168 | 0.1489 | 0.8221 |
-| `is_new_device` | 0.5688 | 0.0217 | 0.1437 | 0.1376 | 0.5687 | 0.0481 | 0.1432 |
-| `failed_payment_attempts_24h` | 0.5307 | 0.0184 | 0.0278 | 0.0582 | 0.5304 | 0.0411 | 0.0273 |
-| `ip_billing_mismatch` | 0.5162 | 0.0172 | 0.0137 | 0.0325 | 0.5159 | 0.0386 | 0.0130 |
-| `shipping_billing_mismatch` | 0.5145 | 0.0170 | 0.0069 | 0.0290 | 0.5145 | 0.0382 | 0.0069 |
-| `ip_to_billing_distance_km` | 0.5139 | 0.0180 | 0.0099 | 0.0338 | 0.5133 | 0.0403 | 0.0093 |
-
-**Key Insight:** Restricting to `TRANSFER + CASH_OUT` preserves the strong ranking of `oldbalanceOrg` (`0.81+` $\rightarrow$ even sharper within active cash-out/transfer flows), `amount`, and all synthetic behavioral features (`account_age_days`, `prior_tx_count_24h`, `failed_payment_attempts_24h`), while `is_merchant_dest` drops out (since `M*` merchants only appear in `PAYMENT`). This confirms our contextual signals genuinely separate fraud *within* the hardest high-risk transactions rather than merely acting as proxies for `type`.
-
-### 5.3 Multi-Dimensional Feature Interactions (2D Risk Lift Heatmaps)
-
-![Stage 4 2D Interactions](../reports/figures/eda_05_feature_interactions_heatmap.png)
-
-**What the heatmaps show:** the signals multiply. None of the pairs is much riskier than the product of its two parts.
-1. **`is_new_device × shipping_billing_mismatch`:** A new device alone has **2.29x** lift and an address mismatch alone **1.02x**. Together they reach **3.17x**, which is still too weak for a blocking rule.
-2. **`amount × failed_payment_attempts_24h`:** Payments above 500k have **8.24x** lift without failed attempts and **20.05x** with four or more. Below 10k the lift stays under 1x, whatever the number of attempts.
-3. **`ip_billing_mismatch × account_age_days`:** Accounts aged 7 to 30 days carry the most risk (**2.21x** with a matching IP, **2.4x** with a foreign IP). The youngest accounts (`0–7d`) are close to average (**1.07x** and **1.11x**), because most of them are genuine new customers.
-
----
-
-## 6. Stage 5 — Leakage & PaySim Post-Settlement Audit
-
-- **Legacy Rule `isFlaggedFraud`:** Confusion matrix on 6.36M rows yields **TP = 16**, **FP = 0**, **FN = 8,197** (`0.19%` recall). **Policy:** Drop immediately to avoid legacy-rule dependency.
-- **Post-Settlement Balance Leakage (`newbalanceOrig`, `newbalanceDest`):**
-  - When `oldbalanceOrg > 0` and `newbalanceOrig == 0` (`1,520,581` transactions), the fraud rate jumps to **0.5269%** (**4.08x** vs. `0.0042%` when not drained).
-  - Deriving `errorBalanceOrig = newbalanceOrig + amount - oldbalanceOrg` yields an artificial single-feature ROC-AUC of **0.8893** (`IV = 5.37`). In real-time checkout (Module 6 API), post-transaction balances do **not exist** prior to authorization. **Policy:** Exclude `newbalanceOrig`, `newbalanceDest`, and any derived `errorBalance*` features from all production real-time models (optionally logging an offline post-settlement ablation in Module 5 solely for academic comparison).
-- **Anti-Leakage Guardrail:** All 15 synthetic contextual/derived variables stay strictly below the `0.85` single-feature ROC-AUC ceiling (Figure 6).
-
-![Stage 5 Leakage Audit](../reports/figures/eda_06_leakage_and_signal_audit.png)
-
----
-
-## 7. Stage 6 — Multicollinearity & Deep Learning (`Tabular ResNet`) Representation Readiness
-
-### 7.1 Spearman Rank Correlation & Collinearity Audit
-| Feature 1 | Feature 2 | Spearman r | Downstream Handling |
-| --- | --- | ---: | --- |
-| `oldbalanceDest` | `newbalanceDest` | 0.9316 | Excluded post-settlement (`newbalanceDest`) in real-time API |
-
-Among all pre-authorization features, **no pair exceeds `|Spearman r| >= 0.80`** (the strongest legitimate link is `ip_billing_mismatch` vs. `ip_to_billing_distance_km` at `r = 0.45`), indicating low redundancy across the behavioral and monetary feature space.
-
-![Stage 6 Correlation Matrix](../reports/figures/eda_07_correlation_matrix.png)
-
-### 7.2 PyTorch `Tabular ResNet` Specification (Module 5 DL Branch)
-To represent the Deep Learning branch cleanly without bloating deployment memory, Module 5 will implement a **Tabular ResNet with Entity Embeddings** (`src/models/tabular_resnet.py`, exportable to ONNX Runtime for Module 6):
-
-| Categorical Feature | Cleaned Cardinality | Vocab Size (`+UNK`) | Recommended `emb_dim` |
-| --- | ---: | ---: | ---: |
-| `type` | 5 | 6 | 4 |
-| `channel_cleaned` | 3 | 4 | 4 |
-| `browser_family` | 6 | 7 | 4 |
-| `billing_country` | 15 | 16 | 7 |
-| `shipping_country` | 15 | 16 | 7 |
-| `ip_country` | 15 | 16 | 7 |
-
-| Continuous Feature | Observed Skewness | Preprocessing Schedule (`Module 4`) |
-| --- | ---: | --- |
-| `amount` | 30.99 | `log1p + RobustScaler` |
-| `oldbalanceOrg` | 5.25 | `log1p + RobustScaler` |
-| `oldbalanceDest` | 19.92 | `log1p + RobustScaler` |
-| `account_age_days` | 3.19 | `log1p + RobustScaler` |
-| `ip_to_billing_distance_km` | 4.37 | `log1p + RobustScaler` |
-| `failed_payment_attempts_24h` | 2.82 | `log1p + RobustScaler` |
-| `prior_tx_count_24h` | 1.09 | `StandardScaler / Cyclic` |
-| `time_since_last_tx_hours` | 4.10 | `log1p + RobustScaler` |
-| `tx_hour_of_day` | -0.61 | `StandardScaler / Cyclic` |
-
-- **Imbalance Loss Calibration:** With global imbalance `1 : 773.7`, Focal Loss (`gamma = 2.0`, `alpha` tuned on Validation around `0.75–0.90` vs. `BCEWithLogitsLoss(pos_weight)` baseline) will be benchmarked against unweighted training + post-hoc calibration.
-
----
-
-## 8. Stage 7 — Temporal Dynamics, Two-Regime Shift & Monitoring Drift Baseline
-
-### 8.1 Two-Regime Structural Shift & Circadian Artifact
-![Stage 7 Temporal Dynamics and Splits](../reports/figures/eda_08_temporal_dynamics_and_splits.png)
-
-1. **Two-Regime Volume Collapse (`step 1..400` vs. `401..743`):**
-   - **Regime 1 (`step 1..400`, High-Volume Steady Operations):** **5,787,030 transactions (90.95%)**, averaging **14,468 tx/hr** and **11.19 frauds/hr** (fraud rate = **0.0774%**).
-   - **Regime 2 (`step 401..743`, Post-Collapse Sparse Volume):** **575,590 transactions (9.05%)**, a **8.6x** fall in traffic to **1,678 tx/hr**, while fraud agents persist at **10.89 frauds/hr** (apparent fraud rate spikes to **0.6491%**).
-2. **Circadian Volume Artifact (`00h–05h`):** Hours `00:00–05:59` account for only **1.77%** of transaction volume (112,605 rows) yet contain **24.3%** of frauds (`1,996` cases, apparent rate **1.7726%** vs. `0.0995%` daytime) because simulated legitimate shoppers pause overnight. **Risk Policy Caution (Module 8):** Do *not* auto-block late-night orders purely on `is_night_tx`; instead combine `is_night_tx` with behavioral risk scores or apply mild Step-up OTP.
-
-### 8.2 Chronological Split Comparison: Why Option B Replaces Naive 70/15/15 (Option A)
-
-| Protocol | Split | Step Range | Transactions (% Vol) | Fraud Count (% Frauds) | Fraud Rate |
-| --- | --- | --- | ---: | ---: | ---: |
-| `Option A` | `TRAIN` | 1..322 | 4,433,703 (69.68%) | 3,633 (44.23%) | 0.0819% |
-| `Option A` | `VAL` | 323..377 | 973,173 (15.3%) | 570 (6.94%) | 0.0586% |
-| `Option A` | `TEST` | 378..743 | 955,744 (15.02%) | 4,010 (48.83%) | 0.4196% |
-| `Option B (Recommended)` | `TRAIN` | 1..280 | 3,792,821 (59.61%) | 3,175 (38.66%) | 0.0837% |
-| `Option B (Recommended)` | `VAL` | 281..340 | 992,823 (15.6%) | 626 (7.62%) | 0.0631% |
-| `Option B (Recommended)` | `TEST_IN_REGIME` | 341..400 | 1,001,386 (15.74%) | 676 (8.23%) | 0.0675% |
-| `Option B (Recommended)` | `OOT_DRIFT_STREAM` | 401..743 | 575,590 (9.05%) | 3,736 (45.49%) | 0.6491% |
-
-- **Why Option A Fails Calibration:** Under naive 70/15/15 (`val_start = 323`, `test_start = 378`), `TEST` straddles Regime 2, causing fraud prevalence to jump **7.2x** (`0.0586%` $\rightarrow$ `0.4196%`) even though feature distributions hardly move. Thresholds (`tau_review`, `tau_block`) tuned on `VAL` would be systematically miscalibrated on `TEST`.
-- **Why Option B (Recommended) Solves Both Modeling & Monitoring:** Training (`1..280`), Validation (`281..340`), and In-Regime Test (`341..400`) all evaluate strictly forward in time under comparable operating traffic, while **`step 401..743` (`OOT_DRIFT_STREAM`) becomes a realistic production monitoring & prior-shift stress test for Module 7 (Evidently)**!
-
-### 8.3 Entity Repeat Feasibility & Baseline PSI Drift (Option B Reference = `Train 1..280`)
-
-| Entity Key | Unique Entities | Entities with >= 2 Tx | % Tx on Repeat Entity | Max Tx / Entity |
-| --- | ---: | ---: | ---: | ---: |
-| `nameOrig` | 6,353,307 | 9,298 | 0.29% | 3 |
-| `nameDest` | 2,722,362 | 459,658 | 64.44% | 113 |
-| `device_id` | 957,806 | 501,596 | 92.83% | 969 |
-
-| Drift-Monitored Feature | Train vs. Val PSI | Train vs. Test In-Regime PSI | Train vs. OOT Drift Stream PSI |
-| --- | ---: | ---: | ---: |
-| `amount` | 0.01919 | 0.01602 | 0.00234 |
-| `oldbalanceOrg` | 0.00154 | 0.00094 | 0.00330 |
-| `ip_to_billing_distance_km` | 0.00001 | 0.00000 | 0.00002 |
-| `account_age_days` | 0.00589 | 0.01113 | 0.02864 |
-
-All baseline covariate PSI values remain far below the `0.10` warning threshold (`< 0.03`), meaning Module 7 must monitor **both covariate PSI and prediction/prior-shift drift** (rolling predicted fraud rate & review-queue volume) to catch regime collapses like `step > 400`.
-
----
-
-## 9. Stage 8 — Downstream Engineering Handoff Matrix (Modules 3–8)
-
-| Downstream Module | Concrete Decisions & Specifications Grounded in EDA |
+| What we found | What we did about it |
 | --- | --- |
-| **Module 3 — Data Cleaning** | 1. Normalize `channel` (`strip().lower()` $\rightarrow$ 3 canonical values).<br>2. Replace negative sentinels (`account_age_days < 0`, `ip_to_billing_distance_km < 0`) with `NaN` and preserve explicit flags (`is_missing_geoip`, `is_missing_browser`, `is_missing_age_sentinel`).<br>3. Impute numeric nulls via **Train-fit median**; categorical nulls via `'Unknown'`.<br>4. **Retain** `amount == 0` rows (100% fraud) and extreme `> p99` tail outliers (high fraud lift).<br>5. Drop `isFlaggedFraud` and exclude `newbalanceOrig`/`newbalanceDest` from real-time features. |
-| **Module 4 — Feature Engineering & Imbalance** | 1. Apply **Option B Temporal Split** (`Train: 1..280`, `Val: 281..340`, `Test_In_Regime: 341..400`, `OOT_Drift_Stream: 401..743`).<br>2. Engineer leakage-free expanding/rolling historical velocity & aggregation features keyed on `device_id` (92.83% repeat) and `nameDest` (64.44% repeat) — **never** rely on `nameOrig` alone (0.29% repeat).<br>3. Leave out exact-drain ratios such as `amount / (oldbalanceOrg + 1)`, which copy a simulator shortcut. Add `is_merchant_dest`, `log1p` transforms, and key 2D interactions (`is_new_device * shipping_mismatch`, `failed_attempts * log_amount`, `ip_mismatch / (account_age + 1)`).<br>4. Dual preprocessing: Tree pipeline vs. Linear/DL (`log1p + RobustScaler` + Entity Embeddings).<br>5. Benchmark Class Weights / Focal Loss vs. Controlled Undersampling vs. SMOTE strictly on `Train`. |
-| **Module 5 — Modeling (ML + Tabular ResNet DL)** | 1. Benchmark 4 model families: Logistic Regression, Random Forest, XGBoost / LightGBM, and **PyTorch Tabular ResNet (Entity Embeddings + Focal Loss)**.<br>2. Evaluate with **AUC-PR** (primary), `Recall @ FPR <= 1%`, Brier Score, Latency (ms/tx), and **Total Business Cost**.<br>3. Calibrate probabilities on `Val` (Isotonic / Platt) and optimize 2 cost thresholds (`tau_review`, `tau_block`) for 3-tier decisioning. |
-| **Module 6 — Real-Time Deployment** | 1. FastAPI `/predict` accepts strictly pre-authorization transaction + session telemetry and serves the XGBoost and **Tabular ResNet (ONNX Runtime)** blend.<br>2. Streamlit Fraud Analyst Queue ranks `MANUAL_REVIEW` cases by Expected Dollar Risk (`fraud_prob * amount`). |
-| **Module 7 — Model Monitoring** | 1. Compare rolling windows from `OOT_DRIFT_STREAM` (`step 401..743`) + synthetic drift scenario against `Train` reference in Evidently.<br>2. Define retrain triggers across **Covariate PSI (`> 0.20`)**, **Prediction/Prior Drift (`review_rate > 5%`)**, and **Rolling Performance (`AUC-PR drop > 5%` or `FPR > 1.5%`)**. |
-| **Module 8 — Risk Policy & Final Report** | Combine model probabilities with high-lift interpretable rules (`failed_attempts >= 4 & amount > 500k`, `new_device & shipping_mismatch`, `TRANSFER/CASH_OUT` balance-drain ratio) into Step-up OTP, Manual Review, and Auto-Block playbooks while avoiding naive night-time blocking. |
+| Fraud is 1 payment in 775, but 1.05% of the money. | Compare models by average precision, and choose thresholds by cost in USD. |
+| All fraud is in TRANSFER and CASH_OUT. | Report results for these two types as well. |
+| 99% of frauds come in pairs: a TRANSFER and a CASH_OUT of the same amount in the same hour. | The synthetic columns treat each pair as one attack on one customer. |
+| Frauds stay near 11 an hour, day and night and all month. Legitimate traffic does not. | Do not block by hour. Split the data by time and keep the last period for monitoring. |
+| Balances after the payment almost reveal the label. | Exclude them. They do not exist yet when the payment is approved. |
+| No synthetic column is strong alone. The best one has a ROC-AUC of 0.72. | Use a model that combines signals, not single rules. |
 
----
+## 1. Data quality
 
-<!-- P2:FINDING-LOG:START -->
-## Finding Log (Task 7)
+- **Duplicates:** 0 exact duplicates.
+- **Missing values:** the IP location is missing in 86,669 rows (1.36%) and the browser in 60,379 (0.95%).
+- **Error values:** account age is -1 in 5,064 rows and the IP distance is -999 in 4,350.
+- **Spelling:** 25,553 rows write the channel with other capitals or spaces.
+- **Zero amounts:** 16 payments have an amount of 0, and 16 of them are fraud. Deleting them as invalid would delete real fraud examples, so we keep them.
 
-Generated by `python -m src.eda.finding_log` from the raw PaySim CSV, `reports/eda_tests.json` and `reports/rfm_summary.json`. The same rows are in `reports/eda_findings.csv`. The v2 refresh also reads fraud value and hourly volume from the validation and test cleaned splits.
+![Data quality](../reports/figures/eda_01_data_quality_missing_invalid.png)
 
-| ID | Q | Fact (with denominator) | Data-quality issue | Business meaning | Open question | Next action |
-|---|---|---|---|---|---|---|
-| F01 | Q1 | All 8,213 frauds are TRANSFER (4,097/532,909 = 0.7688%) or CASH_OUT (4,116/2,237,500 = 0.1840%). CASH_IN, DEBIT, PAYMENT (3,592,211/6,362,620 = 56.46% of rows) have 0 fraud. H-a: TRANSFER rate is 4.18x CASH_OUT (Cramer's V 0.0424, reports/eda_tests.json). | PaySim only simulates fraud on two mobile-money rails; card or checkout fraud on PAYMENT does not exist in this data. | Review capacity should go to TRANSFER and CASH_OUT, with TRANSFER weighted more per transaction. | Would a real checkout see fraud on ordinary card payments, which here are always clean? | Report metrics overall and within TRANSFER + CASH_OUT; list the PAYMENT gap under Limitations. |
-| F02 | Q1 | Fraud is 0.1291% of transactions but 1.05% of money (12,056,415,428/1,144,392,944,760). H-b: median fraud 441,423 vs legit 74,685 (r = +0.5798). Top 1% of amounts (> 1,615,979, n = 63,627) hold 1,969 frauds, 23.97x the average rate. | Amount is extremely right-skewed; the review cost (4 USD) and false-decline cost (15 USD) are tiny next to it. | Missed fraud dominates the cost, so the queue should be ranked by expected loss (probability x amount). | Do the thresholds still hold if amounts are scaled to typical e-commerce order values? | Keep high-amount outliers (they are signal); pass to P4 for the cost sensitivity with an amount cap (task 13). |
-| F03 | Q4 | The largest fraud amount is 10,000,000 and 287/8,213 frauds (3.49%) sit exactly at it. | Simulator cap: fraud never goes above 10,000,000, while 2,443 legit transactions do (largest 92,445,517). | A model can learn 'amount = 10M means fraud', which would not transfer to real data. | How much of the model's recall on large frauds comes from this cap? | Flag to P3 for the leakage checklist (task 18); mention in Limitations. |
-| F04 | Q2 | Steps 1-400: 14,468 tx and 11.19 frauds per hour. Steps 401-743: 1,678 tx and 10.89 frauds per hour. H-c: fraud rate 0.0774% -> 0.6491% (8.39x, Cramer's V 0.0457). | Legitimate traffic collapses after step 400 while fraud keeps its pace: a simulator change, not a market event. | Thresholds tuned on the first period will see a much higher fraud share later; the review queue fills faster. | Does the 5% review cap still hold on steps 401-743? | Keep the time split (train 1-280, val 281-340, test 341-400) and use 401-743 for monitoring (task 14). |
-| F05 | Q2 | Hours 0-5 (step mod 24) hold 112,605/6,362,620 = 1.77% of transactions but 1,996/8,213 = 24.3% of fraud. | PaySim almost stops legitimate traffic at night while fraud continues: partly a simulator artefact. | Night is a strong risk signal here, but blocking on time alone would hit genuine night shoppers. | Would night still be this risky on a platform with real 24-hour traffic? | Use hour of day only as a model feature, never as a stand-alone block rule. |
-| F06 | Q3 | The existing rule isFlaggedFraud flags 16 transactions and catches 16/8,213 frauds (0.19%). Used as the only control on the test split (steps 341-400), it would cost 1,155,529,633 USD (1/676 frauds blocked). The benchmark champion costs 85,005 USD on the same split (reports/modeling_summary.json). | The rule is described as flagging transfers above 200,000, yet it fired only on these few rows. | The current rule protects close to nothing, so the approve-everything baseline is the realistic comparison. | Are there other existing controls (limits, velocity rules) not visible in PaySim? | Fill in the 'beats the legacy rule' line of the CRISP-DM evaluation gate; drop isFlaggedFraud from features. |
-| F07 | Q4 | amount = oldbalanceOrg (within 1) for 8,034/8,213 = 97.82% of frauds vs 81/6,354,407 = 0.0013% of legit. | Simulator shortcut: PaySim fraud always empties the account to the cent. | A feature built on it gives near-perfect scores that would not exist in real payments. | Does the model rebuild this shortcut from amount and oldbalanceOrg anyway (top SHAP features)? | Keep the 3 shortcut features excluded; P3 tests a no-balance model in the ablation (task 11). |
-| F08 | Q4 | The post-payment field \|newbalanceOrig + amount - oldbalanceOrg\| alone reaches ROC-AUC 0.9061 on all 6,362,620 rows (fraud rows have the smaller error). Sender balances do not add up in 5,000,784/6,362,620 = 78.60% of rows. | newbalanceOrig and newbalanceDest are only known after the payment settles (leakage), and balances are often inconsistent. | A model using them would look strong offline and fail at checkout, where these fields do not exist yet. | Would a real gateway even know the sender's balance before the payment (oldbalanceOrg)? | Exclude newbalance* from features (done in cleaning); mark oldbalance* as 'needs attention' in the leakage checklist. |
-| F09 | Q4 | 16 transactions have amount <= 0 and 16/16 of them are fraud. Merchant recipients (M*): 2,151,495 transactions, 0 fraud, 0 with a non-zero recipient balance. | Zero-amount fraud rows are a simulator artefact; merchant balances are never recorded. | Dropping 'invalid' zero-amount rows during cleaning would delete real fraud examples. | How would a real system log a 0-value authorisation? | Keep amount <= 0 rows with a flag (cleaning); keep the merchant flag as a feature. |
-| F10 | Q3 | Senders (nameOrig) repeat in 0.29% of rows, recipients (nameDest) in 64.44%. RFM on recipients: one-shot high-value recipients have a fraud rate 776.48x the train average, but 'one-shot' is only known afterwards. The real-time version (new recipient AND amount above the train M5 cutoff) flags 0.15% of validation transactions and covers 8.95% of fraud cases and 42.29% of fraud amount (reports/rfm_summary.json). | Sender IDs are almost unique, so sender history cannot be built from PaySim. | Recipient history is the usable behaviour signal: first payments to a new recipient with a large amount deserve review. | Do the model's counterparty features already capture this, or does the rule add something? | Share with P3 (dest_is_new_counterparty, dest_hist_* features); offer the rule to Fraud Ops as an explainable check. |
-| F11 | Q1 | The largest 5% of 676 confirmed fraud cases hold 29.21% of fraudulent amount in the in-regime test split. | Amounts reflect the simulator. The denominator is confirmed fraud only. | Case count and financial exposure can favor different review priorities. | Will prioritizing expected losses save more USD for the same analyst hours? | Compare case recall and value recall at equal review capacity. |
-| F12 | Q2 | Test has 16,690 transactions/hour on average, 37,843 at p95 and 44,787 at the peak across 60 hours. | PaySim gives hourly steps, without within-hour arrival times. | Queue assessment should carry unresolved review candidates across hours. | How often does an hourly arrival peak exhaust review slots? | Simulate the queue with a staffing curve and an SLA fallback. |
-<!-- P2:FINDING-LOG:END -->
+## 2. Where the fraud and the money are
 
-## Operating evidence and changes from v1
+| Type | Payments | Frauds | Fraud rate | Fraud amount, USD |
+| --- | ---: | ---: | ---: | ---: |
+| CASH_OUT | 2,237,500 | 4,116 | 0.184% | 5.99 billion |
+| PAYMENT | 2,151,495 | 0 | 0.000% | 0 |
+| CASH_IN | 1,399,284 | 0 | 0.000% | 0 |
+| TRANSFER | 532,909 | 4,097 | 0.769% | 6.07 billion |
+| DEBIT | 41,432 | 0 | 0.000% | 0 |
 
-All sections above now describe the v2 data. PaySim columns are the same in both versions. The synthetic columns changed: v1 drew them from a different distribution for each label, which made their lifts much larger.
+- The two risky types have almost the same number of frauds, but the rate is 4.2 times higher for TRANSFER.
+- The other three types are 56% of payments and have no fraud. A model that only learns the type already looks good, so section 4 also measures each signal inside the two risky types.
+- The median fraud is 441,423 USD and the mean is 1,467,967. One missed large fraud costs more than thousands of reviews at 4 USD. This is why analysts work in order of expected loss.
 
-| Measure | v1 baseline | v2 refresh | Source |
-| --- | --- | --- | --- |
-| Lift of `is_new_device = 1` with an address mismatch | 11.69× | 3.17× | `reports/eda_summary.json` |
-| Lift of accounts aged 0–7 days with a foreign IP | 32.98× | 1.11× | `reports/eda_summary.json` |
-| Original PaySim rows and fraud cases | 6,362,620 and 8,213 | Unchanged | `reports/eda_findings_facts.json` |
-| TRANSFER vs. CASH_OUT risk ratio | 4.18× | 4.18× | `reports/eda_tests.json` |
-| Validation RFM rule, case recall and fraud amount recall | 8.95% and 42.29% | 8.95% and 42.29% | `reports/rfm_summary.json` |
-| Largest 5% of confirmed fraud cases, share of fraudulent amount | Not in baseline | Validation 33.59%, test 29.21% | `reports/eda_findings_facts.json` |
-| Hourly traffic, mean / p95 / peak | Not in baseline at this split granularity | Validation 16,547 / 37,143 / 46,968. Test 16,690 / 37,843 / 44,787. | `reports/eda_findings_facts.json` |
+![Imbalance and exposure](../reports/figures/eda_02_imbalance_and_type_exposure.png)
 
-![Share of fraudulent USD by largest confirmed fraud cases](../reports/figures/m2_10_fraud_value_concentration.png)
-![Hourly traffic in the validation and test splits](../reports/figures/m2_11_hourly_volume.png)
+## 3. Distributions and outliers
 
-The value concentration motivates evaluating case recall and value recall together. Hourly traffic counts all transactions. The number sent to review depends on the policy, and queued reviews can carry over across hours.
+| Column | Valid | Median | Mean | 95th percentile | 99th percentile | Maximum | Skewness |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `amount` | 100.00% | 74,871.94 | 179,861.90 | 518,634.20 | 1,615,979.47 | 92,445,516.64 | 31.0 |
+| `oldbalanceOrg` | 100.00% | 14,208.00 | 833,883.10 | 5,823,702.28 | 16,027,256.13 | 59,585,040.37 | 5.2 |
+| `newbalanceOrig` | 100.00% | 0.00 | 855,113.67 | 5,980,262.34 | 16,176,160.56 | 49,585,040.37 | 5.2 |
+| `oldbalanceDest` | 100.00% | 132,705.67 | 1,100,701.67 | 5,147,229.71 | 12,371,819.15 | 356,015,889.35 | 19.9 |
+| `newbalanceDest` | 100.00% | 214,661.44 | 1,224,996.40 | 5,515,715.90 | 13,137,866.94 | 356,179,278.92 | 19.4 |
+| `account_age_days` | 99.92% | 261.69 | 416.44 | 1,371.71 | 2,500.00 | 2,500.00 | 2.4 |
+| `ip_to_billing_distance_km` | 98.57% | 28.70 | 416.67 | 318.45 | 13,084.88 | 18,231.04 | 5.8 |
+| `failed_payment_attempts_24h` | 100.00% | 0.00 | 0.18 | 1.00 | 2.00 | 8.00 | 3.0 |
+| `prior_tx_count_1h` | 100.00% | 0.00 | 0.31 | 2.00 | 3.00 | 12.00 | 2.5 |
+| `prior_tx_count_24h` | 100.00% | 1.00 | 1.51 | 5.00 | 8.00 | 27.00 | 2.0 |
+| `device_age_hours` | 100.00% | 174.00 | 181.75 | 395.00 | 606.00 | 728.00 | 0.6 |
+| `time_since_last_tx_hours` | 100.00% | 16.00 | 175.53 | 2,160.00 | 2,160.00 | 2,160.00 | 3.4 |
+| `tx_hour_of_day` | 100.00% | 16.00 | 15.32 | 22.00 | 23.00 | 23.00 | -0.6 |
+
+Most columns have a long right tail. We checked whether the tail is an error or a signal. The table shows the fraud rate divided by the average rate:
+
+| Column | Below 95th percentile | 95th to 99th | Above 99th |
+| --- | ---: | ---: | ---: |
+| `amount` | 0.57x | 5.58x | 23.97x |
+| `oldbalanceOrg` | 0.97x | 1.71x | 0.93x |
+| `ip_to_billing_distance_km` | 0.80x | 4.78x | 5.25x |
+| `failed_payment_attempts_24h` | 0.77x | 1.70x | 27.45x |
+
+- **Large amounts are a signal.** The top 1% has 24.0 times the average fraud rate. Cleaning keeps every outlier.
+- **The sender balance is not monotonic.** The fraud rate is 1.7 times the average between the 95th and 99th percentile and only 0.9 times above it. A linear model cannot follow that shape. Trees and a network can.
+- **Linear and neural models need compressed inputs.** They get a log transform and robust scaling.
+
+![Distributions](../reports/figures/eda_03_univariate_distributions_skew.png)
+
+## 4. Signals that separate fraud
+
+### 4.1 One signal at a time
+
+| Column | Group | Share of payments | Fraud rate | Lift |
+| --- | --- | ---: | ---: | ---: |
+| `channel_clean` | mobile_app | 36.5% | 0.118% | 0.91x |
+| `channel_clean` | mobile_web | 19.6% | 0.118% | 0.91x |
+| `channel_clean` | web | 43.9% | 0.143% | 1.11x |
+| `browser_family` | Chrome | 43.9% | 0.124% | 0.96x |
+| `browser_family` | Edge | 5.3% | 0.115% | 0.89x |
+| `browser_family` | Firefox | 2.6% | 0.136% | 1.05x |
+| `browser_family` | MISSING | 0.9% | 0.118% | 0.91x |
+| `browser_family` | MobileWebView | 36.5% | 0.118% | 0.91x |
+| `browser_family` | Other_Headless | 2.5% | 0.448% | 3.47x |
+| `browser_family` | Safari | 8.4% | 0.117% | 0.91x |
+| `is_new_device` | 0_known_device | 92.0% | 0.093% | 0.72x |
+| `is_new_device` | 1_new_device | 8.0% | 0.540% | 4.18x |
+| `shipping_billing_mismatch` | 0_match | 88.6% | 0.101% | 0.78x |
+| `shipping_billing_mismatch` | 1_mismatch | 11.4% | 0.348% | 2.70x |
+| `ip_billing_mismatch` | 0_match | 94.5% | 0.103% | 0.80x |
+| `ip_billing_mismatch` | 1_mismatch | 4.2% | 0.728% | 5.64x |
+| `ip_billing_mismatch` | MISSING | 1.4% | 0.108% | 0.84x |
+| `account_age_bucket` | 0-7d | 0.6% | 0.176% | 1.36x |
+| `account_age_bucket` | 7-30d | 4.3% | 0.405% | 3.14x |
+| `account_age_bucket` | 30-90d | 11.1% | 0.223% | 1.73x |
+| `account_age_bucket` | 90-365d | 46.8% | 0.105% | 0.81x |
+| `account_age_bucket` | >365d | 37.1% | 0.099% | 0.77x |
+| `failed_attempts_bucket` | 0 | 85.0% | 0.099% | 0.77x |
+| `failed_attempts_bucket` | 1 | 12.8% | 0.156% | 1.21x |
+| `failed_attempts_bucket` | 2-3 | 2.2% | 0.870% | 6.74x |
+| `failed_attempts_bucket` | >=4 | 0.1% | 9.771% | 75.70x |
+| `ip_distance_bucket` | 0-50km | 69.3% | 0.103% | 0.80x |
+| `ip_distance_bucket` | 50-300km | 24.2% | 0.101% | 0.79x |
+| `ip_distance_bucket` | 300-2000km | 1.3% | 0.317% | 2.46x |
+| `ip_distance_bucket` | >2000km | 3.8% | 0.722% | 5.59x |
+| `prior_tx_1h_bucket` | 0 | 76.7% | 0.083% | 0.64x |
+| `prior_tx_1h_bucket` | 1 | 17.2% | 0.372% | 2.88x |
+| `prior_tx_1h_bucket` | >=2 | 6.1% | 0.030% | 0.23x |
+
+A new device has 4.2 times the average fraud rate, but 99.5% of payments from a new device are still legitimate. The same holds for every signal here. Blocking on one of them would mostly hit honest customers.
+
+![Lift of single signals](../reports/figures/eda_04_bivariate_risk_lift.png)
+
+### 4.2 Strength of each column alone
+
+| Column | Origin | ROC-AUC, all payments | Information value | ROC-AUC inside TRANSFER and CASH_OUT |
+| --- | --- | ---: | ---: | ---: |
+| `oldbalanceOrg` | PaySim | 0.811 | 2.017 | 0.928 |
+| `amount` | PaySim | 0.789 | 1.288 | 0.683 |
+| `device_age_hours` | synthetic | 0.716 | 1.302 | 0.715 |
+| `is_merchant_dest` | PaySim | 0.669 | 3.051 | constant |
+| `oldbalanceDest` | PaySim | 0.633 | 0.270 | 0.786 |
+| `is_new_device` | synthetic | 0.628 | 0.451 | 0.628 |
+| `prior_tx_count_1h` | synthetic | 0.624 | 0.535 | 0.623 |
+| `is_night_tx` | PaySim | 0.613 | 0.658 | 0.617 |
+| `failed_payment_attempts_24h` | synthetic | 0.609 | 0.515 | 0.608 |
+| `account_age_days` | synthetic | 0.599 | 0.211 | 0.599 |
+| `ip_billing_mismatch` | synthetic | 0.598 | 0.385 | 0.598 |
+| `time_since_last_tx_hours` | synthetic | 0.597 | 0.570 | 0.596 |
+| `shipping_billing_mismatch` | synthetic | 0.597 | 0.239 | 0.597 |
+| `ip_to_billing_distance_km` | synthetic | 0.592 | 0.227 | 0.592 |
+| `prior_tx_count_24h` | synthetic | 0.561 | 0.225 | 0.563 |
+
+The balance and the amount from PaySim are the strongest columns. The synthetic ones are weaker, as planned. Their strength comes from our assumptions, so these lifts test the system. They are not findings about real fraud.
+
+### 4.3 Two signals together
+
+- A new device alone has a lift of 3.2, another address alone 1.9, and both together 12.0.
+- Payments above 500,000 have a lift of 6.8 without failed attempts and 401.8 with four or more. Below 10,000, four failed attempts give only 16.8.
+
+Risk grows when signals meet, so we added interaction features such as `new_device_x_shipping_mismatch`.
+
+![Two signals at a time](../reports/figures/eda_05_feature_interactions_heatmap.png)
+
+### 4.4 How attacks look
+
+8,153 of 8,213 frauds share their hour and amount with a fraud of the other type. The money is moved, then taken out. This is a fact of PaySim. An earlier version of our synthetic data missed it and gave the two halves of one attack to two different customers.
+
+In the synthetic layer, some attackers reuse a device on several accounts:
+
+| Customers on the device in the month | Payments | Frauds | Fraud rate | Lift |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 6,167,649 | 5,595 | 0.091% | 0.70x |
+| 2 | 113,196 | 183 | 0.162% | 1.25x |
+| 3-4 | 73,469 | 517 | 0.704% | 5.45x |
+| 5 or more | 8,306 | 1,918 | 23.092% | 178.89x |
+
+Families and offices also share devices, so sharing alone is not proof. The feature `dev_other_customers` counts only customers seen before the payment.
+
+![Attack structure](../reports/figures/eda_09_attack_structure.png)
+
+## 5. Leakage
+
+- **Balances after the payment.** The gap between the old balance, the amount and the new balance ranks fraud with a ROC-AUC of 0.889 alone. These balances exist only after the payment, so `newbalanceOrig` and `newbalanceDest` are excluded.
+- **The old rule.** `isFlaggedFraud` catches 16 of 8,213 frauds. It is excluded too.
+- **A PaySim shortcut.** Almost every fraud moves exactly the whole balance. We do not build a feature from that. See the [feature report](feature_engineering_report.md).
+- **Synthetic columns.** Generation stops if one of them alone passes a ROC-AUC limit. The highest is `device_age_hours` at 0.716.
+
+![Leakage check](../reports/figures/eda_06_leakage_and_signal_audit.png)
+
+## 6. Correlation and encoding
+
+Pairs with a rank correlation of 0.8 or more:
+
+| Column | Column | Spearman |
+| --- | --- | ---: |
+| `oldbalanceDest` | `newbalanceDest` | 0.93 |
+
+Tree models are not harmed by such pairs. For the linear model they make single coefficients unreliable, so we do not read them.
+
+The network learns an embedding for each category:
+
+| Category | Values | Embedding size |
+| --- | ---: | ---: |
+| `type` | 5 | 4 |
+| `channel_cleaned` | 3 | 4 |
+| `browser_family` | 6 | 4 |
+| `billing_country` | 15 | 7 |
+| `shipping_country` | 15 | 7 |
+| `ip_country` | 15 | 7 |
+
+![Correlation](../reports/figures/eda_07_correlation_matrix.png)
+
+## 7. Time
+
+![Payments and frauds over time](../reports/figures/eda_08_temporal_dynamics_and_splits.png)
+
+- **Over the month.** Traffic falls from 14,468 to 1,678 payments an hour after step 400. Frauds stay at about 11 an hour. The fraud rate therefore rises from 0.077% to 0.649%, although fraudsters did not change.
+- **Over the day.** Each hour of the day has between 274 and 375 frauds in total. Midnight to 6 am has 1.8% of payments and 24% of frauds. The night looks risky because honest customers sleep. PaySim does not model that attackers might prefer some hours.
+
+### Why the split is by time
+
+| Split | Steps | Payments | Frauds | Fraud rate |
+| --- | --- | ---: | ---: | ---: |
+| Train | 1 to 280 | 3,792,821 | 3,175 | 0.084% |
+| Validation | 281 to 340 | 992,823 | 626 | 0.063% |
+| Test | 341 to 400 | 1,001,386 | 676 | 0.068% |
+| Out-of-time | 401 to 743 | 575,590 | 3,736 | 0.649% |
+
+A random split would mix past and future payments of one customer. A plain 70/15/15 split by time would put both traffic levels in the test period, with a fraud rate of 0.059% on validation and 0.420% on test, so thresholds would be tested on another situation than they were chosen for. We end the test at step 400 and keep the rest as an out-of-time stream for monitoring.
+
+### Do the inputs drift?
+
+Population stability index against train. Below 0.1 is stable.
+
+| Column | Validation | Test | Out-of-time |
+| --- | ---: | ---: | ---: |
+| `amount` | 0.0192 | 0.0160 | 0.0023 |
+| `oldbalanceOrg` | 0.0015 | 0.0009 | 0.0033 |
+| `ip_to_billing_distance_km` | 0.0001 | 0.0001 | 0.0001 |
+| `account_age_days` | 0.0017 | 0.0035 | 0.0090 |
+| `failed_payment_attempts_24h` | 0.0000 | 0.0000 | 0.0000 |
+| `prior_tx_count_24h` | 0.0039 | 0.0036 | 0.2730 |
+| `device_age_hours` | 2.0783 | 2.4579 | 3.5195 |
+
+Two kinds of column behave differently:
+
+- **What a payment looks like is stable.** Amount, balance, location and account age stay at or below 0.019.
+- **Columns that count or measure the past move by themselves:** `device_age_hours` (3.52), `prior_tx_count_24h` (0.27). Customers pay less often when traffic falls, and a device can only be old once the month has gone on. This is not a change in behaviour. The features therefore cap device age at one week, and monitoring corrects payment counts for traffic.
+
+### Who can we follow over time?
+
+| Id | Different values | Payments whose id appears more than once |
+| --- | ---: | ---: |
+| `nameOrig` | 6,353,307 | 0.3% |
+| `nameDest` | 2,722,362 | 64.4% |
+| `device_id` | 966,555 | 95.2% |
+| `customer_id` | 472,062 | 100.0% |
+
+PaySim senders almost never return, so their history is empty. Recipients do return. Customer and device history exist only because we added a customer layer.
+
+## 8. Limits
+
+- PaySim has no fraud in card payments, no fraud above 10,000,000 USD and no attackers who adapt.
+- Synthetic columns follow our assumptions, listed with their sources in the [design document](synthetic_data_design.md).
+- With millions of rows almost every difference is statistically significant, so we judge by the size of the effect. The [tests](../reports/eda_tests.json) report both.

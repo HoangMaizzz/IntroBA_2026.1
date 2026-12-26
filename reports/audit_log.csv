@@ -1,16 +1,16 @@
 step_id,issue,dimension,rule,rows_affected,rows_before,rows_after,fraud_rate_before,fraud_rate_after,fraud_amount_before,fraud_amount_after,approved_by,date,commit,data_version
-C00,Exact duplicate rows,Uniqueness,drop rows identical across all columns (keep first),0,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-17,b81214a,v2
-C01,channel whitespace/casing drift,Consistency,strip().lower() -> 3 canonical values,25553,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-17,b81214a,v2
-C02,Missing GeoIP or negative distance,Completeness,flag is_missing_geoip before imputation,99228,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-17,b81214a,v2
-C03,Missing browser_family,Completeness,"flag is_missing_browser (kept as signal, possible MNAR)",50577,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-17,b81214a,v2
-C04,Negative account_age sentinel,Validity,flag is_missing_age_sentinel,5064,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-17,b81214a,v2
-C05,account_age_days < 0,Validity,"set to NaN, imputed in C09",5064,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-17,b81214a,v2
-C06,ip_to_billing_distance_km < 0,Validity,"set to NaN, imputed in C10",4342,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-17,b81214a,v2
-C07,Leakage / post-settlement columns,Integrity,"drop isFlaggedFraud, newbalanceOrig, newbalanceDest (3 columns, 0 rows)",0,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-17,b81214a,v2
-C08,Chronological split,Integrity,"train<=280, val<=340, test<=400, rest OOT",6362620,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-17,b81214a,v2
-C09,account_age_days NaN,Completeness,fill with Train median,5064,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-17,b81214a,v2
-C10,ip_to_billing_distance_km NaN,Completeness,fill with Train median,99228,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-17,b81214a,v2
-C11,ip_country NaN,Completeness,fill with 'Unknown',94886,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-17,b81214a,v2
-C12,browser_family NaN,Completeness,fill with 'Unknown',50577,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-17,b81214a,v2
-C13,amount <= 0 rows,Validity,"retain (all CASH_OUT fraud), no change",0,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-17,b81214a,v2
-C14,Exact duplicates re-check after cleaning,Uniqueness,count per split,0,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-17,b81214a,v2
+C00,Exact duplicate rows,Uniqueness,drop rows identical across all columns (keep first),0,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-26,b292914,v3
+C01,channel whitespace/casing drift,Consistency,strip().lower() -> 3 canonical values,25553,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-26,b292914,v3
+C02,Missing GeoIP or negative distance,Completeness,flag is_missing_geoip before imputation,91019,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-26,b292914,v3
+C03,Missing browser_family,Completeness,"flag is_missing_browser (kept as signal, possible MNAR)",60379,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-26,b292914,v3
+C04,Negative account_age sentinel,Validity,flag is_missing_age_sentinel,5064,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-26,b292914,v3
+C05,account_age_days < 0,Validity,"set to NaN, imputed in C09",5064,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-26,b292914,v3
+C06,ip_to_billing_distance_km < 0,Validity,"set to NaN, imputed in C10",4350,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-26,b292914,v3
+C07,Leakage / post-settlement columns,Integrity,"drop isFlaggedFraud, newbalanceOrig, newbalanceDest (3 columns, 0 rows)",0,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-26,b292914,v3
+C08,Chronological split,Integrity,"train<=280, val<=340, test<=400, rest OOT",6362620,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-26,b292914,v3
+C09,account_age_days NaN,Completeness,fill with Train median,5064,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-26,b292914,v3
+C10,ip_to_billing_distance_km NaN,Completeness,fill with Train median,91019,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-26,b292914,v3
+C11,ip_country NaN,Completeness,fill with 'Unknown',86669,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-26,b292914,v3
+C12,browser_family NaN,Completeness,fill with 'Unknown',60379,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-26,b292914,v3
+C13,amount <= 0 rows,Validity,"retain (all CASH_OUT fraud), no change",0,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-26,b292914,v3
+C14,Exact duplicates re-check after cleaning,Uniqueness,count per split,0,6362620,6362620,0.00129082,0.00129082,12056415427.84,12056415427.84,P1 (DE),2026-12-26,b292914,v3

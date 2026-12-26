@@ -1,7 +1,7 @@
 {
-  "data_version": "v2",
-  "created_at": "2026-12-17T14:42:01+00:00",
-  "generated_on": "2026-12-17",
+  "data_version": "v3",
+  "created_at": "2026-12-26T14:11:34+00:00",
+  "generated_on": "2026-12-26",
   "datasets": {
     "raw": {
       "path": "data/raw/PS_20174392719_1491204439457_log.csv",
@@ -165,13 +165,13 @@
       }
     },
     "enriched": {
-      "path": "./data/synthetic/v2/paysim_enriched.parquet",
+      "path": "./data/synthetic/v3/paysim_enriched.parquet",
       "rows": 6362620,
       "records": [
         {
           "dimension": "Completeness",
           "metric": "min non-null share over all columns",
-          "value": 0.985087,
+          "value": 0.986378,
           "threshold": ">= 0.99",
           "verdict": "Fail (fixed in cleaning)",
           "note": "worst column: ip_country"
@@ -259,7 +259,7 @@
         {
           "dimension": "Completeness",
           "metric": "ip_country missing share",
-          "value": 0.014913,
+          "value": 0.013622,
           "threshold": "<= 0.01",
           "verdict": "Fail (fixed in cleaning)",
           "note": "imputed + missing flag in clean.py"
@@ -267,7 +267,7 @@
         {
           "dimension": "Completeness",
           "metric": "browser_family missing share",
-          "value": 0.007949,
+          "value": 0.00949,
           "threshold": "<= 0.01",
           "verdict": "Pass",
           "note": "imputed + missing flag in clean.py"
@@ -275,7 +275,7 @@
         {
           "dimension": "Completeness",
           "metric": "ip_to_billing_distance_km missing share",
-          "value": 0.014913,
+          "value": 0.013622,
           "threshold": "<= 0.01",
           "verdict": "Fail (fixed in cleaning)",
           "note": "imputed + missing flag in clean.py"
@@ -291,7 +291,7 @@
         {
           "dimension": "Validity",
           "metric": "ip_to_billing_distance_km < 0 (sentinel)",
-          "value": 4342,
+          "value": 4350,
           "threshold": "<= 0",
           "verdict": "Fail (fixed in cleaning)",
           "note": "C06"
@@ -334,19 +334,23 @@
           "newbalanceDest": 100.0,
           "isFraud": 100.0,
           "isFlaggedFraud": 100.0,
+          "customer_id": 100.0,
           "account_age_days": 100.0,
           "device_id": 100.0,
           "is_new_device": 100.0,
-          "browser_family": 99.2051,
+          "device_age_hours": 100.0,
+          "browser_family": 99.051,
           "channel": 100.0,
           "billing_country": 100.0,
           "shipping_country": 100.0,
           "shipping_billing_mismatch": 100.0,
-          "ip_country": 98.5087,
-          "ip_to_billing_distance_km": 98.5087,
+          "ip_country": 98.6378,
+          "ip_to_billing_distance_km": 98.6378,
           "failed_payment_attempts_24h": 100.0,
+          "prior_tx_count_1h": 100.0,
           "prior_tx_count_24h": 100.0,
           "time_since_last_tx_hours": 100.0,
+          "is_first_customer_tx": 100.0,
           "tx_hour_of_day": 100.0,
           "is_night_tx": 100.0
         },
@@ -386,9 +390,9 @@
         "merchant_dest_by_type": {
           "PAYMENT": 2151495
         },
-        "ip_country_missing_pct": 1.4913,
-        "browser_family_missing_pct": 0.7949,
-        "ip_to_billing_distance_km_missing_pct": 1.4913
+        "ip_country_missing_pct": 1.3622,
+        "browser_family_missing_pct": 0.949,
+        "ip_to_billing_distance_km_missing_pct": 1.3622
       }
     }
   }

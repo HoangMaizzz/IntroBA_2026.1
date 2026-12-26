@@ -19,7 +19,7 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.metrics import average_precision_score, roc_auc_score
 
 from src.config import RANDOM_SEED
-from src.data.generate_synthetic import MULTI_COLS, P, V1_BASELINE_AUC
+from src.data.generate_synthetic import MULTI_COLS, P
 
 CATEGORIES = ("browser_family", "channel", "billing_country", "shipping_country", "ip_country")
 SPLITS = ("train", "val", "test_in_regime", "oot_drift_stream")
@@ -63,8 +63,6 @@ def score_leakage(frame, train_legit_limit=250_000, seed=RANDOM_SEED):
         "roc_auc": float(roc_auc_score(y_test, scores)),
         "average_precision": float(average_precision_score(y_test, scores)),
         "recall_at_5pct": float(y_test[top_indices].sum() / y_test.sum()),
-        "baseline": {"v1_roc_auc": V1_BASELINE_AUC,
-                     "method_note": "Historical team figure; v1 was not rerun on this test window."},
     }
 
 
@@ -94,7 +92,7 @@ def update_dictionary(path):
     sheet = book.create_sheet("Synthetic_Parameters")
     sheet.append(["Parameter", "Base or validation setting", "Fraud event setting", "Source", "Reason"])
     for name, (value, source, reason) in P.items():
-        event_setting = name.startswith(("fraud_", "ato_", "mule_", "velocity_"))
+        event_setting = name.startswith(("fraud_", "ato_", "mule_", "ring_", "attacker_"))
         setting = json.dumps(value)
         sheet.append([name, None if event_setting else setting,
                       setting if event_setting else None, source, reason])
@@ -107,7 +105,7 @@ def update_dictionary(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data-version", default=os.environ.get("DATA_VERSION", "v2"))
+    parser.add_argument("--data-version", default=os.environ.get("DATA_VERSION", "v3"))
     parser.add_argument("--data-root", type=Path,
                         default=Path(os.environ.get("FRAUD_OUT_ROOT", ".")))
     parser.add_argument("--out-root", type=Path, default=Path("."))
@@ -117,9 +115,7 @@ def main():
     args = parser.parse_args()
     if args.train_legit_limit < 1:
         parser.error("--train-legit-limit must be positive")
-    if args.data_version not in ("v1", "v2"):
-        parser.error("--data-version must be v1 or v2")
-    version_dir = "" if args.data_version == "v1" else args.data_version
+    version_dir = args.data_version
     enriched = args.data_root / "data" / "synthetic" / version_dir / "paysim_enriched.parquet"
     processed = args.data_root / "data" / "processed" / version_dir
     inputs = [enriched, *(processed / f"{split}_{kind}.parquet"
