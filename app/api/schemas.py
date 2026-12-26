@@ -82,6 +82,7 @@ class PredictResponse(BaseModel):
     expected_dollar_risk: float
     expected_loss_usd: float
     priority_score: float
+    suggested_route: Optional[Literal["approve", "otp", "review_and_otp", "block"]] = None
     comparison_scores: Dict[str, float]
     top_risk_factors: List[RiskFactor]
     latency_ms: float

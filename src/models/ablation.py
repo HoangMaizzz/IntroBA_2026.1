@@ -29,6 +29,9 @@ SPLITS = {"train": "train_features.parquet", "val": "val_features.parquet",
           "test": "test_in_regime_features.parquet"}
 
 
+SEEDS = (42, 43, 44, 45, 46)
+
+
 def feature_sets(spec: dict) -> dict[str, list[str]]:
     # Keep A nested within C, including the pre-pruning zero-amount candidate explicitly
     # requested for A. The production keep/drop audit still uses the active feature list.
@@ -80,12 +83,40 @@ def load_splits(directory: Path, spec: dict, limit_legitimate_train: int | None)
     return frames, counts
 
 
-def run_case(columns: list[str], frames: dict, params: dict) -> tuple[dict, LGBMClassifier]:
+def undersample(y: np.ndarray, seed: int, ratio: int = 20) -> np.ndarray:
+    """Rows for one training draw: every fraud plus `ratio` random legitimate rows per fraud."""
+    fraud, legit = np.flatnonzero(y == 1), np.flatnonzero(y == 0)
+    picked = np.random.default_rng(seed).choice(legit, size=min(len(legit), ratio * len(fraud)), replace=False)
+    return np.sort(np.r_[fraud, picked])
+
+
+def repeat_case(columns: list[str], frames: dict, params: dict, seeds=SEEDS) -> tuple[dict, LGBMClassifier]:
+    """Average a configuration over several training draws, so one unlucky draw cannot decide it."""
+    draws, first_model = [], None
+    # Early stopping reads every validation fraud and 100 legitimate rows per fraud. Scoring all
+    # one million rows after each tree is slow. Every reported metric still uses the full splits.
+    stop_rows = undersample(frames["val"]["isFraud"].to_numpy(), RANDOM_SEED, ratio=100)
+    for seed in seeds:
+        rows = undersample(frames["train"]["isFraud"].to_numpy(), seed)
+        result, model = run_case(columns, {**frames, "train": frames["train"].iloc[rows]},
+                                 {**params, "random_state": seed}, stop_rows)
+        draws.append(result)
+        first_model = first_model or model
+    keys = [k for k, v in draws[0].items() if isinstance(v, (int, float))]
+    summary = {k: float(np.mean([d[k] for d in draws])) for k in keys}
+    summary.update({f"{k}_sd": float(np.std([d[k] for d in draws], ddof=1)) for k in
+                    ("val_ap", "test_ap", "value_recall_at_1pct", "value_recall_at_5pct", "test_cost_usd")})
+    summary.update(n_features=len(columns), features=columns, best_iterations=[d["best_iteration"] for d in draws],
+                   test_ap_by_seed=[d["test_ap"] for d in draws])
+    return summary, first_model
+
+
+def run_case(columns: list[str], frames: dict, params: dict, stop_rows=slice(None)) -> tuple[dict, LGBMClassifier]:
     X = {split: frame[columns] for split, frame in frames.items()}
     y = {split: frame["isFraud"].to_numpy() for split, frame in frames.items()}
     amounts = {split: frame["amount"].to_numpy() for split, frame in frames.items()}
     model = LGBMClassifier(**params)
-    model.fit(X["train"], y["train"], eval_set=[(X["val"], y["val"])],
+    model.fit(X["train"], y["train"], eval_set=[(X["val"].iloc[stop_rows], y["val"][stop_rows])],
               eval_metric="average_precision", callbacks=[early_stopping(50, first_metric_only=True, verbose=False)])
     val_score = model.predict_proba(X["val"])[:, 1]
     test_score = model.predict_proba(X["test"])[:, 1]
@@ -188,9 +219,10 @@ def main() -> None:
     top_shap = []
     for group, columns in groups.items():
         print(f"Training {group} ({len(columns)} features)", flush=True)
-        results, model = run_case(columns, frames, fixed)
+        results, model = repeat_case(columns, frames, fixed)
         metrics[group] = results
-        print(f"  test AP={results['test_ap']:.5f}; iteration={results['best_iteration']}", flush=True)
+        print(f"  test AP={results['test_ap']:.5f} (sd {results['test_ap_sd']:.5f}); "
+              f"iterations={results['best_iterations']}", flush=True)
         if group == "D_full_no_balance":
             top_shap = tree_shap(model, frames["test"][columns],
                                 outputs / "figures/m5_06_ablation_shap_no_balance.png", args.data_version)
@@ -198,7 +230,9 @@ def main() -> None:
 
     report = {
         **meta, "fixed_lightgbm_parameters": fixed,
-        "training_note": "Same training rows for all configurations. No SMOTE.",
+        "training_note": ("Five draws per configuration: all frauds plus 20 random legitimate rows each. The same "
+                          "draws are used for every configuration. Values are means, *_sd is the spread over draws."),
+        "seeds": list(SEEDS),
         "evaluation_note": "Thresholds selected on validation. Test recall ranks raw model scores and breaks ties by original file order.",
         "source_files": ["artifacts/feature_spec.json", *SPLITS.values()],
         "counts": counts, "configurations": metrics, "configuration_d_top_shap": top_shap,
