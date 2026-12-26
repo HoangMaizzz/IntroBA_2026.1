@@ -7,19 +7,24 @@
     Queue occupancy carries over across windows. The final window has seven hours and its labels are pending.</p>
     <img src="../figures/m7_03_oot_performance.png" alt="Delayed performance metrics by window">
     <img src="../figures/m7_04_oot_sla.png" alt="SLA breaches by staffing option and window">
+    <h2>Drill: fraudsters shrink their payments</h2>
+    <p>Simulated on real out-of-time frauds. It checks that the retraining rule fires when the model stops working.</p>
+    <img src="../figures/m7_05_adaptive_fraud_drill.png" alt="Average precision by window in the drill">
+    <p><a href="evidently_oot_report.html">Evidently drift report, training against out-of-time data</a></p>
+    <h2>Window log</h2>
     <table><thead><tr><th>Steps</th><th>Rows</th><th>Score PSI</th><th>Review</th>
-    <th>AP</th><th>Precision</th><th>Recall</th><th>Actions</th></tr></thead><tbody><tr><td>401–424</td><td>209,359</td><td>0.002</td><td>2.06%</td><td>Pending</td><td>Pending</td><td>Pending</td><td>Escalate staffing or send eligible overflow to OTP.</td></tr>
-<tr><td>425–448</td><td>17,118</td><td>0.027</td><td>2.82%</td><td>0.891</td><td>0.068</td><td>0.997</td><td>None</td></tr>
-<tr><td>449–472</td><td>16,601</td><td>0.006</td><td>2.87%</td><td>0.972</td><td>0.379</td><td>1.000</td><td>Investigate upstream changes and prepare a retraining candidate.</td></tr>
-<tr><td>473–496</td><td>25,549</td><td>0.010</td><td>2.39%</td><td>0.972</td><td>0.383</td><td>1.000</td><td>Investigate upstream changes and prepare a retraining candidate.</td></tr>
-<tr><td>497–520</td><td>26,350</td><td>0.012</td><td>2.06%</td><td>0.954</td><td>0.302</td><td>1.000</td><td>Investigate upstream changes and prepare a retraining candidate.</td></tr>
-<tr><td>521–544</td><td>59,283</td><td>0.010</td><td>1.79%</td><td>0.968</td><td>0.364</td><td>1.000</td><td>Investigate upstream changes and prepare a retraining candidate.</td></tr>
-<tr><td>545–568</td><td>45,497</td><td>0.015</td><td>2.04%</td><td>0.929</td><td>0.200</td><td>0.996</td><td>Investigate upstream changes and prepare a retraining candidate.</td></tr>
-<tr><td>569–592</td><td>45,713</td><td>0.015</td><td>2.31%</td><td>0.952</td><td>0.234</td><td>0.989</td><td>Investigate upstream changes and prepare a retraining candidate.</td></tr>
-<tr><td>593–616</td><td>33,795</td><td>0.024</td><td>2.78%</td><td>0.948</td><td>0.210</td><td>1.000</td><td>Investigate upstream changes and prepare a retraining candidate.</td></tr>
-<tr><td>617–640</td><td>11,729</td><td>0.011</td><td>2.96%</td><td>0.928</td><td>0.231</td><td>0.992</td><td>Investigate upstream changes and prepare a retraining candidate.</td></tr>
-<tr><td>641–664</td><td>14,324</td><td>0.013</td><td>3.31%</td><td>0.974</td><td>0.530</td><td>0.996</td><td>Investigate upstream changes and prepare a retraining candidate.</td></tr>
-<tr><td>665–688</td><td>36,519</td><td>0.014</td><td>2.08%</td><td>0.950</td><td>0.417</td><td>1.000</td><td>Investigate upstream changes and prepare a retraining candidate.</td></tr>
-<tr><td>689–712</td><td>29,199</td><td>0.028</td><td>2.29%</td><td>0.946</td><td>0.255</td><td>0.991</td><td>Investigate upstream changes and prepare a retraining candidate.</td></tr>
-<tr><td>713–736</td><td>4,474</td><td>0.074</td><td>5.23%</td><td>0.967</td><td>0.326</td><td>1.000</td><td>Investigate upstream changes and prepare a retraining candidate.; Review the admission threshold and analyst capacity.</td></tr>
-<tr><td>737–743</td><td>80</td><td>8.368</td><td>50.00%</td><td>0.982</td><td>0.677</td><td>0.989</td><td>Investigate upstream changes and prepare a retraining candidate.; Check the score distribution, calibration and upstream inputs.; Review the admission threshold and analyst capacity.</td></tr></tbody></table></html>
+    <th>Rolling adjusted AP</th><th>Precision</th><th>Recall</th><th>Level</th><th>Actions</th></tr></thead><tbody><tr><td>401–424</td><td>209,359</td><td>0.043</td><td>1.16%</td><td>Pending</td><td>Pending</td><td>Pending</td><td>operate</td><td>Escalate staffing or send eligible overflow to OTP.</td></tr>
+<tr><td>425–448</td><td>17,118</td><td>0.047</td><td>2.58%</td><td>0.920</td><td>0.114</td><td>0.990</td><td>info</td><td>No model action. Counter features moved as total traffic predicts.</td></tr>
+<tr><td>449–472</td><td>16,601</td><td>0.094</td><td>1.32%</td><td>0.933</td><td>0.387</td><td>1.000</td><td>info</td><td>No model action. Counter features moved as total traffic predicts.</td></tr>
+<tr><td>473–496</td><td>25,549</td><td>0.066</td><td>1.89%</td><td>0.940</td><td>0.582</td><td>1.000</td><td>info</td><td>No model action. Counter features moved as total traffic predicts.</td></tr>
+<tr><td>497–520</td><td>26,350</td><td>0.095</td><td>1.28%</td><td>0.937</td><td>0.348</td><td>0.996</td><td>info</td><td>No model action. Counter features moved as total traffic predicts.</td></tr>
+<tr><td>521–544</td><td>59,283</td><td>0.103</td><td>1.20%</td><td>0.942</td><td>0.485</td><td>1.000</td><td>info</td><td>No model action. Counter features moved as total traffic predicts.</td></tr>
+<tr><td>545–568</td><td>45,497</td><td>0.129</td><td>1.11%</td><td>0.932</td><td>0.270</td><td>1.000</td><td>info</td><td>No model action. Counter features moved as total traffic predicts.</td></tr>
+<tr><td>569–592</td><td>45,713</td><td>0.103</td><td>1.50%</td><td>0.943</td><td>0.371</td><td>1.000</td><td>info</td><td>No model action. Counter features moved as total traffic predicts.</td></tr>
+<tr><td>593–616</td><td>33,795</td><td>0.101</td><td>1.47%</td><td>0.936</td><td>0.288</td><td>1.000</td><td>info</td><td>No model action. Counter features moved as total traffic predicts.</td></tr>
+<tr><td>617–640</td><td>11,729</td><td>0.118</td><td>1.48%</td><td>0.918</td><td>0.362</td><td>1.000</td><td>info</td><td>No model action. Counter features moved as total traffic predicts.</td></tr>
+<tr><td>641–664</td><td>14,324</td><td>0.049</td><td>2.82%</td><td>0.901</td><td>0.702</td><td>1.000</td><td>investigate</td><td>No model action. Counter features moved as total traffic predicts.; Review missed fraud. The drop is not yet statistically confirmed.</td></tr>
+<tr><td>665–688</td><td>36,519</td><td>0.128</td><td>1.10%</td><td>0.876</td><td>0.430</td><td>1.000</td><td>investigate</td><td>No model action. Counter features moved as total traffic predicts.; Review missed fraud. The drop is not yet statistically confirmed.</td></tr>
+<tr><td>689–712</td><td>29,199</td><td>0.148</td><td>1.21%</td><td>0.919</td><td>0.397</td><td>1.000</td><td>info</td><td>No model action. Counter features moved as total traffic predicts.</td></tr>
+<tr><td>713–736</td><td>4,474</td><td>0.233</td><td>2.64%</td><td>0.917</td><td>0.492</td><td>0.996</td><td>investigate</td><td>No model action. Counter features moved as total traffic predicts.; Check the score distribution, calibration and upstream inputs.</td></tr>
+<tr><td>737–743</td><td>80</td><td>12.750</td><td>28.75%</td><td>0.929</td><td>0.843</td><td>1.000</td><td>operate</td><td>Review the admission threshold and analyst capacity.</td></tr></tbody></table></html>

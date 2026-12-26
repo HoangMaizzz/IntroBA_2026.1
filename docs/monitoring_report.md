@@ -1,48 +1,93 @@
-# Module 7 — Model Monitoring, Evidently Drift Audit & Retraining Trigger Report
+# Module 7: Monitoring report
 
-## 1. Executive Summary
-- **Monitored Production Simulation:** Evaluated **50,000 incoming transactions** across **10 chronological windows (`W01–W10`)** against a **20,000-row Reference baseline** (`XGB AUC-PR = 0.9701`, `TabularResNet DL AUC-PR = 0.7829`), scoring every transaction live through `FraudPredictor` (`xgb.joblib` + `tabular_resnet.onnx`).
-- **Automated Trigger Outcome:** **Retraining first triggered at W06 due to prior/operational & drift escalation.**
-  - **Healthy Windows:** `W01–W05` (Steady State — all covariate PSI `< 0.10`, review rate `< 5.0%`, stable AUC-PR).
-  - **Retrain Triggered Windows:** `W06, W07, W08, W09, W10` (escalating through Regime Prior Shift in `W06–W08` and Mobile Cross-Border Concept + Covariate Drift in `W09–W10`).
-- **Interactive Evidently AI Dashboards:**
-  - Steady Comparison: `reports/monitoring/evidently_steady_report.html`
-  - Drifted Window Comparison: `reports/monitoring/evidently_data_drift_report.html`
+This report follows the deployed blend through the out-of-time (OOT) stream: 15 windows of 24 hours, steps 401 to 743. Fraud labels arrive one window late, as they would after an investigation. The reference is a sample of 50,000 training payments.
 
----
+## Summary
 
-## 2. Monitoring Architecture & Label-Delay Handling
-In real-world payment risk, confirmed chargeback labels arrive with a **7–30 day lag** (equivalent to ~2 production windows in our simulation). Therefore, our monitoring stack separates **immediate real-time signals** from **delayed-label performance signals**:
-1. **Zero-Lag Signals (Available Immediately):** Feature Covariate PSI & KS-test across 7 core drivers (`amount`, `oldbalanceOrg`, `ip_to_billing_distance_km`, `account_age_days`, `failed_payment_attempts_24h`, `prior_tx_count_24h`, `velocity_burst_score`), Prediction Score PSI, Manual Review Queue Rate (`<= 5.0%` SLA), and Champion (`XGBoost`) vs. Challenger (`TabularResNet ONNX`) shadow score divergence.
-2. **Delayed-Label Signals (Available After Chargeback / Analyst Resolution):** Rolling `AUC-PR`, `Recall`, and `Auto-Block FPR` (`<= 1.0%`).
+- **No retraining is needed yet.** Ranking quality dips below the floor at steps 641 and 665, but the drop is not confirmed and it recovers. The level is "investigate".
+- **Raw AP hides the small decline.** It stays between 0.945 and 0.997 on OOT, because fraud is ten times more frequent there. At equal fraud rates AP falls from 0.952 on validation to 0.937 on test and 0.928 on OOT.
+- **Traffic explains the drift.** Two features count a customer's recent payments, so they fall when the platform is quieter. After correcting for traffic, no window with enough data has two drifted features.
+- **The alarm works.** In a drill where fraudsters halve their payments, the retraining rule fires two windows after the change. For larger changes it needs one window.
 
----
+## What we track
 
-## 3. Window-by-Window Telemetry, Drift & Trigger Audit (`W01–W10`)
+| Area | Measure | Available |
+| --- | --- | --- |
+| Data drift | PSI of nine features against training, and an [Evidently report](../reports/monitoring/evidently_oot_report.html) | At once |
+| Score drift | PSI of the fraud score | At once |
+| Operations | Review rate, waiting time, backlog | At once |
+| Performance | Precision, recall and false-block rate per window. AP over a rolling three windows | One window late |
 
-| Window | Regime | Frauds (Rate) | Max Feature PSI | XGB Score PSI | XGB AUC-PR | DL AUC-PR | Review Rate | Status | Fired Triggers / Warnings |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
-| `W01` | Steady State | 16 (0.32%) | 0.002 | 0.010 | 0.9885 | 0.8364 | 3.62% | **HEALTHY** | None |
-| `W02` | Steady State | 22 (0.44%) | 0.004 | 0.008 | 0.9753 | 0.8882 | 3.12% | **HEALTHY** | None |
-| `W03` | Steady State | 29 (0.58%) | 0.004 | 0.014 | 0.9773 | 0.8267 | 3.44% | **HEALTHY** | None |
-| `W04` | Steady State | 20 (0.40%) | 0.003 | 0.014 | 0.9723 | 0.8928 | 3.42% | **HEALTHY** | None |
-| `W05` | Steady State | 19 (0.38%) | 0.004 | 0.022 | 0.9974 | 0.8671 | 3.06% | **HEALTHY** | None |
-| `W06` | Regime Shift (Prior Shift) | 273 (5.46%) | 0.263 | 0.121 | 0.9917 | 0.9023 | 6.82% | **TRIGGER_RETRAIN** | Manual Review Capacity Breach (Review Rate=6.82% > 5.00%) |
-| `W07` | Regime Shift (Prior Shift) | 237 (4.74%) | 0.291 | 0.107 | 0.9851 | 0.8963 | 7.32% | **TRIGGER_RETRAIN** | Manual Review Capacity Breach (Review Rate=7.32% > 5.00%) |
-| `W08` | Regime Shift (Prior Shift) | 254 (5.08%) | 0.302 | 0.116 | 0.9920 | 0.8921 | 7.68% | **TRIGGER_RETRAIN** | Manual Review Capacity Breach (Review Rate=7.68% > 5.00%) |
-| `W09` | Covariate + Concept Drift | 83 (1.66%) | 0.718 | 0.128 | 0.1165 | 0.0362 | 11.70% | **TRIGGER_RETRAIN** | Manual Review Capacity Breach (Review Rate=11.70% > 5.00%); Rolling AUC-PR Degradation (AUC-PR=0.1165, -88.0% vs baseline 0.9701) |
-| `W10` | Covariate + Concept Drift | 89 (1.78%) | 0.678 | 0.178 | 0.1352 | 0.0509 | 13.32% | **TRIGGER_RETRAIN** | Covariate Drift (>=2 features PSI>0.20 for 2 consecutive windows: amount, ip_to_billing_distance_km, prior_tx_count_24h); Manual Review Capacity Breach (Review Rate=13.32% > 5.00%); Rolling AUC-PR Degradation (AUC-PR=0.1352, -86.1% vs baseline 0.9701) |
+Columns that grow with the calendar, such as `cust_hist_tx_count`, are left out. They always drift, because every customer has a longer history later in the data.
 
-![Module 7 PSI and Shadow Disagreement](../reports/figures/m7_01_feature_and_prediction_psi_timeline.png)
-![Module 7 Rolling Performance and Triggers](../reports/figures/m7_02_rolling_performance_and_triggers.png)
+### Correcting drift for traffic
 
----
+`prior_tx_count_24h` and `velocity_burst_score` depend on how many payments the platform handles. On training data we fit a straight line: a customer's average prior count is 0.21, plus 3.58 for each million payments in the previous 24 hours. The constant comes from payments made together in one session. When the observed average is within 25% of the line, both features are reported as a traffic change and do not count as drift. This holds in every OOT window with enough data.
 
-## 4. Formal Retraining Trigger Matrix & Operational Runbook
+### Comparing AP between windows
 
-| Trigger Axis | Warning Threshold | Automated Retrain Trigger | Recommended Remediation Action |
-| --- | --- | --- | --- |
-| **Covariate Drift (PSI)** | Any monitored feature `PSI > 0.10` | `>= 2` features `PSI > 0.20` for `2` consecutive windows | Refresh training window with recent confirmed labels; re-fit `dl_scaler.joblib` and retrain `XGBoost` + `TabularResNet`. |
-| **Operational Queue SLA** | Review rate `4.0%–5.0%` | Manual Review Rate `> 5.0%` | Recalibrate `calibrators.joblib` on recent verified analyst dispositions and adjust `tau_review`. |
-| **Prediction Drift** | Score `PSI > 0.10` | Score `PSI > 0.20` | Audit upstream feature pipeline (GeoIP/UA nulls) and run prior-shift recalibration. |
-| **Delayed Performance** | Rolling AUC-PR drops `3%–5%` | Rolling AUC-PR drops `> 5.0%` OR `Auto-Block FPR > 1.0%` | Immediate emergency retrain / shadow promotion if `Hybrid Blend` or `TabularResNet` shows higher robustness. |
+AP rises with the fraud rate. We reweight legitimate payments so that each window has the validation fraud rate of 0.0631%, and only then compare. One window holds about 250 frauds, too few to judge a 5% drop, so we pool three windows and use a bootstrap upper bound.
+
+## When we act
+
+| Level | Rule | Action |
+| --- | --- | --- |
+| **Retrain** | The 95% upper bound of rolling AP is below 95% of the validation AP (0.905) | Retrain on confirmed labels. Compare in shadow mode before promotion. |
+| **Investigate** | Rolling AP is below 0.905 but not confirmed, or two features drift for two windows, or score PSI is above 0.20, or the false-block rate is above 1% | Check inputs and missed frauds. Prepare a candidate model. |
+| **Operate** | Review rate above 5%, over 10% of cases past four hours, or a backlog that grows for three windows | Change staffing or thresholds. The model is not the problem. |
+| **Info** | Counter features moved as traffic predicts | None. |
+
+Drift and score rules need at least 1,000 payments in the window. The performance rule needs at least 20 confirmed frauds. The rules were revised after seeing the OOT stream, so OOT cannot prove how they behave on new data.
+
+## Results by window
+
+The performance columns show what is known at the start of the window, so they describe earlier payments.
+
+| Steps | Payments | Highest PSI, other features | Score PSI | Review rate | Precision / recall, flagged | Raw AP | Rolling AP at equal fraud rate (upper bound) | Level |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 401–424 | 209,359 | 0.02 | 0.043 | 1.16% | pending / pending | pending | pending (pending) | operate |
+| 425–448 | 17,118 | 0.02 | 0.047 | 2.58% | 0.114 / 0.990 | 0.945 | 0.920 (0.937) | info |
+| 449–472 | 16,601 | 0.01 | 0.094 | 1.32% | 0.387 / 1.000 | 0.992 | 0.933 (0.948) | info |
+| 473–496 | 25,549 | 0.01 | 0.066 | 1.89% | 0.582 / 1.000 | 0.993 | 0.940 (0.953) | info |
+| 497–520 | 26,350 | 0.01 | 0.095 | 1.28% | 0.348 / 0.996 | 0.982 | 0.937 (0.953) | info |
+| 521–544 | 59,283 | 0.01 | 0.103 | 1.20% | 0.485 / 1.000 | 0.992 | 0.942 (0.954) | info |
+| 545–568 | 45,497 | 0.01 | 0.129 | 1.11% | 0.270 / 1.000 | 0.975 | 0.932 (0.946) | info |
+| 569–592 | 45,713 | 0.02 | 0.103 | 1.50% | 0.371 / 1.000 | 0.990 | 0.943 (0.957) | info |
+| 593–616 | 33,795 | 0.03 | 0.101 | 1.47% | 0.288 / 1.000 | 0.983 | 0.936 (0.949) | info |
+| 617–640 | 11,729 | 0.02 | 0.118 | 1.48% | 0.362 / 1.000 | 0.979 | 0.918 (0.944) | info |
+| 641–664 | 14,324 | 0.02 | 0.049 | 2.82% | 0.702 / 1.000 | 0.996 | 0.901 (0.936) | investigate |
+| 665–688 | 36,519 | 0.02 | 0.128 | 1.10% | 0.430 / 1.000 | 0.985 | 0.876 (0.928) | investigate |
+| 689–712 | 29,199 | 0.03 | 0.148 | 1.21% | 0.397 / 1.000 | 0.980 | 0.919 (0.937) | info |
+| 713–736 | 4,474 | 0.64 | 0.233 | 2.64% | 0.492 / 0.996 | 0.987 | 0.917 (0.934) | investigate |
+| 737–743 | 80 | 3.22 | 12.750 | 28.75% | 0.843 / 1.000 | 0.997 | 0.929 (0.945) | operate |
+
+Levels: 0 retrain, 3 investigate, 2 operate, 10 info. Step 713 is marked for score drift in a window of 4,474 payments. The first window asks for more analysts because traffic is still high. The last window has 80 payments, so its drift values mean nothing.
+
+![Performance over time](../reports/figures/m7_03_oot_performance.png)
+![Share of cases past the time limit](../reports/figures/m7_04_oot_sla.png)
+
+## Drill: fraudsters shrink their payments
+
+The model relies on amount and balance. We simulated the obvious response. From step 569, each of the 1,926 later frauds moves only a share of its original amount. The real model scores them again. Everything else is unchanged.
+
+| Fraud moves | Frauds flagged | Frauds blocked automatically | Lowest rolling AP | First retraining alert at step |
+| --- | ---: | ---: | ---: | ---: |
+| No change | 99.9% | 79.0% | 0.876 | none |
+| 50% of the amount | 99.0% | 57.0% | 0.724 | 617 |
+| 25% of the amount | 95.4% | 31.9% | 0.498 | 593 |
+| 10% of the amount | 87.2% | 14.4% | 0.288 | 593 |
+
+![Drill](../reports/figures/m7_05_adaptive_fraud_drill.png)
+
+- **Most of these frauds still reach an analyst.** The device and customer history does not depend on the amount, so it keeps pointing at them.
+- **Automatic blocking weakens fast.** Analysts would carry more of the work, so staffing has to follow.
+- Each fraud also steals less money, so the loss does not rise in the same proportion.
+- A retrained model should include such cases, and should be tested on them before promotion.
+
+## Reproduce
+
+```bash
+python -m src.monitoring.run_oot_monitoring   # about 45 seconds
+```
+
+Outputs: `reports/monitoring/oot_windows.json`, the [dashboard](../reports/monitoring/oot_dashboard.html) and the Evidently report. The app shows the same windows in the **Monitoring** tab.

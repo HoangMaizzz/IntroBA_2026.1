@@ -10,7 +10,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     average_precision_score,
     brier_score_loss,
-    f1_score,
+    precision_recall_curve,
     roc_auc_score,
     roc_curve,
 )
@@ -51,8 +51,8 @@ def compute_classification_metrics(y_true: np.ndarray, y_prob: np.ndarray) -> Di
     rec_1pct = float(tpr[max(0, idx_1pct)])
     rec_05pct = float(tpr[max(0, idx_05pct)])
 
-    qs = np.unique(np.quantile(y_prob, np.linspace(0.95, 0.9999, 80)))
-    best_f1 = max(float(f1_score(y_true, y_prob >= t, zero_division=0)) for t in qs)
+    precision, recall, _ = precision_recall_curve(y_true, y_prob)
+    best_f1 = float(np.max(2 * precision * recall / np.maximum(precision + recall, 1e-12)))
     return {
         "auc_pr": round(auc_pr, 5),
         "fraud_rate": float(np.mean(y_true)),
@@ -72,16 +72,23 @@ def _logit(p: np.ndarray) -> np.ndarray:
 
 
 def apply_calibrator(cal_obj: Dict[str, Any], raw_probs: np.ndarray) -> np.ndarray:
-    """Apply a fitted Isotonic or Platt calibrator dictionary to raw probabilities."""
+    """Apply a calibrator made by `export_calibrator` to raw probabilities."""
     method = cal_obj["method"]
-    model = cal_obj["model"]
     if method == "isotonic":
-        out = model.predict(np.clip(raw_probs.astype(np.float64), 0.0, 1.0))
+        out = np.interp(np.clip(raw_probs.astype(np.float64), 0.0, 1.0), cal_obj["x"], cal_obj["y"])
     elif method == "platt":
-        out = model.predict_proba(_logit(raw_probs))[:, 1]
+        out = 1.0 / (1.0 + np.exp(-(cal_obj["coef"] * _logit(raw_probs)[:, 0] + cal_obj["intercept"])))
     else:
         raise ValueError(f"Unknown calibration method: {method}")
     return np.clip(out.astype(np.float64), 0.0, 1.0)
+
+
+def export_calibrator(method: str, model: IsotonicRegression | LogisticRegression) -> Dict[str, Any]:
+    """Keep only the fitted numbers. Training and serving use different scikit-learn versions,
+    and a pickled estimator from one does not load reliably in the other."""
+    if method == "isotonic":
+        return {"method": method, "x": model.X_thresholds_.tolist(), "y": model.y_thresholds_.tolist()}
+    return {"method": method, "coef": float(model.coef_[0, 0]), "intercept": float(model.intercept_[0])}
 
 
 def fit_oof_calibrator(
@@ -122,7 +129,7 @@ def fit_oof_calibrator(
         oof_best = oof_platt
         final_model = LogisticRegression(C=1.0, max_iter=200).fit(_logit(raw_val_prob), y_val)
 
-    cal_obj = {"method": chosen, "model": final_model}
+    cal_obj = export_calibrator(chosen, final_model)
     cal_summary = {
         "chosen_method": chosen,
         "raw_brier": round(raw_brier, 6),

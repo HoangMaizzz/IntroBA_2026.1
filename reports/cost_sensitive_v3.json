@@ -1,0 +1,1565 @@
+{
+  "data_version": "v3",
+  "created_at": "2026-12-26T16:19:45.010546+00:00",
+  "selected_cost_sensitive_variant": "amount_log",
+  "xgboost_parameters": {
+    "objective": "binary:logistic",
+    "tree_method": "hist",
+    "learning_rate": 0.05,
+    "max_depth": 6,
+    "max_delta_step": 1.0,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "eval_metric": "aucpr",
+    "seed": 42
+  },
+  "selection_note": "Trees are set on the tuning window. Variant, calibration, thresholds and rule prices use validation only.",
+  "cost_note": "PaySim simulation estimates. Differences are cost-sensitive minus baseline, with a 95% bootstrap interval.",
+  "models": {
+    "unweighted": {
+      "calibration": "isotonic",
+      "val": {
+        "average_precision": 0.9487921477560209,
+        "usd_recall_top_1pct": 0.9999489657479512
+      },
+      "test": {
+        "average_precision": 0.9431705732423641,
+        "usd_recall_top_1pct": 1.0
+      },
+      "oot": {
+        "average_precision": 0.9823027603861822,
+        "usd_recall_top_1pct": 0.9994066341180089
+      },
+      "catch_100pct": {
+        "tau_review": 9.082652134423252e-05,
+        "tau_block": 0.7,
+        "review_price": 3.0,
+        "block_price": 3.0,
+        "val": {
+          "thresholds": {
+            "total_cost_usd": 92875.81,
+            "missed_fraud_count": 1,
+            "missed_fraud_usd": 10211.81,
+            "review_rate": 0.020729777613935213,
+            "auto_block_fpr": 2.1165151678547707e-05,
+            "false_block_count": 21,
+            "fraud_auto_blocked_count": 521,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 124861.86,
+            "missed_fraud_count": 5,
+            "missed_fraud_usd": 58967.86,
+            "review_rate": 0.016489344022046225,
+            "auto_block_fpr": 1.914942294725745e-05,
+            "false_block_count": 19,
+            "fraud_auto_blocked_count": 511,
+            "guardrails_pass": true
+          }
+        },
+        "test": {
+          "thresholds": {
+            "total_cost_usd": 81804.0,
+            "missed_fraud_count": 0,
+            "missed_fraud_usd": 0.0,
+            "review_rate": 0.02031783947448836,
+            "auto_block_fpr": 2.7980134104785602e-05,
+            "false_block_count": 28,
+            "fraud_auto_blocked_count": 555,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 69401.3,
+            "missed_fraud_count": 2,
+            "missed_fraud_usd": 3724.3,
+            "review_rate": 0.01632037995338461,
+            "auto_block_fpr": 1.698793856361983e-05,
+            "false_block_count": 17,
+            "fraud_auto_blocked_count": 533,
+            "guardrails_pass": true
+          }
+        },
+        "oot": {
+          "thresholds": {
+            "total_cost_usd": 64734.0,
+            "missed_fraud_count": 0,
+            "missed_fraud_usd": 0.0,
+            "review_rate": 0.027920915929741656,
+            "auto_block_fpr": 5.2460942828064504e-05,
+            "false_block_count": 30,
+            "fraud_auto_blocked_count": 3065,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 265744.8,
+            "missed_fraud_count": 23,
+            "missed_fraud_usd": 219930.8,
+            "review_rate": 0.019538212964089023,
+            "auto_block_fpr": 2.9727867602569888e-05,
+            "false_block_count": 17,
+            "fraud_auto_blocked_count": 2959,
+            "guardrails_pass": true
+          }
+        }
+      },
+      "catch_90pct": {
+        "tau_review": 9.082652134423252e-05,
+        "tau_block": 0.005,
+        "review_price": 3.0,
+        "block_price": 3.0,
+        "val": {
+          "thresholds": {
+            "total_cost_usd": 179114.41,
+            "missed_fraud_count": 1,
+            "missed_fraud_usd": 10211.81,
+            "review_rate": 0.01903964755046972,
+            "auto_block_fpr": 0.0016196380355917221,
+            "false_block_count": 1607,
+            "fraud_auto_blocked_count": 613,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 212465.15,
+            "missed_fraud_count": 5,
+            "missed_fraud_usd": 58967.86,
+            "review_rate": 0.012599426080983217,
+            "auto_block_fpr": 0.00347813992584134,
+            "false_block_count": 3451,
+            "fraud_auto_blocked_count": 613,
+            "guardrails_pass": true
+          }
+        },
+        "test": {
+          "thresholds": {
+            "total_cost_usd": 314287.78,
+            "missed_fraud_count": 0,
+            "missed_fraud_usd": 0.0,
+            "review_rate": 0.018750012482698978,
+            "auto_block_fpr": 0.001488942850576091,
+            "false_block_count": 1490,
+            "fraud_auto_blocked_count": 663,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 180902.42,
+            "missed_fraud_count": 2,
+            "missed_fraud_usd": 3724.3,
+            "review_rate": 0.012671437387780536,
+            "auto_block_fpr": 0.0032087218075166632,
+            "false_block_count": 3211,
+            "fraud_auto_blocked_count": 661,
+            "guardrails_pass": true
+          }
+        },
+        "oot": {
+          "thresholds": {
+            "total_cost_usd": 818032.78,
+            "missed_fraud_count": 0,
+            "missed_fraud_usd": 0.0,
+            "review_rate": 0.0249778488159975,
+            "auto_block_fpr": 0.001974280148429494,
+            "false_block_count": 1129,
+            "fraud_auto_blocked_count": 3660,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 702073.01,
+            "missed_fraud_count": 24,
+            "missed_fraud_usd": 221638.2,
+            "review_rate": 0.014419986448687434,
+            "auto_block_fpr": 0.003572590206591193,
+            "false_block_count": 2043,
+            "fraud_auto_blocked_count": 3637,
+            "guardrails_pass": true
+          }
+        }
+      },
+      "trees": 499
+    },
+    "class_weight": {
+      "calibration": "platt",
+      "val": {
+        "average_precision": 0.9485853685896652,
+        "usd_recall_top_1pct": 0.9999489657479511
+      },
+      "test": {
+        "average_precision": 0.944554453058184,
+        "usd_recall_top_1pct": 0.9999999999999998
+      },
+      "oot": {
+        "average_precision": 0.9843223856965526,
+        "usd_recall_top_1pct": 0.99952578949869
+      },
+      "catch_100pct": {
+        "tau_review": 9.029754800207427e-05,
+        "tau_block": 0.7,
+        "review_price": 3.0,
+        "block_price": 3.0,
+        "val": {
+          "thresholds": {
+            "total_cost_usd": 66792.81,
+            "missed_fraud_count": 1,
+            "missed_fraud_usd": 10211.81,
+            "review_rate": 0.014210992291677368,
+            "auto_block_fpr": 8.062914925161032e-06,
+            "false_block_count": 8,
+            "fraud_auto_blocked_count": 498,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 114552.26,
+            "missed_fraud_count": 4,
+            "missed_fraud_usd": 52576.26,
+            "review_rate": 0.015550606704316882,
+            "auto_block_fpr": 8.062914925161032e-06,
+            "false_block_count": 8,
+            "fraud_auto_blocked_count": 492,
+            "guardrails_pass": true
+          }
+        },
+        "test": {
+          "thresholds": {
+            "total_cost_usd": 49160.0,
+            "missed_fraud_count": 0,
+            "missed_fraud_usd": 0.0,
+            "review_rate": 0.012213072681263768,
+            "auto_block_fpr": 1.5988648059877487e-05,
+            "false_block_count": 16,
+            "fraud_auto_blocked_count": 521,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 56646.1,
+            "missed_fraud_count": 3,
+            "missed_fraud_usd": 3788.1,
+            "review_rate": 0.013128803478378966,
+            "auto_block_fpr": 1.2990776548650459e-05,
+            "false_block_count": 13,
+            "fraud_auto_blocked_count": 520,
+            "guardrails_pass": true
+          }
+        },
+        "oot": {
+          "thresholds": {
+            "total_cost_usd": 78960.06,
+            "missed_fraud_count": 2,
+            "missed_fraud_usd": 45128.06,
+            "review_rate": 0.014607620007296861,
+            "auto_block_fpr": 1.7486980942688167e-05,
+            "false_block_count": 10,
+            "fraud_auto_blocked_count": 2884,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 249610.31,
+            "missed_fraud_count": 20,
+            "missed_fraud_usd": 216086.31,
+            "review_rate": 0.014291422714084678,
+            "auto_block_fpr": 1.3989584754150535e-05,
+            "false_block_count": 8,
+            "fraud_auto_blocked_count": 2844,
+            "guardrails_pass": true
+          }
+        }
+      },
+      "catch_90pct": {
+        "tau_review": 9.029754800207427e-05,
+        "tau_block": 0.0010395744206858268,
+        "review_price": 3.0,
+        "block_price": 3.0,
+        "val": {
+          "thresholds": {
+            "total_cost_usd": 134871.33,
+            "missed_fraud_count": 1,
+            "missed_fraud_usd": 10211.81,
+            "review_rate": 0.009535435822900961,
+            "auto_block_fpr": 0.004563609847641144,
+            "false_block_count": 4528,
+            "fraud_auto_blocked_count": 620,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 195657.9,
+            "missed_fraud_count": 4,
+            "missed_fraud_usd": 52576.26,
+            "review_rate": 0.0114159321450047,
+            "auto_block_fpr": 0.003338046779016667,
+            "false_block_count": 3312,
+            "fraud_auto_blocked_count": 613,
+            "guardrails_pass": true
+          }
+        },
+        "test": {
+          "thresholds": {
+            "total_cost_usd": 96700.83,
+            "missed_fraud_count": 0,
+            "missed_fraud_usd": 0.0,
+            "review_rate": 0.00810876125689794,
+            "auto_block_fpr": 0.003970181171368328,
+            "false_block_count": 3973,
+            "fraud_auto_blocked_count": 674,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 146303.2,
+            "missed_fraud_count": 3,
+            "missed_fraud_usd": 3788.1,
+            "review_rate": 0.009593703127465334,
+            "auto_block_fpr": 0.0028919467178303406,
+            "false_block_count": 2894,
+            "fraud_auto_blocked_count": 664,
+            "guardrails_pass": true
+          }
+        },
+        "oot": {
+          "thresholds": {
+            "total_cost_usd": 253525.5,
+            "missed_fraud_count": 2,
+            "missed_fraud_usd": 45128.06,
+            "review_rate": 0.00879271703816953,
+            "auto_block_fpr": 0.004424206178500107,
+            "false_block_count": 2530,
+            "fraud_auto_blocked_count": 3711,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 570290.83,
+            "missed_fraud_count": 23,
+            "missed_fraud_usd": 219683.14,
+            "review_rate": 0.009348668322938203,
+            "auto_block_fpr": 0.003042734684027741,
+            "false_block_count": 1740,
+            "fraud_auto_blocked_count": 3651,
+            "guardrails_pass": true
+          }
+        }
+      },
+      "trees": 489
+    },
+    "amount_log": {
+      "calibration": "isotonic",
+      "val": {
+        "average_precision": 0.9495401055482208,
+        "usd_recall_top_1pct": 0.9999489657479512
+      },
+      "test": {
+        "average_precision": 0.9448974103820094,
+        "usd_recall_top_1pct": 1.0
+      },
+      "oot": {
+        "average_precision": 0.9824225865484024,
+        "usd_recall_top_1pct": 0.9994357784165293
+      },
+      "catch_100pct": {
+        "tau_review": 0.0004623208506703652,
+        "tau_block": 0.85,
+        "review_price": 5.0,
+        "block_price": 3.0,
+        "val": {
+          "thresholds": {
+            "total_cost_usd": 84899.26,
+            "missed_fraud_count": 4,
+            "missed_fraud_usd": 52576.26,
+            "review_rate": 0.008095098522093062,
+            "auto_block_fpr": 5.039321828225645e-06,
+            "false_block_count": 5,
+            "fraud_auto_blocked_count": 472,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 119808.86,
+            "missed_fraud_count": 5,
+            "missed_fraud_usd": 58967.86,
+            "review_rate": 0.015167859729277021,
+            "auto_block_fpr": 3.225165970064413e-05,
+            "false_block_count": 32,
+            "fraud_auto_blocked_count": 545,
+            "guardrails_pass": true
+          }
+        },
+        "test": {
+          "thresholds": {
+            "total_cost_usd": 30605.0,
+            "missed_fraud_count": 0,
+            "missed_fraud_usd": 0.0,
+            "review_rate": 0.007614446377321033,
+            "auto_block_fpr": 6.9950335261964005e-06,
+            "false_block_count": 7,
+            "fraud_auto_blocked_count": 501,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 63753.3,
+            "missed_fraud_count": 2,
+            "missed_fraud_usd": 3724.3,
+            "review_rate": 0.014835438082817216,
+            "auto_block_fpr": 3.697374863846669e-05,
+            "false_block_count": 37,
+            "fraud_auto_blocked_count": 568,
+            "guardrails_pass": true
+          }
+        },
+        "oot": {
+          "thresholds": {
+            "total_cost_usd": 485334.25,
+            "missed_fraud_count": 12,
+            "missed_fraud_usd": 458206.25,
+            "review_rate": 0.011626331242724856,
+            "auto_block_fpr": 6.9947923770752675e-06,
+            "false_block_count": 4,
+            "fraud_auto_blocked_count": 2740,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 498257.83,
+            "missed_fraud_count": 30,
+            "missed_fraud_usd": 457367.83,
+            "review_rate": 0.017199742872530795,
+            "auto_block_fpr": 6.295313139367741e-05,
+            "false_block_count": 36,
+            "fraud_auto_blocked_count": 3112,
+            "guardrails_pass": true
+          }
+        }
+      },
+      "catch_90pct": {
+        "tau_review": 0.0004623208506703652,
+        "tau_block": 0.002425222312045271,
+        "review_price": 3.0,
+        "block_price": 3.0,
+        "val": {
+          "thresholds": {
+            "total_cost_usd": 161285.15,
+            "missed_fraud_count": 4,
+            "missed_fraud_usd": 52576.26,
+            "review_rate": 0.005365508252729842,
+            "auto_block_fpr": 0.0025922271484392716,
+            "false_block_count": 2572,
+            "fraud_auto_blocked_count": 615,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 220211.19,
+            "missed_fraud_count": 5,
+            "missed_fraud_usd": 58967.86,
+            "review_rate": 0.013560322434109604,
+            "auto_block_fpr": 0.003314865898606829,
+            "false_block_count": 3289,
+            "fraud_auto_blocked_count": 612,
+            "guardrails_pass": true
+          }
+        },
+        "test": {
+          "thresholds": {
+            "total_cost_usd": 171055.31,
+            "missed_fraud_count": 0,
+            "missed_fraud_usd": 0.0,
+            "review_rate": 0.005285674055758719,
+            "auto_block_fpr": 0.002173456845639596,
+            "false_block_count": 2175,
+            "fraud_auto_blocked_count": 665,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 198136.91,
+            "missed_fraud_count": 2,
+            "missed_fraud_usd": 3724.3,
+            "review_rate": 0.01344636334041019,
+            "auto_block_fpr": 0.0030468367459104036,
+            "false_block_count": 3049,
+            "fraud_auto_blocked_count": 661,
+            "guardrails_pass": true
+          }
+        },
+        "oot": {
+          "thresholds": {
+            "total_cost_usd": 917904.77,
+            "missed_fraud_count": 12,
+            "missed_fraud_usd": 458206.25,
+            "review_rate": 0.0072951232648239194,
+            "auto_block_fpr": 0.0027244716308708165,
+            "false_block_count": 1558,
+            "fraud_auto_blocked_count": 3679,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 682808.67,
+            "missed_fraud_count": 24,
+            "missed_fraud_usd": 287805.55,
+            "review_rate": 0.015040219600757484,
+            "auto_block_fpr": 0.0033767360200330854,
+            "false_block_count": 1931,
+            "fraud_auto_blocked_count": 3646,
+            "guardrails_pass": true
+          }
+        }
+      },
+      "trees": 567
+    },
+    "amount_sqrt": {
+      "calibration": "isotonic",
+      "val": {
+        "average_precision": 0.9462005462720634,
+        "usd_recall_top_1pct": 0.9999489657479516
+      },
+      "test": {
+        "average_precision": 0.9376724483611447,
+        "usd_recall_top_1pct": 0.999963388668797
+      },
+      "oot": {
+        "average_precision": 0.978816387943698,
+        "usd_recall_top_1pct": 0.9993458915476772
+      },
+      "catch_100pct": {
+        "tau_review": 0.0008875739644970414,
+        "tau_block": 0.5,
+        "review_price": 3.0,
+        "block_price": 3.0,
+        "val": {
+          "thresholds": {
+            "total_cost_usd": 85083.26,
+            "missed_fraud_count": 4,
+            "missed_fraud_usd": 52576.26,
+            "review_rate": 0.008050780451298973,
+            "auto_block_fpr": 2.922806660370874e-05,
+            "false_block_count": 29,
+            "fraud_auto_blocked_count": 540,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 139769.86,
+            "missed_fraud_count": 5,
+            "missed_fraud_usd": 58967.86,
+            "review_rate": 0.020243286064081916,
+            "auto_block_fpr": 1.914942294725745e-05,
+            "false_block_count": 19,
+            "fraud_auto_blocked_count": 513,
+            "guardrails_pass": true
+          }
+        },
+        "test": {
+          "thresholds": {
+            "total_cost_usd": 76205.27,
+            "missed_fraud_count": 2,
+            "missed_fraud_usd": 46208.27,
+            "review_rate": 0.007352809006716691,
+            "auto_block_fpr": 3.2976586623497314e-05,
+            "false_block_count": 33,
+            "fraud_auto_blocked_count": 563,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 127843.17,
+            "missed_fraud_count": 6,
+            "missed_fraud_usd": 50060.17,
+            "review_rate": 0.01931023601288614,
+            "auto_block_fpr": 1.8986519571104515e-05,
+            "false_block_count": 19,
+            "fraud_auto_blocked_count": 533,
+            "guardrails_pass": true
+          }
+        },
+        "oot": {
+          "thresholds": {
+            "total_cost_usd": 478469.28,
+            "missed_fraud_count": 18,
+            "missed_fraud_usd": 452041.28,
+            "review_rate": 0.011035633002658142,
+            "auto_block_fpr": 6.645052758221505e-05,
+            "false_block_count": 38,
+            "fraud_auto_blocked_count": 3072,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 319669.86,
+            "missed_fraud_count": 29,
+            "missed_fraud_usd": 267135.86,
+            "review_rate": 0.022378776559703956,
+            "auto_block_fpr": 3.322526379110752e-05,
+            "false_block_count": 19,
+            "fraud_auto_blocked_count": 2934,
+            "guardrails_pass": true
+          }
+        }
+      },
+      "catch_90pct": {
+        "tau_review": 0.0008875739644970414,
+        "tau_block": 0.0012368583797155227,
+        "review_price": 3.0,
+        "block_price": 3.0,
+        "val": {
+          "thresholds": {
+            "total_cost_usd": 157362.35,
+            "missed_fraud_count": 4,
+            "missed_fraud_usd": 52576.26,
+            "review_rate": 0.0038506360146773394,
+            "auto_block_fpr": 0.004155424779554866,
+            "false_block_count": 4123,
+            "fraud_auto_blocked_count": 616,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 243263.79,
+            "missed_fraud_count": 5,
+            "missed_fraud_usd": 58967.86,
+            "review_rate": 0.01570672718097788,
+            "auto_block_fpr": 0.0036635869691200437,
+            "false_block_count": 3635,
+            "fraud_auto_blocked_count": 609,
+            "guardrails_pass": true
+          }
+        },
+        "test": {
+          "thresholds": {
+            "total_cost_usd": 170590.22,
+            "missed_fraud_count": 2,
+            "missed_fraud_usd": 46208.27,
+            "review_rate": 0.004177210386404444,
+            "auto_block_fpr": 0.0031067941761349443,
+            "false_block_count": 3109,
+            "fraud_auto_blocked_count": 667,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 245696.91,
+            "missed_fraud_count": 6,
+            "missed_fraud_usd": 50060.17,
+            "review_rate": 0.015113053308114953,
+            "auto_block_fpr": 0.0033386295730031676,
+            "false_block_count": 3341,
+            "fraud_auto_blocked_count": 657,
+            "guardrails_pass": true
+          }
+        },
+        "oot": {
+          "thresholds": {
+            "total_cost_usd": 682003.93,
+            "missed_fraud_count": 18,
+            "missed_fraud_usd": 452041.28,
+            "review_rate": 0.005771469275004778,
+            "auto_block_fpr": 0.004287807727147139,
+            "false_block_count": 2452,
+            "fraud_auto_blocked_count": 3688,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 746707.46,
+            "missed_fraud_count": 32,
+            "missed_fraud_usd": 354213.86,
+            "review_rate": 0.016596883198109764,
+            "auto_block_fpr": 0.0038226540340716335,
+            "false_block_count": 2186,
+            "fraud_auto_blocked_count": 3619,
+            "guardrails_pass": true
+          }
+        }
+      },
+      "trees": 658
+    },
+    "amount_linear": {
+      "calibration": "platt",
+      "val": {
+        "average_precision": 0.9327026668041968,
+        "usd_recall_top_1pct": 0.999886957621987
+      },
+      "test": {
+        "average_precision": 0.9320890353123026,
+        "usd_recall_top_1pct": 0.9999450995793051
+      },
+      "oot": {
+        "average_precision": 0.9705830769111544,
+        "usd_recall_top_1pct": 0.99948231636491
+      },
+      "catch_100pct": {
+        "tau_review": 0.00027228834025341716,
+        "tau_block": 0.7,
+        "review_price": 20.0,
+        "block_price": 30.0,
+        "val": {
+          "thresholds": {
+            "total_cost_usd": 130355.51,
+            "missed_fraud_count": 7,
+            "missed_fraud_usd": 93838.51,
+            "review_rate": 0.009068081621799656,
+            "auto_block_fpr": 2.2173016044192836e-05,
+            "false_block_count": 22,
+            "fraud_auto_blocked_count": 492,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 267949.13,
+            "missed_fraud_count": 13,
+            "missed_fraud_usd": 212463.13,
+            "review_rate": 0.013833281461045926,
+            "auto_block_fpr": 1.5117965484676934e-05,
+            "false_block_count": 15,
+            "fraud_auto_blocked_count": 468,
+            "guardrails_pass": true
+          }
+        },
+        "test": {
+          "thresholds": {
+            "total_cost_usd": 96859.72,
+            "missed_fraud_count": 4,
+            "missed_fraud_usd": 63706.72,
+            "review_rate": 0.008165682364243159,
+            "auto_block_fpr": 2.2983681586073886e-05,
+            "false_block_count": 23,
+            "fraud_auto_blocked_count": 530,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 504653.49,
+            "missed_fraud_count": 18,
+            "missed_fraud_usd": 476221.49,
+            "review_rate": 0.006933390321015073,
+            "auto_block_fpr": 1.3990067052392801e-05,
+            "false_block_count": 14,
+            "fraud_auto_blocked_count": 509,
+            "guardrails_pass": true
+          }
+        },
+        "oot": {
+          "thresholds": {
+            "total_cost_usd": 542266.4,
+            "missed_fraud_count": 36,
+            "missed_fraud_usd": 508035.4,
+            "review_rate": 0.014366128667975469,
+            "auto_block_fpr": 2.9727867602569888e-05,
+            "false_block_count": 17,
+            "fraud_auto_blocked_count": 2949,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 1982879.63,
+            "missed_fraud_count": 119,
+            "missed_fraud_usd": 1958498.63,
+            "review_rate": 0.009232266022689763,
+            "auto_block_fpr": 1.7486980942688167e-05,
+            "false_block_count": 10,
+            "fraud_auto_blocked_count": 2828,
+            "guardrails_pass": true
+          }
+        }
+      },
+      "catch_90pct": {
+        "tau_review": 0.00027228834025341716,
+        "tau_block": 0.0011165303346433602,
+        "review_price": 20.0,
+        "block_price": 10.0,
+        "val": {
+          "thresholds": {
+            "total_cost_usd": 182962.25,
+            "missed_fraud_count": 7,
+            "missed_fraud_usd": 93838.51,
+            "review_rate": 0.0051348528388242415,
+            "auto_block_fpr": 0.0038339160469140704,
+            "false_block_count": 3804,
+            "fraud_auto_blocked_count": 615,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 379548.76,
+            "missed_fraud_count": 13,
+            "missed_fraud_usd": 212463.13,
+            "review_rate": 0.010655474339333396,
+            "auto_block_fpr": 0.0022233487906131544,
+            "false_block_count": 2206,
+            "fraud_auto_blocked_count": 594,
+            "guardrails_pass": true
+          }
+        },
+        "test": {
+          "thresholds": {
+            "total_cost_usd": 168744.52,
+            "missed_fraud_count": 4,
+            "missed_fraud_usd": 63706.72,
+            "review_rate": 0.004558681667209248,
+            "auto_block_fpr": 0.0034975167630982,
+            "false_block_count": 3500,
+            "fraud_auto_blocked_count": 665,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 735099.55,
+            "missed_fraud_count": 20,
+            "missed_fraud_usd": 601594.11,
+            "review_rate": 0.004336988933338393,
+            "auto_block_fpr": 0.0019226349292002678,
+            "false_block_count": 1924,
+            "fraud_auto_blocked_count": 645,
+            "guardrails_pass": true
+          }
+        },
+        "oot": {
+          "thresholds": {
+            "total_cost_usd": 719268.69,
+            "missed_fraud_count": 36,
+            "missed_fraud_usd": 508035.4,
+            "review_rate": 0.0074358484337809895,
+            "auto_block_fpr": 0.005760211522521483,
+            "false_block_count": 3294,
+            "fraud_auto_blocked_count": 3661,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 2588049.42,
+            "missed_fraud_count": 123,
+            "missed_fraud_usd": 2211653.72,
+            "review_rate": 0.004996612171858441,
+            "auto_block_fpr": 0.0025251200481241714,
+            "false_block_count": 1444,
+            "fraud_auto_blocked_count": 3542,
+            "guardrails_pass": true
+          }
+        }
+      },
+      "trees": 897
+    },
+    "full_cost_ratio": {
+      "calibration": "platt",
+      "val": {
+        "average_precision": 0.9283232610701901,
+        "usd_recall_top_1pct": 0.9997681249103817
+      },
+      "test": {
+        "average_precision": 0.921847882107528,
+        "usd_recall_top_1pct": 0.9998231907837181
+      },
+      "oot": {
+        "average_precision": 0.975446589288337,
+        "usd_recall_top_1pct": 0.998320052133601
+      },
+      "catch_100pct": {
+        "tau_review": 0.0001735231792769497,
+        "tau_block": 0.7,
+        "review_price": 5.0,
+        "block_price": 3.0,
+        "val": {
+          "thresholds": {
+            "total_cost_usd": 96248.45,
+            "missed_fraud_count": 3,
+            "missed_fraud_usd": 42364.45,
+            "review_rate": 0.01347772966581153,
+            "auto_block_fpr": 1.914942294725745e-05,
+            "false_block_count": 19,
+            "fraud_auto_blocked_count": 486,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 248321.55,
+            "missed_fraud_count": 8,
+            "missed_fraud_usd": 119599.55,
+            "review_rate": 0.03223434590052809,
+            "auto_block_fpr": 3.4267388431934386e-05,
+            "false_block_count": 34,
+            "fraud_auto_blocked_count": 510,
+            "guardrails_pass": true
+          }
+        },
+        "test": {
+          "thresholds": {
+            "total_cost_usd": 252652.29,
+            "missed_fraud_count": 1,
+            "missed_fraud_usd": 205170.29,
+            "review_rate": 0.011746719047400303,
+            "auto_block_fpr": 2.6980843601043258e-05,
+            "false_block_count": 27,
+            "fraud_auto_blocked_count": 527,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 139527.07,
+            "missed_fraud_count": 4,
+            "missed_fraud_usd": 46272.07,
+            "review_rate": 0.02308800003195571,
+            "auto_block_fpr": 4.496807266840543e-05,
+            "false_block_count": 45,
+            "fraud_auto_blocked_count": 542,
+            "guardrails_pass": true
+          }
+        },
+        "oot": {
+          "thresholds": {
+            "total_cost_usd": 1498692.56,
+            "missed_fraud_count": 13,
+            "missed_fraud_usd": 1460223.56,
+            "review_rate": 0.016489167636685835,
+            "auto_block_fpr": 2.0984377131225802e-05,
+            "false_block_count": 12,
+            "fraud_auto_blocked_count": 2845,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 1470766.07,
+            "missed_fraud_count": 44,
+            "missed_fraud_usd": 1425341.07,
+            "review_rate": 0.019128198891572128,
+            "auto_block_fpr": 3.322526379110752e-05,
+            "false_block_count": 19,
+            "fraud_auto_blocked_count": 2958,
+            "guardrails_pass": true
+          }
+        }
+      },
+      "catch_90pct": {
+        "tau_review": 0.0001735231792769497,
+        "tau_block": 0.0007290827664255249,
+        "review_price": 5.0,
+        "block_price": 3.0,
+        "val": {
+          "thresholds": {
+            "total_cost_usd": 177908.84,
+            "missed_fraud_count": 3,
+            "missed_fraud_usd": 42364.45,
+            "review_rate": 0.008067903342287599,
+            "auto_block_fpr": 0.005300358698927733,
+            "false_block_count": 5259,
+            "fraud_auto_blocked_count": 617,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 333996.27,
+            "missed_fraud_count": 8,
+            "missed_fraud_usd": 119599.55,
+            "review_rate": 0.025529223235158733,
+            "auto_block_fpr": 0.004030449598214871,
+            "false_block_count": 3999,
+            "fraud_auto_blocked_count": 609,
+            "guardrails_pass": true
+          }
+        },
+        "test": {
+          "thresholds": {
+            "total_cost_usd": 361426.81,
+            "missed_fraud_count": 1,
+            "missed_fraud_usd": 205170.29,
+            "review_rate": 0.00691341800264833,
+            "auto_block_fpr": 0.004719649049175086,
+            "false_block_count": 4723,
+            "fraud_auto_blocked_count": 671,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 282322.28,
+            "missed_fraud_count": 4,
+            "missed_fraud_usd": 46272.07,
+            "review_rate": 0.017563656771714405,
+            "auto_block_fpr": 0.0029648949246035314,
+            "false_block_count": 2967,
+            "fraud_auto_blocked_count": 659,
+            "guardrails_pass": true
+          }
+        },
+        "oot": {
+          "thresholds": {
+            "total_cost_usd": 2105048.62,
+            "missed_fraud_count": 13,
+            "missed_fraud_usd": 1460223.56,
+            "review_rate": 0.009162772112093678,
+            "auto_block_fpr": 0.005924589143382752,
+            "false_block_count": 3388,
+            "fraud_auto_blocked_count": 3686,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 2341344.44,
+            "missed_fraud_count": 47,
+            "missed_fraud_usd": 1476110.44,
+            "review_rate": 0.01329071040150107,
+            "auto_block_fpr": 0.0030130068164251713,
+            "false_block_count": 1723,
+            "fraud_auto_blocked_count": 3604,
+            "guardrails_pass": true
+          }
+        }
+      },
+      "trees": 996
+    },
+    "deployed_blend": {
+      "calibration": "deployed calibrator",
+      "val": {
+        "average_precision": 0.9522489315351627,
+        "usd_recall_top_1pct": 0.9999489657479512
+      },
+      "test": {
+        "average_precision": 0.9396385020242428,
+        "usd_recall_top_1pct": 1.0
+      },
+      "oot": {
+        "average_precision": 0.9832682930053753,
+        "usd_recall_top_1pct": 0.9993184128348186
+      },
+      "catch_100pct": {
+        "tau_review": 0.00024512769750500204,
+        "tau_block": 0.7,
+        "review_price": 8.0,
+        "block_price": 10.0,
+        "val": {
+          "thresholds": {
+            "total_cost_usd": 62910.41,
+            "missed_fraud_count": 2,
+            "missed_fraud_usd": 16603.41,
+            "review_rate": 0.011606298403642945,
+            "auto_block_fpr": 1.1086508022096418e-05,
+            "false_block_count": 11,
+            "fraud_auto_blocked_count": 509,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 158754.86,
+            "missed_fraud_count": 5,
+            "missed_fraud_usd": 58967.86,
+            "review_rate": 0.02507294855175595,
+            "auto_block_fpr": 6.047186193870773e-06,
+            "false_block_count": 6,
+            "fraud_auto_blocked_count": 486,
+            "guardrails_pass": true
+          }
+        },
+        "test": {
+          "thresholds": {
+            "total_cost_usd": 41756.0,
+            "missed_fraud_count": 0,
+            "missed_fraud_usd": 0.0,
+            "review_rate": 0.01036463461642164,
+            "auto_block_fpr": 1.5988648059877487e-05,
+            "false_block_count": 16,
+            "fraud_auto_blocked_count": 527,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 72675.6,
+            "missed_fraud_count": 3,
+            "missed_fraud_usd": 7448.6,
+            "review_rate": 0.01622051836155089,
+            "auto_block_fpr": 1.1991486044908115e-05,
+            "false_block_count": 12,
+            "fraud_auto_blocked_count": 506,
+            "guardrails_pass": true
+          }
+        },
+        "oot": {
+          "thresholds": {
+            "total_cost_usd": 313416.16,
+            "missed_fraud_count": 5,
+            "missed_fraud_usd": 281955.16,
+            "review_rate": 0.01353220174082246,
+            "auto_block_fpr": 2.0984377131225802e-05,
+            "false_block_count": 12,
+            "fraud_auto_blocked_count": 2948,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 669421.6,
+            "missed_fraud_count": 32,
+            "missed_fraud_usd": 631149.6,
+            "review_rate": 0.016249413645129347,
+            "auto_block_fpr": 6.9947923770752675e-06,
+            "false_block_count": 4,
+            "fraud_auto_blocked_count": 2824,
+            "guardrails_pass": true
+          }
+        }
+      },
+      "catch_90pct": {
+        "tau_review": 0.00024512769750500204,
+        "tau_block": 0.0016616672629965225,
+        "review_price": 5.0,
+        "block_price": 3.0,
+        "val": {
+          "thresholds": {
+            "total_cost_usd": 128350.51,
+            "missed_fraud_count": 2,
+            "missed_fraud_usd": 16603.41,
+            "review_rate": 0.007571339503617463,
+            "auto_block_fpr": 0.003937726076575518,
+            "false_block_count": 3907,
+            "fraud_auto_blocked_count": 619,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 287547.18,
+            "missed_fraud_count": 5,
+            "missed_fraud_usd": 58967.86,
+            "review_rate": 0.02327000885354187,
+            "auto_block_fpr": 0.006483591464195114,
+            "false_block_count": 6433,
+            "fraud_auto_blocked_count": 614,
+            "guardrails_pass": true
+          }
+        },
+        "test": {
+          "thresholds": {
+            "total_cost_usd": 133420.9,
+            "missed_fraud_count": 0,
+            "missed_fraud_usd": 0.0,
+            "review_rate": 0.006695719732450823,
+            "auto_block_fpr": 0.0035444834167740902,
+            "false_block_count": 3547,
+            "fraud_auto_blocked_count": 670,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 198705.51,
+            "missed_fraud_count": 3,
+            "missed_fraud_usd": 7448.6,
+            "review_rate": 0.016250476839101007,
+            "auto_block_fpr": 0.004050124411667716,
+            "false_block_count": 4053,
+            "fraud_auto_blocked_count": 664,
+            "guardrails_pass": true
+          }
+        },
+        "oot": {
+          "thresholds": {
+            "total_cost_usd": 526380.32,
+            "missed_fraud_count": 5,
+            "missed_fraud_usd": 281955.16,
+            "review_rate": 0.008207230841397522,
+            "auto_block_fpr": 0.004056979578703655,
+            "false_block_count": 2320,
+            "fraud_auto_blocked_count": 3705,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 738408.22,
+            "missed_fraud_count": 26,
+            "missed_fraud_usd": 412871.09,
+            "review_rate": 0.013824076165326013,
+            "auto_block_fpr": 0.0042073676148107735,
+            "false_block_count": 2406,
+            "fraud_auto_blocked_count": 3661,
+            "guardrails_pass": true
+          }
+        }
+      }
+    },
+    "blend_baseline": {
+      "calibration": "platt",
+      "val": {
+        "average_precision": 0.9486782805024088,
+        "usd_recall_top_1pct": 0.9998713291807527
+      },
+      "test": {
+        "average_precision": 0.939593212289531,
+        "usd_recall_top_1pct": 1.0
+      },
+      "oot": {
+        "average_precision": 0.9833221095594802,
+        "usd_recall_top_1pct": 0.9993184128348186
+      },
+      "catch_100pct": {
+        "tau_review": 8.409648826111516e-05,
+        "tau_block": 0.7,
+        "review_price": 5.0,
+        "block_price": 3.0,
+        "val": {
+          "thresholds": {
+            "total_cost_usd": 90137.81,
+            "missed_fraud_count": 1,
+            "missed_fraud_usd": 10211.81,
+            "review_rate": 0.020062992094260507,
+            "auto_block_fpr": 1.5117965484676934e-05,
+            "false_block_count": 15,
+            "fraud_auto_blocked_count": 511,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 201084.54,
+            "missed_fraud_count": 6,
+            "missed_fraud_usd": 78660.54,
+            "review_rate": 0.03069127125378844,
+            "auto_block_fpr": 2.6204473506773354e-05,
+            "false_block_count": 26,
+            "fraud_auto_blocked_count": 530,
+            "guardrails_pass": true
+          }
+        },
+        "test": {
+          "thresholds": {
+            "total_cost_usd": 84848.0,
+            "missed_fraud_count": 0,
+            "missed_fraud_usd": 0.0,
+            "review_rate": 0.02112272390466813,
+            "auto_block_fpr": 1.5988648059877487e-05,
+            "false_block_count": 16,
+            "fraud_auto_blocked_count": 527,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 91605.3,
+            "missed_fraud_count": 2,
+            "missed_fraud_usd": 3724.3,
+            "review_rate": 0.02180377996097409,
+            "auto_block_fpr": 3.2976586623497314e-05,
+            "false_block_count": 33,
+            "fraud_auto_blocked_count": 561,
+            "guardrails_pass": true
+          }
+        },
+        "oot": {
+          "thresholds": {
+            "total_cost_usd": 66076.0,
+            "missed_fraud_count": 0,
+            "missed_fraud_usd": 0.0,
+            "review_rate": 0.0286210670789972,
+            "auto_block_fpr": 2.0984377131225802e-05,
+            "false_block_count": 12,
+            "fraud_auto_blocked_count": 2949,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 459955.09,
+            "missed_fraud_count": 26,
+            "missed_fraud_usd": 412871.09,
+            "review_rate": 0.019972549905314548,
+            "auto_block_fpr": 5.2460942828064504e-05,
+            "false_block_count": 30,
+            "fraud_auto_blocked_count": 3087,
+            "guardrails_pass": true
+          }
+        }
+      },
+      "catch_90pct": {
+        "tau_review": 0.0005157252639154902,
+        "tau_block": 0.0008000107990109937,
+        "review_price": 5.0,
+        "block_price": 3.0,
+        "val": {
+          "thresholds": {
+            "total_cost_usd": 171897.94,
+            "missed_fraud_count": 4,
+            "missed_fraud_usd": 52576.26,
+            "review_rate": 0.004271657687221186,
+            "auto_block_fpr": 0.005429365337730309,
+            "false_block_count": 5387,
+            "fraud_auto_blocked_count": 619,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 314273.07,
+            "missed_fraud_count": 6,
+            "missed_fraud_usd": 78660.54,
+            "review_rate": 0.022715025739734072,
+            "auto_block_fpr": 0.0064271510597189874,
+            "false_block_count": 6377,
+            "fraud_auto_blocked_count": 613,
+            "guardrails_pass": true
+          }
+        },
+        "test": {
+          "thresholds": {
+            "total_cost_usd": 97660.8,
+            "missed_fraud_count": 0,
+            "missed_fraud_usd": 0.0,
+            "review_rate": 0.003807722496619685,
+            "auto_block_fpr": 0.0051493439657842935,
+            "false_block_count": 5153,
+            "fraud_auto_blocked_count": 675,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 198805.51,
+            "missed_fraud_count": 3,
+            "missed_fraud_usd": 7448.6,
+            "review_rate": 0.01626046299828438,
+            "auto_block_fpr": 0.0040541215736826855,
+            "false_block_count": 4057,
+            "fraud_auto_blocked_count": 664,
+            "guardrails_pass": true
+          }
+        },
+        "oot": {
+          "thresholds": {
+            "total_cost_usd": 595798.71,
+            "missed_fraud_count": 8,
+            "missed_fraud_usd": 457596.76,
+            "review_rate": 0.0045744366649872305,
+            "auto_block_fpr": 0.006108202443280977,
+            "false_block_count": 3493,
+            "fraud_auto_blocked_count": 3717,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 738364.22,
+            "missed_fraud_count": 26,
+            "missed_fraud_usd": 412871.09,
+            "review_rate": 0.01380496533991209,
+            "auto_block_fpr": 0.0042073676148107735,
+            "false_block_count": 2406,
+            "fraud_auto_blocked_count": 3661,
+            "guardrails_pass": true
+          }
+        }
+      }
+    },
+    "blend_cost_sensitive": {
+      "calibration": "platt",
+      "val": {
+        "average_precision": 0.9477250308830264,
+        "usd_recall_top_1pct": 0.999871329180753
+      },
+      "test": {
+        "average_precision": 0.9414484770565656,
+        "usd_recall_top_1pct": 1.0000000000000002
+      },
+      "oot": {
+        "average_precision": 0.9840059737573927,
+        "usd_recall_top_1pct": 0.9994631539936089
+      },
+      "catch_100pct": {
+        "tau_review": 0.0003655641560962123,
+        "tau_block": 0.7,
+        "review_price": 5.0,
+        "block_price": 3.0,
+        "val": {
+          "thresholds": {
+            "total_cost_usd": 91888.26,
+            "missed_fraud_count": 4,
+            "missed_fraud_usd": 52576.26,
+            "review_rate": 0.009813430994245701,
+            "auto_block_fpr": 1.6125829850322064e-05,
+            "false_block_count": 16,
+            "fraud_auto_blocked_count": 507,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 202356.54,
+            "missed_fraud_count": 6,
+            "missed_fraud_usd": 78660.54,
+            "review_rate": 0.030996461604938644,
+            "auto_block_fpr": 3.0235930969353868e-05,
+            "false_block_count": 30,
+            "fraud_auto_blocked_count": 534,
+            "guardrails_pass": true
+          }
+        },
+        "test": {
+          "thresholds": {
+            "total_cost_usd": 36782.0,
+            "missed_fraud_count": 0,
+            "missed_fraud_usd": 0.0,
+            "review_rate": 0.009115366102581821,
+            "auto_block_fpr": 1.7987229067362174e-05,
+            "false_block_count": 18,
+            "fraud_auto_blocked_count": 530,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 92009.3,
+            "missed_fraud_count": 2,
+            "missed_fraud_usd": 3724.3,
+            "review_rate": 0.021904640168726147,
+            "auto_block_fpr": 3.2976586623497314e-05,
+            "false_block_count": 33,
+            "fraud_auto_blocked_count": 565,
+            "guardrails_pass": true
+          }
+        },
+        "oot": {
+          "thresholds": {
+            "total_cost_usd": 487017.25,
+            "missed_fraud_count": 9,
+            "missed_fraud_usd": 458206.25,
+            "review_rate": 0.012376865477162564,
+            "auto_block_fpr": 1.0492188565612901e-05,
+            "false_block_count": 6,
+            "fraud_auto_blocked_count": 2958,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 446811.06,
+            "missed_fraud_count": 26,
+            "missed_fraud_usd": 399703.06,
+            "review_rate": 0.020035094424851022,
+            "auto_block_fpr": 3.847135807391397e-05,
+            "false_block_count": 22,
+            "fraud_auto_blocked_count": 3092,
+            "guardrails_pass": true
+          }
+        }
+      },
+      "catch_90pct": {
+        "tau_review": 0.0003655641560962123,
+        "tau_block": 0.0007609402105431476,
+        "review_price": 3.0,
+        "block_price": 3.0,
+        "val": {
+          "thresholds": {
+            "total_cost_usd": 168645.17,
+            "missed_fraud_count": 4,
+            "missed_fraud_usd": 52576.26,
+            "review_rate": 0.004413676959538608,
+            "auto_block_fpr": 0.005305398020755959,
+            "false_block_count": 5264,
+            "fraud_auto_blocked_count": 620,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 321920.46,
+            "missed_fraud_count": 5,
+            "missed_fraud_usd": 58967.86,
+            "review_rate": 0.032994803706199394,
+            "auto_block_fpr": 0.00515824982337177,
+            "false_block_count": 5118,
+            "fraud_auto_blocked_count": 613,
+            "guardrails_pass": true
+          }
+        },
+        "test": {
+          "thresholds": {
+            "total_cost_usd": 93603.73,
+            "missed_fraud_count": 0,
+            "missed_fraud_usd": 0.0,
+            "review_rate": 0.004259096891708092,
+            "auto_block_fpr": 0.004733639116227479,
+            "false_block_count": 4737,
+            "fraud_auto_blocked_count": 674,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 243644.31,
+            "missed_fraud_count": 2,
+            "missed_fraud_usd": 3724.3,
+            "review_rate": 0.025161126678423705,
+            "auto_block_fpr": 0.0032207132935615714,
+            "false_block_count": 3223,
+            "fraud_auto_blocked_count": 661,
+            "guardrails_pass": true
+          }
+        },
+        "oot": {
+          "thresholds": {
+            "total_cost_usd": 606387.87,
+            "missed_fraud_count": 9,
+            "missed_fraud_usd": 458206.25,
+            "review_rate": 0.005557775499921819,
+            "auto_block_fpr": 0.005553865147397762,
+            "false_block_count": 3176,
+            "fraud_auto_blocked_count": 3713,
+            "guardrails_pass": true
+          },
+          "expected_cost": {
+            "total_cost_usd": 648152.48,
+            "missed_fraud_count": 23,
+            "missed_fraud_usd": 305812.17,
+            "review_rate": 0.020318282110530064,
+            "auto_block_fpr": 0.003359249039090397,
+            "false_block_count": 1921,
+            "fraud_auto_blocked_count": 3657,
+            "guardrails_pass": true
+          }
+        }
+      }
+    }
+  },
+  "paired_cost_differences": {
+    "catch_100pct": {
+      "training, XGBoost alone": {
+        "val": {
+          "difference_usd": -7976.55,
+          "low": -50294.53,
+          "high": 54490.17
+        },
+        "test": {
+          "difference_usd": -51199.0,
+          "low": -52100.0,
+          "high": -50306.95
+        },
+        "oot": {
+          "difference_usd": 420600.25,
+          "low": 93407.85,
+          "high": 834610.16
+        }
+      },
+      "training, inside the blend": {
+        "val": {
+          "difference_usd": 1750.45,
+          "low": -40634.4,
+          "high": 66493.38
+        },
+        "test": {
+          "difference_usd": -48066.0,
+          "low": -48908.03,
+          "high": -47178.97
+        },
+        "oot": {
+          "difference_usd": 420941.25,
+          "low": 113307.45,
+          "high": 811707.83
+        }
+      },
+      "decision rule, deployed blend": {
+        "val": {
+          "difference_usd": 95844.45,
+          "low": 53613.8,
+          "high": 162305.69
+        },
+        "test": {
+          "difference_usd": 30919.6,
+          "low": 23123.88,
+          "high": 42249.95
+        },
+        "oot": {
+          "difference_usd": 356005.44,
+          "low": 133741.86,
+          "high": 620605.5
+        }
+      }
+    },
+    "catch_90pct": {
+      "training, XGBoost alone": {
+        "val": {
+          "difference_usd": -17829.26,
+          "low": -69526.83,
+          "high": 43363.92
+        },
+        "test": {
+          "difference_usd": -143232.47,
+          "low": -325213.29,
+          "high": -43188.97
+        },
+        "oot": {
+          "difference_usd": 99871.99,
+          "low": -224819.26,
+          "high": 473089.2
+        }
+      },
+      "training, inside the blend": {
+        "val": {
+          "difference_usd": -3252.77,
+          "low": -8735.22,
+          "high": -657.9
+        },
+        "test": {
+          "difference_usd": -4057.07,
+          "low": -5053.07,
+          "high": -2946.02
+        },
+        "oot": {
+          "difference_usd": 10589.16,
+          "low": -155548.47,
+          "high": 158332.91
+        }
+      },
+      "decision rule, deployed blend": {
+        "val": {
+          "difference_usd": 159196.67,
+          "low": 109989.18,
+          "high": 228163.04
+        },
+        "test": {
+          "difference_usd": 65284.61,
+          "low": 20026.67,
+          "high": 107201.49
+        },
+        "oot": {
+          "difference_usd": 212027.9,
+          "low": -122980.61,
+          "high": 513719.28
+        }
+      }
+    }
+  }
+}

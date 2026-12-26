@@ -1,4 +1,4 @@
-"""Extract reproducible QA transactions across all three champion decisions."""
+"""Save payments of the test period for the demo: some of each decision, with more risky ones than real traffic."""
 
 import argparse
 import json
@@ -13,12 +13,12 @@ from src.models.serving_replay import SPLITS, decisions, request_frame
 
 def generate(root, processed):
     policy = json.loads((root / "artifacts/champion.json").read_text(encoding="utf-8"))
-    with np.load(root / "artifacts/preds/serving_calibrated_v2.npz", allow_pickle=False) as archive:
+    with np.load(root / "artifacts/preds/serving_calibrated_v3.npz", allow_pickle=False) as archive:
         p = archive["test"]
     sample = request_frame(pd.read_parquet(processed / SPLITS["test"]))
     rng = np.random.default_rng(42)
     records = []
-    for code, decision, count in ((0, "AUTO_APPROVE", 7), (1, "MANUAL_REVIEW", 7), (2, "AUTO_BLOCK", 6)):
+    for code, decision, count in ((0, "AUTO_APPROVE", 120), (1, "MANUAL_REVIEW", 90), (2, "AUTO_BLOCK", 30)):
         indices = np.flatnonzero(decisions(p, policy) == code)
         for index in rng.choice(indices, count, replace=False):
             source = sample.iloc[index]
@@ -42,4 +42,4 @@ if __name__ == "__main__":
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--processed-dir", type=Path)
     args = parser.parse_args()
-    generate(args.root, args.processed_dir or args.root / "data/processed/v2")
+    generate(args.root, args.processed_dir or args.root / "data/processed/v3")

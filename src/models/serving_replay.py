@@ -1,4 +1,4 @@
-"""Re-evaluate the deployed model on the chronological v2 holdout splits."""
+"""Score the holdout periods through the API code, compare with training, and set the deployed thresholds."""
 
 import argparse
 import hashlib
@@ -21,8 +21,7 @@ SPLITS = {
     "oot": "oot_drift_stream_features.parquet",
     "train": "train_features.parquet",
 }
-MODEL = "gbdt_dl_blend"
-REVISION = "v2-serving-replay"
+REVISION = "v3-serving-replay"
 
 
 def digest(path):
@@ -59,43 +58,40 @@ def evaluate(root, processed):
     predictions.mkdir(parents=True, exist_ok=True)
     reports.mkdir(parents=True, exist_ok=True)
     predictor = FraudPredictor(artifacts)
-    historical = np.load(predictions / "champion_calibrated.npz", allow_pickle=False)
+    training = np.load(predictions / "champion_calibrated.npz", allow_pickle=False)
     scores, rows, audits = {}, {}, {}
     model_files = (
         "xgb.ubj", "tabular_resnet.onnx", "calibrators.joblib", "dl_scaler.joblib",
         "feature_spec.json", "cleaning_imputers.json", "model_selection_metadata.json",
     )
-    thresholds = predictor.thresholds[MODEL].copy()
+    model = predictor.selection_meta["champion_model_key"]
+    thresholds = predictor.thresholds[model].copy()
     for split in ("val", "test", "oot"):
         path = processed / SPLITS[split]
         rows[split] = pd.read_parquet(path, columns=["step", "amount", "isFraud"])
         chunks = []
         for batch in pq.ParquetFile(path).iter_batches(batch_size=32768):
             _, calibrated, _ = predictor.predict_batch_arrays(request_frame(batch.to_pandas()))
-            chunks.append(calibrated[MODEL])
+            chunks.append(calibrated[model])
         scores[split] = np.concatenate(chunks)
         if not np.isfinite(scores[split]).all():
             raise ValueError(f"Non-finite serving scores for {split}")
         y = rows[split]["isFraud"].to_numpy()
-        old = historical[split]
         score = scores[split]
+        offline = training[split]
+        if offline.shape != score.shape:
+            raise ValueError(f"{split}: the training run scored other rows")
         audit = {
             "rows": len(y), "row_sha256": source_digest(rows[split]), "parquet_sha256": digest(path),
             "average_precision": float(average_precision_score(y, score)),
             "roc_auc": float(roc_auc_score(y, score)),
+            "training_run_average_precision": float(average_precision_score(y, offline)),
+            "training_vs_api_largest_score_gap": float(np.abs(offline - score).max()),
+            "training_vs_api_decision_changes": int((decisions(offline, thresholds) != decisions(score, thresholds)).sum()),
         }
-        if old.shape == score.shape:
-            audit.update(
-                previous_archive_ap_on_replay_rows=float(average_precision_score(y, old)),
-                score_changes_gt_1e_6=int((np.abs(old - score) > 1e-6).sum()),
-                previous_threshold_action_change_rate=float(
-                    (decisions(old, thresholds) != decisions(score, thresholds)).mean()
-                ),
-                largest_score_delta=float(np.abs(old - score).max()),
-            )
         audits[split] = audit
         print(split, audit, flush=True)
-    historical.close()
+    training.close()
 
     val = rows["val"]
     policy = optimize_dual_thresholds(
@@ -116,25 +112,25 @@ def evaluate(root, processed):
     if not audits["val"]["guardrails_pass"]:
         raise ValueError("Selected thresholds break validation guardrails")
 
-    score_path = predictions / "serving_calibrated_v2.npz"
+    score_path = predictions / "serving_calibrated_v3.npz"
     np.savez_compressed(score_path, **scores)
     audit = {
-        "revision": REVISION, "data_version": "v2", "model_name": MODEL,
+        "revision": REVISION, "data_version": "v3", "model_name": model,
         "score_archive_sha256": digest(score_path), "artifact_sha256": {
             name: digest(artifacts / name) for name in model_files
         },
-        "historical_thresholds": thresholds, "thresholds": deployed, "splits": audits,
+        "training_thresholds": thresholds, "thresholds": deployed, "splits": audits,
     }
     (reports / "score_source_check.json").write_text(json.dumps(audit, indent=2) + "\n", encoding="utf-8")
     champion = {
-        "revision": REVISION, "data_version": "v2", "model_name": MODEL,
-        "model_label": "20% XGBoost + 80% TabularResNet",
+        "revision": REVISION, "data_version": "v3", "model_name": model,
+        "model_label": predictor.selection_meta["champion_label"],
         "tau_review": deployed["tau_review"], "tau_block": deployed["tau_block"],
         "test_auc_pr": audits["test"]["average_precision"],
         "threshold_selection": "Lowest estimated cost on validation under review and false-block constraints.",
     }
     (artifacts / "champion.json").write_text(json.dumps(champion, indent=2) + "\n", encoding="utf-8")
-    (reports / "cost_champion_v2.json").write_text(
+    (reports / "cost_champion_v3.json").write_text(
         json.dumps({"champion": champion, "splits": audits}, indent=2) + "\n", encoding="utf-8"
     )
 
@@ -144,7 +140,7 @@ def main():
     parser.add_argument("--root", type=Path, default=Path(os.getenv("FRAUD_OUT_ROOT", ".")))
     parser.add_argument("--processed-dir", type=Path)
     args = parser.parse_args()
-    evaluate(args.root, args.processed_dir or args.root / "data/processed/v2")
+    evaluate(args.root, args.processed_dir or args.root / "data/processed/v3")
 
 
 if __name__ == "__main__":

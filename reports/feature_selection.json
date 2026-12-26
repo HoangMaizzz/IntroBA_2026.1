@@ -1,6 +1,6 @@
 {
-  "data_version": "v2",
-  "created_at": "2026-12-17T14:56:16.010942+00:00",
+  "data_version": "v3",
+  "created_at": "2026-12-26T15:30:50.213828+00:00",
   "sources": [
     "artifacts/feature_spec.json",
     "docs/feature_leakage_checklist.md"
@@ -8,10 +8,10 @@
   "features": [
     {
       "feature": "account_age_days",
-      "source": "Synthetic v2 Design",
+      "source": "Synthetic v3 Design",
       "available_at": "Created -> t",
-      "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "risk_level": "**Caution** (Synth v3)",
+      "reason": "Keep — Generated from customer behaviour and the attack step. See synthetic_data_design.md for its strength.",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -44,10 +44,10 @@
     },
     {
       "feature": "billing_country",
-      "source": "Synthetic v2 Design",
+      "source": "Synthetic v3 Design",
       "available_at": "Session at step t",
-      "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "risk_level": "**Caution** (Synth v3)",
+      "reason": "Keep — Generated from customer behaviour and the attack step. See synthetic_data_design.md for its strength.",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -57,10 +57,10 @@
     },
     {
       "feature": "browser_family",
-      "source": "Synthetic v2 Design",
+      "source": "Synthetic v3 Design",
       "available_at": "Session at step t",
-      "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "risk_level": "**Caution** (Synth v3)",
+      "reason": "Keep — Generated from customer behaviour and the attack step. See synthetic_data_design.md for its strength.",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -70,10 +70,49 @@
     },
     {
       "feature": "channel",
-      "source": "Synthetic v2 Design",
+      "source": "Synthetic v3 Design",
       "available_at": "Session at step t",
-      "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "risk_level": "**Caution** (Synth v3)",
+      "reason": "Keep — Generated from customer behaviour and the attack step. See synthetic_data_design.md for its strength.",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "cust_amount_ratio_to_hist",
+      "source": "Derived (Synthetic customer_id)",
+      "available_at": "step <= t - 1 (past-only)",
+      "risk_level": "**Caution** (Synth entity)",
+      "reason": "Keep — Summary of history from before the payment. Production needs an online store.",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "cust_hist_amount_mean",
+      "source": "Derived (Synthetic customer_id)",
+      "available_at": "step <= t - 1 (past-only)",
+      "risk_level": "**Caution** (Synth entity)",
+      "reason": "Keep — Summary of history from before the payment. Production needs an online store.",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "cust_hist_tx_count",
+      "source": "Derived (Synthetic customer_id)",
+      "available_at": "step <= t - 1 (past-only)",
+      "risk_level": "**Caution** (Synth entity)",
+      "reason": "Keep — Summary of history from before the payment. Production needs an online store.",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -83,7 +122,7 @@
     },
     {
       "feature": "customer_id",
-      "source": "Synthetic v2 ID",
+      "source": "Synthetic v3 ID",
       "available_at": "At step t",
       "risk_level": "Identifier",
       "reason": "Dropped — Entity history anchor only, never fed directly to models.",
@@ -95,7 +134,7 @@
       "source": "Derived (PaySim nameDest)",
       "available_at": "step <= t - 1 (past-only)",
       "risk_level": "Safe",
-      "reason": "Keep — Strictly causal cumulative summary excluding step >= t; zero target leakage (requires Redis/Feast in prod).",
+      "reason": "Keep — Summary of history from before the payment. Production needs an online store.",
       "keep": true,
       "ablation_groups": [
         "A_paysim_only",
@@ -109,7 +148,7 @@
       "source": "Derived (PaySim nameDest)",
       "available_at": "step <= t - 1 (past-only)",
       "risk_level": "Safe",
-      "reason": "Keep — Strictly causal cumulative summary excluding step >= t; zero target leakage (requires Redis/Feast in prod).",
+      "reason": "Keep — Summary of history from before the payment. Production needs an online store.",
       "keep": true,
       "ablation_groups": [
         "A_paysim_only",
@@ -123,7 +162,7 @@
       "source": "Derived (PaySim nameDest)",
       "available_at": "step <= t - 1 (past-only)",
       "risk_level": "Safe",
-      "reason": "Keep — Strictly causal cumulative summary excluding step >= t; zero target leakage (requires Redis/Feast in prod).",
+      "reason": "Keep — Summary of history from before the payment. Production needs an online store.",
       "keep": true,
       "ablation_groups": [
         "A_paysim_only",
@@ -137,7 +176,7 @@
       "source": "Derived (Synthetic device_id)",
       "available_at": "step <= t - 1 (past-only)",
       "risk_level": "**Caution** (Synth entity)",
-      "reason": "Keep — Strictly causal cumulative summary excluding step >= t; zero target leakage (requires Redis/Feast in prod).",
+      "reason": "Keep — Summary of history from before the payment. Production needs an online store.",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -150,7 +189,7 @@
       "source": "Derived (Synthetic device_id)",
       "available_at": "step <= t - 1 (past-only)",
       "risk_level": "**Caution** (Synth entity)",
-      "reason": "Keep — Strictly causal cumulative summary excluding step >= t; zero target leakage (requires Redis/Feast in prod).",
+      "reason": "Keep — Summary of history from before the payment. Production needs an online store.",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -163,7 +202,20 @@
       "source": "Derived (Synthetic device_id)",
       "available_at": "step <= t - 1 (past-only)",
       "risk_level": "**Caution** (Synth entity)",
-      "reason": "Keep — Strictly causal cumulative summary excluding step >= t; zero target leakage (requires Redis/Feast in prod).",
+      "reason": "Keep — Summary of history from before the payment. Production needs an online store.",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "dev_other_customers",
+      "source": "Derived (Synthetic device_id)",
+      "available_at": "step <= t - 1 (past-only)",
+      "risk_level": "**Caution** (Synth entity)",
+      "reason": "Keep — Summary of history from before the payment. Production needs an online store.",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -176,7 +228,20 @@
       "source": "Derived (Synthetic device_id)",
       "available_at": "step <= t - 1 (past-only)",
       "risk_level": "**Caution** (Synth entity)",
-      "reason": "Keep — Strictly causal cumulative summary excluding step >= t; zero target leakage (requires Redis/Feast in prod).",
+      "reason": "Keep — Summary of history from before the payment. Production needs an online store.",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
+      "feature": "device_age_hours",
+      "source": "Synthetic v3 Design",
+      "available_at": "First use of the device -> t",
+      "risk_level": "**Caution** (Synth v3)",
+      "reason": "Keep — Generated from customer behaviour and the attack step. See synthetic_data_design.md for its strength.",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -186,7 +251,7 @@
     },
     {
       "feature": "device_id",
-      "source": "Synthetic v2 ID",
+      "source": "Synthetic v3 ID",
       "available_at": "At step t",
       "risk_level": "Identifier",
       "reason": "Dropped — Used strictly for past-only velocity, never raw.",
@@ -197,8 +262,8 @@
       "feature": "failed_attempts_x_log_amount",
       "source": "Derived (Mixed/Synth)",
       "available_at": "At step t",
-      "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v2 design assumptions.",
+      "risk_level": "**Caution** (Synth v3)",
+      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v3 design assumptions.",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -208,10 +273,10 @@
     },
     {
       "feature": "failed_payment_attempts_24h",
-      "source": "Synthetic v2 Design",
+      "source": "Synthetic v3 Design",
       "available_at": "Rolling 24h < t",
-      "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "risk_level": "**Caution** (Synth v3)",
+      "reason": "Keep — Generated from customer behaviour and the attack step. See synthetic_data_design.md for its strength.",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -251,8 +316,8 @@
       "feature": "ip_billing_mismatch",
       "source": "Derived (Mixed/Synth)",
       "available_at": "At step t",
-      "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v2 design assumptions.",
+      "risk_level": "**Caution** (Synth v3)",
+      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v3 design assumptions.",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -262,10 +327,10 @@
     },
     {
       "feature": "ip_country",
-      "source": "Synthetic v2 Design",
+      "source": "Synthetic v3 Design",
       "available_at": "Session at step t",
-      "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "risk_level": "**Caution** (Synth v3)",
+      "reason": "Keep — Generated from customer behaviour and the attack step. See synthetic_data_design.md for its strength.",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -277,8 +342,8 @@
       "feature": "ip_mismatch_div_account_age",
       "source": "Derived (Mixed/Synth)",
       "available_at": "At step t",
-      "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v2 design assumptions.",
+      "risk_level": "**Caution** (Synth v3)",
+      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v3 design assumptions.",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -288,10 +353,10 @@
     },
     {
       "feature": "ip_to_billing_distance_km",
-      "source": "Synthetic v2 Design",
+      "source": "Synthetic v3 Design",
       "available_at": "Session at step t",
-      "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "risk_level": "**Caution** (Synth v3)",
+      "reason": "Keep — Generated from customer behaviour and the attack step. See synthetic_data_design.md for its strength.",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -344,8 +409,8 @@
       "feature": "is_first_customer_tx",
       "source": "Derived (Mixed/Synth)",
       "available_at": "At step t",
-      "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v2 design assumptions.",
+      "risk_level": "**Caution** (Synth v3)",
+      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v3 design assumptions.",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -385,8 +450,8 @@
       "feature": "is_missing_age_sentinel",
       "source": "Derived (Mixed/Synth)",
       "available_at": "At step t",
-      "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v2 design assumptions.",
+      "risk_level": "**Caution** (Synth v3)",
+      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v3 design assumptions.",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -398,8 +463,8 @@
       "feature": "is_missing_browser",
       "source": "Derived (Mixed/Synth)",
       "available_at": "At step t",
-      "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v2 design assumptions.",
+      "risk_level": "**Caution** (Synth v3)",
+      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v3 design assumptions.",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -411,8 +476,8 @@
       "feature": "is_missing_geoip",
       "source": "Derived (Mixed/Synth)",
       "available_at": "At step t",
-      "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v2 design assumptions.",
+      "risk_level": "**Caution** (Synth v3)",
+      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v3 design assumptions.",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -422,10 +487,10 @@
     },
     {
       "feature": "is_new_device",
-      "source": "Synthetic v2 Design",
+      "source": "Synthetic v3 Design",
       "available_at": "Customer device history < t",
-      "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "risk_level": "**Caution** (Synth v3)",
+      "reason": "Keep — Generated from customer behaviour and the attack step. See synthetic_data_design.md for its strength.",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -435,10 +500,10 @@
     },
     {
       "feature": "is_night_tx",
-      "source": "Synthetic v2 Design",
+      "source": "Synthetic v3 Design",
       "available_at": "Session at step t",
-      "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "risk_level": "**Caution** (Synth v3)",
+      "reason": "Keep — Generated from customer behaviour and the attack step. See synthetic_data_design.md for its strength.",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -451,8 +516,8 @@
       "source": "Derived (PaySim Raw)",
       "available_at": "At step t",
       "risk_level": "Safe",
-      "reason": "Pruned (Zero-Gain / <=0 Perm) — Computed strictly from pre-auth inputs / Train cutoffs.",
-      "keep": false,
+      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs.",
+      "keep": true,
       "ablation_groups": [
         "A_paysim_only",
         "C_full",
@@ -506,8 +571,8 @@
       "feature": "new_device_x_shipping_mismatch",
       "source": "Derived (Mixed/Synth)",
       "available_at": "At step t",
-      "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v2 design assumptions.",
+      "risk_level": "**Caution** (Synth v3)",
+      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v3 design assumptions.",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -558,11 +623,24 @@
       ]
     },
     {
+      "feature": "prior_tx_count_1h",
+      "source": "Synthetic v3 Design",
+      "available_at": "Earlier payments in the last hour",
+      "risk_level": "**Caution** (Synth v3)",
+      "reason": "Keep — Generated from customer behaviour and the attack step. See synthetic_data_design.md for its strength.",
+      "keep": true,
+      "ablation_groups": [
+        "B_synthetic_only",
+        "C_full",
+        "D_full_no_balance"
+      ]
+    },
+    {
       "feature": "prior_tx_count_24h",
-      "source": "Synthetic v2 Design",
+      "source": "Synthetic v3 Design",
       "available_at": "Rolling 24h < t",
-      "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "risk_level": "**Caution** (Synth v3)",
+      "reason": "Keep — Generated from customer behaviour and the attack step. See synthetic_data_design.md for its strength.",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -572,10 +650,10 @@
     },
     {
       "feature": "shipping_billing_mismatch",
-      "source": "Synthetic v2 Design",
+      "source": "Synthetic v3 Design",
       "available_at": "Session at step t",
-      "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "risk_level": "**Caution** (Synth v3)",
+      "reason": "Keep — Generated from customer behaviour and the attack step. See synthetic_data_design.md for its strength.",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -585,10 +663,10 @@
     },
     {
       "feature": "shipping_country",
-      "source": "Synthetic v2 Design",
+      "source": "Synthetic v3 Design",
       "available_at": "Session at step t",
-      "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "risk_level": "**Caution** (Synth v3)",
+      "reason": "Keep — Generated from customer behaviour and the attack step. See synthetic_data_design.md for its strength.",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -600,8 +678,8 @@
       "feature": "shipping_country_mismatch",
       "source": "Derived (Mixed/Synth)",
       "available_at": "At step t",
-      "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v2 design assumptions.",
+      "risk_level": "**Caution** (Synth v3)",
+      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v3 design assumptions.",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -611,10 +689,10 @@
     },
     {
       "feature": "time_since_last_tx_hours",
-      "source": "Synthetic v2 Design",
+      "source": "Synthetic v3 Design",
       "available_at": "step(t) - step(prev)",
-      "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+      "risk_level": "**Caution** (Synth v3)",
+      "reason": "Keep — Generated from customer behaviour and the attack step. See synthetic_data_design.md for its strength.",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",
@@ -654,8 +732,8 @@
       "feature": "velocity_burst_score",
       "source": "Derived (Mixed/Synth)",
       "available_at": "24h prior + t",
-      "risk_level": "**Caution** (Synth v2)",
-      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v2 design assumptions.",
+      "risk_level": "**Caution** (Synth v3)",
+      "reason": "Keep — Computed strictly from pre-auth inputs / Train cutoffs. Inherits Synthetic v3 design assumptions.",
       "keep": true,
       "ablation_groups": [
         "B_synthetic_only",

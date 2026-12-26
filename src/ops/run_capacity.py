@@ -1,4 +1,4 @@
-"""Evaluate staffing and triage on the v2 PaySim champion contract."""
+"""Evaluate staffing and triage on the v3 PaySim champion contract."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ def _load_inputs(root, data_version, processed=None):
     if serving:
         from src.models.serving_replay import digest
         summary_path = root / "artifacts/champion.json"
-        scores_path = root / "artifacts/preds/serving_calibrated_v2.npz"
+        scores_path = root / "artifacts/preds/serving_calibrated_v3.npz"
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         if digest(scores_path) != audit["score_archive_sha256"]:
             raise ValueError("Serving score archive checksum differs from the replay audit.")
@@ -269,40 +269,46 @@ def _save_figures(report, directory):
     directory.mkdir(parents=True, exist_ok=True)
 
     def save(fig, name):
-        fig.text(0.50, 0.02, "Source: reports/ops_capacity_v2.json (PaySim simulation)",
+        fig.text(0.50, 0.02, "Source: reports/ops_capacity_v3.json (PaySim simulation)",
                  ha="center", fontsize=8)
         fig.tight_layout(rect=(0, 0.06, 1, 1))
         fig.savefig(directory / name, dpi=150)
         plt.close(fig)
 
     rec = report["recommended"]
-    points = report["capacity_curve"][rec["priority_rule"]]
-    n = [p["n_analysts"] for p in points]
+    names = {"prob": "Highest probability first", "expected_loss": "Highest expected loss first",
+             "net_value": "Highest net value first", "fifo": "First in, first out"}
     fig, ax = plt.subplots(figsize=(8, 4))
-    keys = ("incremental_net_usd_per_analyst_hour", "marginal_net_usd_per_analyst_hour")
-    for key, label in zip(keys, ("Incremental savings vs zero staff", "Marginal net savings")):
-        ax.plot(n, [p[key] for p in points], marker="o", label=label)
-    ax.axhline(0, linestyle="--", label="Break-even after staff cost")
-    ax.axvline(rec["n_analysts"], linestyle=":", label="Selected staffing")
-    ax.set(title=f"Validation capacity curve ({rec['priority_rule']})", xlabel="Staffing (analysts)",
-           ylabel="Net savings (USD / analyst-hour)")
-    ax.legend()
+    for rule, color, style in (("prob", "#1f6feb", "-"), ("expected_loss", "#e8590c", "--"), ("fifo", "#868e96", "-")):
+        points = report["capacity_curve"][rule]
+        ax.plot([p["n_analysts"] for p in points], [p["net_usd_saved"] / 1e6 for p in points],
+                color=color, linestyle=style, label=names[rule])
+    ax.axvline(rec["n_analysts"], color="#555555", linestyle=":", linewidth=1)
+    ax.annotate(f"chosen: {rec['n_analysts']}", (rec["n_analysts"], ax.get_ylim()[0]), xytext=(5, 6),
+                textcoords="offset points", fontsize=9)
+    ax.set(title="Net savings by number of analysts, validation", xlabel="Analysts per hour",
+           ylabel="Net savings (USD million)")
+    ax.grid(axis="y", color="#eeeeee")
+    ax.legend(loc="lower right", frameon=False)
     save(fig, "m6_10_capacity_curve.png")
 
-    fig, axes = plt.subplots(1, 2, figsize=(9, 4))
-    for ax, key, label in zip(axes, ("n_fraud_caught", "net_usd_saved"),
-                              ("Frauds stopped (cases)", "Net savings (USD)")):
-        ax.barh(PRIORITY_RULES, [report["rules"][r]["test"][key] for r in PRIORITY_RULES])
+    fig, axes = plt.subplots(1, 2, figsize=(10, 3.6), sharey=True)
+    for ax, key, label, scale, digits in zip(axes, ("n_fraud_caught", "net_usd_saved"),
+                                            ("Frauds stopped", "Net savings (USD million)"), (1, 1e6), (0, 1)):
+        bars = ax.barh([names[r] for r in PRIORITY_RULES],
+                       [report["rules"][r]["test"][key] / scale for r in PRIORITY_RULES], height=0.55, color="#1f6feb")
+        ax.bar_label(bars, fmt=f"%.{digits}f", padding=3, fontsize=9)
+        ax.margins(x=0.12)
         ax.set_xlabel(label)
-    fig.suptitle(f"Priority rules on test at {rec['n_analysts']} analysts")
+    fig.suptitle(f"Priority rules with {rec['n_analysts']} analysts, test")
     save(fig, "m6_11_priority_rules.png")
 
     fig, ax = plt.subplots(figsize=(8, 4))
     timeline = report["test_timeline"]
-    for key, label in (("queue_backlog", "Open at hour end"), ("n_sla_breached", "Expired this hour")):
+    for key, label in (("queue_backlog", "Cases waiting"), ("n_sla_breached", "Cases past the 4-hour limit")):
         ax.plot([row["step"] for row in timeline], [row[key] for row in timeline], label=label)
-    ax.set(title="Analyst queue and SLA breaches on test", xlabel="PaySim step (hours)",
-           ylabel="Transactions (cases)")
+    ax.set(title="Review queue by hour, test", xlabel="PaySim step (hours)",
+           ylabel="Cases")
     ax.legend()
     save(fig, "m6_12_queue_backlog_test.png")
 
@@ -319,7 +325,7 @@ def _write_json(path, payload):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data-version", default="v2", choices=["v2"])
+    parser.add_argument("--data-version", default="v3", choices=["v3"])
     parser.add_argument("--root", type=Path, default=Path(os.getenv("FRAUD_OUT_ROOT", ".")))
     parser.add_argument("--processed-dir", type=Path)
     parser.add_argument("--seed", type=int, default=RANDOM_SEED)
@@ -339,7 +345,7 @@ def main():
                          rec["priority_rule"], rec["n_analysts"])
 
     _save_figures(report, args.root / "reports/figures")
-    _write_json(args.root / "reports/ops_capacity_v2.json", report)
+    _write_json(args.root / "reports/ops_capacity_v3.json", report)
     _write_json(args.root / "artifacts/ops_policy.json", {
         **meta, **asdict(policy), **asdict(params), "staffing_options": result["staffing_options"],
         "cost_of_sla_usd": result["cost_of_sla_usd"],

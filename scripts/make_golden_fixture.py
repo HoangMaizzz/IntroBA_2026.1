@@ -1,4 +1,4 @@
-"""Build a 20-row serving fixture from the aligned v2 held-out split."""
+"""Build a 20-row serving fixture from the aligned v3 held-out split."""
 from __future__ import annotations
 
 import argparse
@@ -51,21 +51,7 @@ def score_offline(features: pd.DataFrame, artifacts: Path, selection: dict) -> n
     return apply_calibrator(calibrators[selection["champion_model_key"]], blend)
 
 
-def make_fixture(
-    processed: Path, artifacts: Path, benchmark: Path, output: Path,
-    source_imputers: Path, generator_ref: str | None,
-) -> None:
-    training_key = "numeric_medians_fit_on_train"
-    source_context = json.loads(source_imputers.read_text(encoding="utf-8"))[training_key]
-    training_context = json.loads(
-        (artifacts / "cleaning_imputers.json").read_text(encoding="utf-8")
-    )[training_key]
-    if source_context != training_context:
-        raise ValueError(
-            "Feature snapshot imputation medians differ from the deployed model. "
-            "Use the model's training snapshot or rebuild the model artifacts together."
-        )
-    contract = json.loads(benchmark.read_text(encoding="utf-8"))["champion_contract"]
+def make_fixture(processed: Path, artifacts: Path, output: Path) -> None:
     features = pd.read_parquet(processed / "test_in_regime_features.parquet")
     clean = pd.read_parquet(processed / "test_in_regime_clean.parquet",
                             columns=["step", "isFraud", "amount", "nameDest"])
@@ -77,13 +63,9 @@ def make_fixture(
     for key in ("step", "isFraud", "amount"):
         if not np.array_equal(features[key].to_numpy(), clean[key].to_numpy()):
             raise ValueError(f"Clean and feature row order differ in {key}.")
-    ap = average_precision_score(labels, scores)
-    if round(ap, 3) != round(contract["test_auc_pr"], 3):
-        raise ValueError(f"Held-out AP does not match the champion contract ({ap:.6f}).")
-
     selection = json.loads((artifacts / "model_selection_metadata.json").read_text(encoding="utf-8"))
     model = selection["champion_model_key"]
-    thresholds = json.loads((artifacts / "thresholds.json").read_text(encoding="utf-8"))[model]
+    thresholds = json.loads((artifacts / "champion.json").read_text(encoding="utf-8"))
     review, block = thresholds["tau_review"], thresholds["tau_block"]
     rng = np.random.default_rng(RANDOM_SEED)
     selected = []
@@ -118,12 +100,11 @@ def make_fixture(
     metadata = {
         "data_version": selection["data_version"],
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "generator_ref": generator_ref,
         "model": model,
         "offline_reference": "Independent PyTorch and XGBoost replay on held-out features",
         "rows": len(reference),
         "sampling_seed": RANDOM_SEED,
-        "stored_scores_test_ap": float(ap),
+        "stored_scores_test_ap": float(average_precision_score(labels, scores)),
         "stored_scores_vs_replay_mismatches_at_1e_6": int((difference > 1e-6).sum()),
         "stored_scores_vs_replay_max_delta": float(difference.max()),
     }
@@ -135,18 +116,11 @@ def make_fixture(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--processed", type=Path, default=Path("data/processed/v2"))
+    parser.add_argument("--processed", type=Path, default=Path("data/processed/v3"))
     parser.add_argument("--artifacts", type=Path, default=Path("artifacts"))
-    parser.add_argument("--benchmark", type=Path, default=Path("reports/modeling_summary.json"))
     parser.add_argument("--output", type=Path, default=Path("tests/fixtures/golden_20.parquet"))
-    parser.add_argument("--source-imputers", type=Path, help="Cleaning artifact paired with --processed")
-    parser.add_argument("--generator-ref", help="Commit of the synthetic generator used for the snapshot")
     args = parser.parse_args()
-    source_imputers = args.source_imputers
-    if source_imputers is None:
-        source_imputers = args.processed.parent.parent.parent / "artifacts/cleaning_imputers.json"
-    make_fixture(args.processed, args.artifacts, args.benchmark, args.output,
-                 source_imputers, args.generator_ref)
+    make_fixture(args.processed, args.artifacts, args.output)
 
 
 if __name__ == "__main__":

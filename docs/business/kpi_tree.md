@@ -14,6 +14,7 @@ flowchart TD
     Priority["Lever: priority rule"] --> Loss
     Staffing["Lever: analyst headcount and review threshold"] --> Review
     OTP["Lever: OTP fallback"] --> Customer
+    Routing["Lever: hourly choice of OTP and analyst"] --> Loss
     Block["Lever: block threshold"] --> Guard
 ```
 
@@ -24,12 +25,14 @@ flowchart TD
 | Net USD saved per analyst-hour | Queue baseline cost less policy cost, divided by staffed hours | `reports/kpi_tree.json`, `operations.net_usd_saved_per_analyst_hour` | Finance and Fraud Ops |
 | L1 Value recall at k | Fraudulent principal at the top k% of a ranking divided by total fraudulent principal | `operations.value_recall_at_k` | Risk |
 | L1 Count recall at k and AP | Fraud cases at the top k% divided by total fraud cases, and AP of the champion score | `operations.value_recall_at_k` | Risk |
-| L2a Review rate | Candidates routed for review divided by all transactions | `reports/ops_capacity_v2.json`, `rules.<priority>.<split>.review_rate` | Fraud Ops |
+| L2a Review rate | Candidates routed for review divided by all transactions | `reports/ops_capacity_v3.json`, `rules.<priority>.<split>.review_rate` | Fraud Ops |
 | L2b Queue wait time p95 | 95th percentile of wait time among completed reviews and SLA expirations | `reports/kpi_tree.json`, `splits.<split>.leading.L2b_queue_wait_hours_p95` | Fraud Ops |
 | L3 Auto-block FPR | Legitimate payments automatically blocked divided by all legitimate payments | `reports/kpi_tree.json`, `splits.<split>.leading.L3_auto_block_fpr` | Payment Ops |
 
-The model-only KPI results use the published benchmark and its approve-all baseline. `operations` uses a baseline that retains auto-blocks. Differences under the two baselines answer different business questions. The capacity report keeps score AP and fraud prevalence beside the queue results. Preserve both count recall and value recall when evaluating the priority rule.
+The model-only KPI results use the replay of the deployed model and its approve-all baseline. `operations` uses a baseline that retains auto-blocks. Differences under the two baselines answer different business questions. The capacity report keeps score AP and fraud prevalence beside the queue results. Preserve both count recall and value recall when evaluating the priority rule.
 
-`python -m src.business.kpi_tree` records the champion benchmark from `reports/modeling_summary.json` and imports queue outcomes when `reports/ops_capacity_v2.json` is available. See the [capacity methodology](../ops_capacity.md) for PaySim assumptions and evidence status. Customer complaints and measured production outcomes need live operational data.
+`python -m src.business.kpi_tree` records the deployed model's results from `reports/score_source_check.json` and imports queue outcomes when `reports/ops_capacity_v3.json` is available. See the [capacity methodology](../ops_capacity.md) for PaySim assumptions and evidence status. Customer complaints and measured production outcomes need live operational data.
 
-The validation-selected policy produces a simulated queue wait p95 of **5 hours** and **12,791.57 USD incremental net saved per analyst-hour versus zero analysts** on test. Read the KPI alongside the SLA breach rate and assumptions before applying it to staffing (reports/kpi_tree.json, reports/ops_capacity_v2.json).
+The validation-selected policy produces a simulated queue wait p95 of **5 hours** and **USD 14,830 of extra net savings per analyst-hour against no analysts** on test. Read the KPI alongside the SLA breach rate and assumptions before applying it to staffing (reports/kpi_tree.json, reports/ops_capacity_v3.json).
+
+The [optimised action policy](../optimal_routing.md) works on the same outcome. It chooses OTP and analyst cases each hour to maximise expected USD saved, and sets headcount where one more review slot is no longer worth its wage.

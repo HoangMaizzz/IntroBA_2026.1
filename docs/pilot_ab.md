@@ -5,7 +5,7 @@
 ## Thiết kế và thời gian
 
 1. **Shadow trong 4 tuần.** Chạy song song hai chính sách, giữ quyết định vận hành theo luật hiện hành. Ghi nhóm tài khoản, điểm, ngưỡng, quyết định giả lập, thời điểm vào/ra hàng đợi, phí xử lý và khiếu nại. Chờ nhãn chargeback đủ 30 ngày để ước tính chi phí nền, phương sai và cỡ mẫu.
-2. **A/B 50/50 theo tài khoản.** Cố định nhóm bằng mã tài khoản ổn định và seed đã lưu. Mọi giao dịch tiếp theo của tài khoản vào cùng nhóm. A dùng luật cũ, B dùng ngưỡng B24. Phân bổ số analyst và giờ trực bằng nhau. Ghi cả giao dịch bị chặn, chuyển OTP và các lần analyst can thiệp. Lấy mẫu kiểm tra ngẫu nhiên ở cả hai nhóm để đánh giá nhãn fraud bị bỏ sót và các giao dịch chặn nhầm.
+2. **A/B 50/50 theo tài khoản.** Cố định nhóm bằng mã tài khoản ổn định và seed đã lưu. Mọi giao dịch tiếp theo của tài khoản vào cùng nhóm. A dùng luật cũ, B dùng hai ngưỡng trong `artifacts/champion.json`. Phân bổ số analyst và giờ trực bằng nhau. Ghi cả giao dịch bị chặn, chuyển OTP và các lần analyst can thiệp. Lấy mẫu kiểm tra ngẫu nhiên ở cả hai nhóm để đánh giá nhãn fraud bị bỏ sót và các giao dịch chặn nhầm.
 3. **Thời gian đo.** Dự kiến tuyển tối thiểu 4 tuần, tiếp tục đến khi đủ cỡ mẫu đã chốt sau shadow. Khóa dữ liệu sau khi giao dịch cuối cùng đủ 30 ngày. So sánh theo nhóm đã phân ban đầu. Gộp theo tài khoản khi ước lượng sai số và khoảng tin cậy.
 
 ## Chỉ số và quy tắc quyết định
@@ -41,3 +41,12 @@ legitimate_transactions_per_arm = ceil(NormalIndPower().solve_power(
     effect_size=abs(proportion_effectsize(0.005, 0.010)),
     alpha=0.05, power=0.80, ratio=1))
 ```
+
+## Đo thêm cho chính sách tối ưu OTP và analyst
+
+[Chính sách tối ưu](optimal_routing.md) chỉ có lợi khi OTP chặn được một phần số fraud mà analyst bỏ sót. Mô phỏng đang giả định tỷ lệ này là 35%. Cần đo trước khi áp dụng.
+
+1. Trong nhóm B, chọn ngẫu nhiên 50% khách hàng được review để gửi OTP ngay. Nhóm còn lại chỉ được review.
+2. Sau khi đủ nhãn, so sánh tỷ lệ fraud lọt qua của hai nửa. Tỷ lệ OTP chặn thêm bằng 1 trừ tỷ số giữa hai tỷ lệ lọt.
+3. Ghi tỷ lệ khách hợp lệ bỏ giao dịch vì OTP để thay cho chi phí giả định 1 USD.
+4. Chuyển sang chính sách tối ưu nếu cận dưới 95% của tỷ lệ chặn thêm lớn hơn 0 và chi phí khách bỏ giao dịch không vượt phần tiết kiệm.

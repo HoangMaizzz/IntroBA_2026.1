@@ -249,6 +249,10 @@ def clean_and_split(
         "fraud_count": int(total_fraud_after),
         "total_nan_cells": int(total_nan_after),
         "exact_duplicates": after_checks["dup_rows"],
+        "ip_country_missing": after_checks["ip_country_nan"],
+        "ip_distance_missing": after_checks["ip_distance_nan"],
+        "browser_family_missing": after_checks["browser_nan"],
+        "channel_noncanonical": after_checks["channel_noncanonical"],
         "account_age_negative_sentinel": after_checks["age_neg"],
         "ip_distance_negative_sentinel": after_checks["dist_neg"],
         "channel_unique_clean": int(splits["train"]["channel"].nunique()),
@@ -295,7 +299,6 @@ def clean_and_split(
         after_checks["dist_neg"], after_checks["channel_noncanonical"],
         after_audit["leakage_cols_present"]]
     
-    after_vals = [0, 0, 0, 0, 0, 0, 0]
     y_idx = np.arange(len(issues))
     axes[0].barh(y_idx - 0.18, before_vals, height=0.35, color="#C53030", label="Before Cleaning")
     axes[0].barh(y_idx + 0.18, after_vals, height=0.35, color="#2F855A", label="After Cleaning")
@@ -373,12 +376,12 @@ Following the Module 2 EDA specifications, we executed a strictly **zero-leakage
 | Total Rows | {b['rows']:,} | {a['rows']:,} | Zero rows dropped; preserves rare fraud labels |
 | Total Fraud Labels | {b['fraud_count']:,} | {a['fraud_count']:,} | 100% label integrity maintained |
 | Exact Duplicate Rows | {b['exact_duplicates']:,} | {a['exact_duplicates']:,} | Exact duplicates dropped (first kept), recomputed after cleaning |
-| `ip_country` Missing | {b['ip_country_missing']:,} | 0 | Imputed with `'Unknown'` + `is_missing_geoip` flag |
-| `ip_to_billing_distance_km` Missing | {b['ip_distance_missing']:,} | 0 | Train-median (`{imp['ip_to_billing_distance_km']:.2f} km`) + `is_missing_geoip` flag |
-| `browser_family` Missing | {b['browser_family_missing']:,} | 0 | Imputed with `'Unknown'` + `is_missing_browser` flag |
-| `account_age_days < 0` Sentinel | {b['account_age_negative_sentinel']:,} | 0 | Sentinel `-1.0` -> `NaN` -> Train-median (`{imp['account_age_days']:.2f}d`) + `is_missing_age_sentinel` |
-| `ip_to_billing_distance_km < 0` Sentinel | {b['ip_distance_negative_sentinel']:,} | 0 | Sentinel `-999.0` -> `NaN` -> Train-median + `is_missing_geoip` |
-| `channel` Unique / Non-Canonical | {b['channel_unique_raw']} ({b['channel_noncanonical']:,} noisy) | {a['channel_unique_clean']} (0 noisy) | Normalized via `strip().lower()` (`mobile_app`, `web`, `mobile_web`) |
+| `ip_country` Missing | {b['ip_country_missing']:,} | {a['ip_country_missing']} | Imputed with `'Unknown'` + `is_missing_geoip` flag |
+| `ip_to_billing_distance_km` Missing | {b['ip_distance_missing']:,} | {a['ip_distance_missing']} | Train-median (`{imp['ip_to_billing_distance_km']:.2f} km`) + `is_missing_geoip` flag |
+| `browser_family` Missing | {b['browser_family_missing']:,} | {a['browser_family_missing']} | Imputed with `'Unknown'` + `is_missing_browser` flag |
+| `account_age_days < 0` Sentinel | {b['account_age_negative_sentinel']:,} | {a['account_age_negative_sentinel']} | Sentinel `-1.0` -> `NaN` -> Train-median (`{imp['account_age_days']:.2f}d`) + `is_missing_age_sentinel` |
+| `ip_to_billing_distance_km < 0` Sentinel | {b['ip_distance_negative_sentinel']:,} | {a['ip_distance_negative_sentinel']} | Sentinel `-999.0` -> `NaN` -> Train-median + `is_missing_geoip` |
+| `channel` Unique / Non-Canonical | {b['channel_unique_raw']} ({b['channel_noncanonical']:,} noisy) | {a['channel_unique_clean']} ({a['channel_noncanonical']} noisy) | Normalized via `strip().lower()` (`mobile_app`, `web`, `mobile_web`) |
 | `amount <= 0` Rows | {b['amount_le_zero_retained']:,} ({b['amount_le_zero_fraud_count']} fraud) | {b['amount_le_zero_retained']:,} | **Retained**: 100% are confirmed `CASH_OUT` frauds |
 | Leakage / Post-Settlement Columns | 3 (`isFlaggedFraud`, `newbalanceOrig`, `newbalanceDest`) | {a['leakage_cols_present']} | Dropped to prevent target/post-tx leakage in real-time scoring |
 | Total `NaN` Cells Across Dataset | {b['ip_country_missing'] + b['ip_distance_missing'] + b['browser_family_missing']:,} | {a['total_nan_cells']} | Clean dataset ready for Module 4 |
@@ -388,7 +391,7 @@ Following the Module 2 EDA specifications, we executed a strictly **zero-leakage
 ---
 
 ## 3. Outlier Retention Policy
-In line with Module 2 Stage 3 findings (`amount > p99` exhibits **~24x fraud lift**, `ip_to_billing_distance_km > p99` exhibits **~4.3x lift**), **no upper-tail outliers were winsorized or removed** in Module 3. Instead, heavy-tailed skewness is handled cleanly in Module 4 via `log1p + RobustScaler` for Linear/DL models and explicit tail indicators (`is_extreme_amount`).
+In line with Module 2 Stage 3 findings (`amount > p99` exhibits **~24x fraud lift**, `ip_to_billing_distance_km > p99` exhibits **~1.4x lift**), **no upper-tail outliers were winsorized or removed** in Module 3. Instead, heavy-tailed skewness is handled cleanly in Module 4 via `log1p + RobustScaler` for Linear/DL models and explicit tail indicators (`is_extreme_amount`).
 
 ---
 

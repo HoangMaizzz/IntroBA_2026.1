@@ -18,6 +18,7 @@ from imblearn.under_sampling import RandomUnderSampler
 from lightgbm import LGBMClassifier, early_stopping
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import average_precision_score
 from sklearn.tree import DecisionTreeClassifier, export_text, plot_tree
 from xgboost import XGBClassifier
 
@@ -31,6 +32,7 @@ from src.config import (
     PREDS_DIR,
     PROCESSED_DATA_DIR,
     RANDOM_SEED,
+    TUNE_MIN_STEP,
     XGB_DEVICE,
 )
 
@@ -64,6 +66,15 @@ def _build_tree_df(
             categories=list(range(unk + 1)),
         )
     return out
+
+
+def _refit_xgb(tuned: XGBClassifier, strategy: str, X: pd.DataFrame, y: np.ndarray, resampled) -> XGBClassifier:
+    """Refit the chosen strategy on all of train with the number of trees found on the tuning window."""
+    trees = int(tuned.best_iteration) + 1
+    params = {**tuned.get_params(), "n_estimators": trees, "early_stopping_rounds": None}
+    model = XGBClassifier(**params).fit(*(resampled if strategy == "smote_hybrid_m4" else (X, y)))
+    model.get_booster().set_attr(best_iteration=str(trees - 1))
+    return model
 
 
 def _measure_single_tx_latency_ms(predict_fn, sample_input, n_repeats: int = 200) -> float:
@@ -233,7 +244,7 @@ def _render_cost_decision_tree_and_doc(
 ## 1. Interpretable Shallow Decision Tree Baseline (`max_depth=4`, `min_samples_leaf=500`)
 - **Validation AUC-PR:** `{dt_meta['val_raw_metrics']['auc_pr']:.5f}` | **Test AUC-PR:** `{dt_meta['test_raw_metrics']['auc_pr']:.5f}`
 - **Structure:** Depth `{dt_meta['tree_depth']}`, `{dt_meta['n_leaves']}` leaf nodes, single-row CPU latency `{dt_meta['latency_ms_per_tx']} ms`.
-- **Visualizations:** [Shallow Tree](../../reports/figures/m5_00_shallow_tree.png) | [Cost Decision Tree](../../reports/figures/m5_00b_cost_decision_tree.png) | Full text rules: `reports/decision_tree_rules.txt`.
+- **Visualizations:** [Shallow Tree](../reports/figures/m5_00_shallow_tree.png) | [Cost Decision Tree](../reports/figures/m5_00b_cost_decision_tree.png) | Full text rules: `reports/decision_tree_rules.txt`.
 
 ### Top 3 Human-Readable Analyst Rules (`IF - THEN`)
 {rule_lines}
@@ -286,6 +297,7 @@ def train_classical_models(
     oot_df = pd.read_parquet(proc_p / "oot_drift_stream_features.parquet")
 
     y_train = train_df["isFraud"].to_numpy(dtype=np.int8)
+    tune = (train_df["step"] >= TUNE_MIN_STEP).to_numpy()  # early stopping and strategy choice, not validation
     y_val = val_df["isFraud"].to_numpy(dtype=np.int8)
     y_test = test_df["isFraud"].to_numpy(dtype=np.int8)
     y_oot = oot_df["isFraud"].to_numpy(dtype=np.int8)
@@ -442,12 +454,17 @@ def train_classical_models(
     print(f"  -> RF Val AUC-PR={training_meta['rf']['val_raw_metrics']['auc_pr']:.5f}, Test AUC-PR={training_meta['rf']['test_raw_metrics']['auc_pr']:.5f}")
     del X_tr_rf, X_va_rf, X_te_rf, X_oo_rf, rf
 
-    # Prepare Module 4 winning SMOTE Hybrid dataset (RUS 1:40 -> SMOTE 1:10) for GBDT comparison
-    X_tr_numcat = X_tr_tree.copy()
+    # Boosting: choose the imbalance strategy and the number of trees on the tuning window
+    # (last 40 hours of train), then refit that choice on all of train.
+    X_fit, y_fit = X_tr_tree[~tune], y_train[~tune]
+    X_tune, y_tune = X_tr_tree[tune], y_train[tune]
+
+    # SMOTE Hybrid candidate (RUS 1:40 -> SMOTE 1:10)
+    X_tr_numcat = X_fit.copy()
     for c in cat_cols:
         X_tr_numcat[c] = X_tr_numcat[c].astype(np.int32)
     rus_pre = RandomUnderSampler(sampling_strategy=1.0 / 40.0, random_state=seed)
-    X_pre, y_pre = rus_pre.fit_resample(X_tr_numcat, y_train)
+    X_pre, y_pre = rus_pre.fit_resample(X_tr_numcat, y_fit)
     smote = SMOTE(sampling_strategy=1.0 / 10.0, random_state=seed, k_neighbors=5)
     X_sm_raw, y_sm = smote.fit_resample(X_pre, y_pre)
     del X_tr_numcat, X_pre, y_pre
@@ -463,19 +480,20 @@ def train_classical_models(
     # -------------------------------------------------------------------------
     # 3. XGBoost (GPU hist, full 3.79M + Module 4 SMOTE Hybrid candidate)
     # -------------------------------------------------------------------------
-    print("[m5-ml] 3/4 Training XGBoost (CUDA hist)...")
+    print("[m5-ml] 3/4 Training XGBoost...")
     t_m = time.time()
     n_pos = int(y_train.sum())
     n_neg = int(len(y_train) - n_pos)
     sqrt_spw = float(np.sqrt(n_neg / max(1, n_pos)))
 
     best_xgb = None
+    xgb_tuning: Dict[str, float] = {}
     best_xgb_strategy = "full_spw_1.0"
     best_xgb_ap = -1.0
     xgb_candidates = [
-        ("full_spw_1.0", X_tr_tree, y_train, 1.0),
-        ("full_spw_5.0", X_tr_tree, y_train, 5.0),
-        (f"full_spw_{sqrt_spw:.1f}", X_tr_tree, y_train, sqrt_spw),
+        ("full_spw_1.0", X_fit, y_fit, 1.0),
+        ("full_spw_5.0", X_fit, y_fit, 5.0),
+        (f"full_spw_{sqrt_spw:.1f}", X_fit, y_fit, sqrt_spw),
         ("smote_hybrid_m4", X_sm_tree, y_sm, 1.0),
     ]
     for strat_name, X_c, y_c, spw in xgb_candidates:
@@ -494,15 +512,16 @@ def train_classical_models(
             early_stopping_rounds=50,
             random_state=seed,
         )
-        cand.fit(X_c, y_c, eval_set=[(X_va_tree, y_val)], verbose=False)
-        p_va_cand = cand.predict_proba(X_va_tree)[:, 1]
-        ap_cand = compute_classification_metrics(y_val, p_va_cand)["auc_pr"]
-        print(f"    XGB ({strat_name}, best_iter={cand.best_iteration}) Val AUC-PR={ap_cand:.5f}")
+        cand.fit(X_c, y_c, eval_set=[(X_tune, y_tune)], verbose=False)
+        ap_cand = float(average_precision_score(y_tune, cand.predict_proba(X_tune)[:, 1]))
+        xgb_tuning[strat_name] = round(ap_cand, 5)
+        print(f"    XGB ({strat_name}, best_iter={cand.best_iteration}) Tuning AUC-PR={ap_cand:.5f}")
         if ap_cand > best_xgb_ap:
             best_xgb_ap = ap_cand
             best_xgb = cand
             best_xgb_strategy = strat_name
 
+    best_xgb = _refit_xgb(best_xgb, best_xgb_strategy, X_tr_tree, y_train, (X_sm_tree, y_sm))
     fit_sec_xgb = round(time.time() - t_m, 2)
     p_va_xgb = best_xgb.predict_proba(X_va_tree)[:, 1].astype(np.float32)
     p_te_xgb = best_xgb.predict_proba(X_te_tree)[:, 1].astype(np.float32)
@@ -515,6 +534,7 @@ def train_classical_models(
     training_meta["xgb"] = {
         "fit_seconds": fit_sec_xgb,
         "selected_strategy": best_xgb_strategy,
+        "tuning_window_auc_pr": xgb_tuning,
         "best_iteration": int(best_xgb.best_iteration),
         "latency_ms_per_tx": lat_xgb,
         "artifact_mb": round((art_p / "xgb.joblib").stat().st_size / 1e6, 3),
@@ -530,12 +550,13 @@ def train_classical_models(
     print("[m5-ml] 4/4 Training LightGBM...")
     t_m = time.time()
     best_lgb = None
+    lgb_tuning: Dict[str, float] = {}
     best_lgb_strategy = "full_spw_1.0"
     best_lgb_ap = -1.0
     lgb_candidates = [
-        ("full_spw_1.0", X_tr_tree, y_train, 1.0),
-        ("full_spw_5.0", X_tr_tree, y_train, 5.0),
-        (f"full_spw_{sqrt_spw:.1f}", X_tr_tree, y_train, sqrt_spw),
+        ("full_spw_1.0", X_fit, y_fit, 1.0),
+        ("full_spw_5.0", X_fit, y_fit, 5.0),
+        (f"full_spw_{sqrt_spw:.1f}", X_fit, y_fit, sqrt_spw),
         ("smote_hybrid_m4", X_sm_tree, y_sm, 1.0),
     ]
     for strat_name, X_c, y_c, spw in lgb_candidates:
@@ -544,6 +565,10 @@ def train_classical_models(
             learning_rate=0.05,
             num_leaves=63,
             min_child_samples=50,
+            min_child_weight=0.1,
+            reg_lambda=1.0,
+            max_delta_step=2.0,
+            metric="average_precision",
             subsample=0.8,
             subsample_freq=1,
             colsample_bytree=0.8,
@@ -556,18 +581,21 @@ def train_classical_models(
             X_c,
             y_c,
             categorical_feature=cat_cols,
-            eval_set=[(X_va_tree, y_val)],
-            eval_metric="average_precision",
+            eval_set=[(X_tune, y_tune)],
             callbacks=[early_stopping(50, verbose=False)],
         )
-        p_va_cand = cand.predict_proba(X_va_tree)[:, 1]
-        ap_cand = compute_classification_metrics(y_val, p_va_cand)["auc_pr"]
-        print(f"    LGBM ({strat_name}, best_iter={cand.best_iteration_}) Val AUC-PR={ap_cand:.5f}")
+        ap_cand = float(average_precision_score(y_tune, cand.predict_proba(X_tune)[:, 1]))
+        lgb_tuning[strat_name] = round(ap_cand, 5)
+        print(f"    LGBM ({strat_name}, best_iter={cand.best_iteration_}) Tuning AUC-PR={ap_cand:.5f}")
         if ap_cand > best_lgb_ap:
             best_lgb_ap = ap_cand
             best_lgb = cand
             best_lgb_strategy = strat_name
 
+    lgb_trees = int(best_lgb.best_iteration_)
+    params = {**best_lgb.get_params(), "n_estimators": lgb_trees}
+    rows = (X_sm_tree, y_sm) if best_lgb_strategy == "smote_hybrid_m4" else (X_tr_tree, y_train)
+    best_lgb = LGBMClassifier(**params).fit(*rows, categorical_feature=cat_cols)
     fit_sec_lgb = round(time.time() - t_m, 2)
     p_va_lgb = best_lgb.predict_proba(X_va_tree)[:, 1].astype(np.float32)
     p_te_lgb = best_lgb.predict_proba(X_te_tree)[:, 1].astype(np.float32)
@@ -578,7 +606,8 @@ def train_classical_models(
     training_meta["lgbm"] = {
         "fit_seconds": fit_sec_lgb,
         "selected_strategy": best_lgb_strategy,
-        "best_iteration": int(best_lgb.best_iteration_),
+        "tuning_window_auc_pr": lgb_tuning,
+        "best_iteration": lgb_trees,
         "latency_ms_per_tx": lat_lgb,
         "artifact_mb": round((art_p / "lgbm.joblib").stat().st_size / 1e6, 3),
         "val_raw_metrics": compute_classification_metrics(y_val, p_va_lgb),

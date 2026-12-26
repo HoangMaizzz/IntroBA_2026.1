@@ -1,4 +1,8 @@
-"""LightGBM ablation on common chronological PaySim splits."""
+"""What each group of columns is worth: the same LightGBM trained with and without them.
+
+The number of trees comes from the tuning window (the last days of train), then the model is refitted on
+all of train. Validation is used only for thresholds, and test only for measuring.
+"""
 from __future__ import annotations
 
 import argparse
@@ -14,7 +18,7 @@ import pandas as pd
 from lightgbm import LGBMClassifier, early_stopping
 from sklearn.metrics import average_precision_score
 
-from src.config import OUT_ROOT, RANDOM_SEED
+from src.config import OUT_ROOT, RANDOM_SEED, TUNE_MIN_STEP
 from src.models.metrics_and_cost import evaluate_policy, optimize_dual_thresholds
 
 PAYSIM = (
@@ -29,9 +33,11 @@ SPLITS = {"train": "train_features.parquet", "val": "val_features.parquet",
           "test": "test_in_regime_features.parquet"}
 
 
+SEEDS = (42, 43, 44, 45, 46)
+
+
 def feature_sets(spec: dict) -> dict[str, list[str]]:
-    # Keep A nested within C, including the pre-pruning zero-amount candidate explicitly
-    # requested for A. The production keep/drop audit still uses the active feature list.
+    # Uses every candidate column, also those the production model drops, so that A is part of C.
     full = [*spec["all_candidate_numeric_cols"], *spec["categorical_cols"]]
     missing = set(PAYSIM).difference(full)
     if missing:
@@ -62,7 +68,7 @@ def load_splits(directory: Path, spec: dict, limit_legitimate_train: int | None)
     frames = {}
     counts = {}
     for split, filename in SPLITS.items():
-        frame = pd.read_parquet(directory / filename, columns=cols)
+        frame = pd.read_parquet(directory / filename, columns=[*cols, "step"])
         original_rows = len(frame)
         if limit_legitimate_train is not None and split == "train":
             legit = frame.index[frame["isFraud"].eq(0)]
@@ -80,13 +86,40 @@ def load_splits(directory: Path, spec: dict, limit_legitimate_train: int | None)
     return frames, counts
 
 
+def undersample(y: np.ndarray, seed: int, ratio: int = 20) -> np.ndarray:
+    """Rows for one training draw: every fraud plus `ratio` random legitimate rows per fraud."""
+    fraud, legit = np.flatnonzero(y == 1), np.flatnonzero(y == 0)
+    picked = np.random.default_rng(seed).choice(legit, size=min(len(legit), ratio * len(fraud)), replace=False)
+    return np.sort(np.r_[fraud, picked])
+
+
+def repeat_case(columns: list[str], frames: dict, params: dict, seeds=SEEDS) -> tuple[dict, LGBMClassifier]:
+    """Average a configuration over several training draws, so one unlucky draw cannot decide it."""
+    draws, first_model = [], None
+    for seed in seeds:
+        rows = undersample(frames["train"]["isFraud"].to_numpy(), seed)
+        result, model = run_case(columns, {**frames, "train": frames["train"].iloc[rows]},
+                                 {**params, "random_state": seed})
+        draws.append(result)
+        first_model = first_model or model
+    keys = [k for k, v in draws[0].items() if isinstance(v, (int, float))]
+    summary = {k: float(np.mean([d[k] for d in draws])) for k in keys}
+    summary.update({f"{k}_sd": float(np.std([d[k] for d in draws], ddof=1)) for k in
+                    ("val_ap", "test_ap", "value_recall_at_1pct", "value_recall_at_5pct", "test_cost_usd")})
+    summary.update(n_features=len(columns), features=columns, best_iterations=[d["best_iteration"] for d in draws],
+                   test_ap_by_seed=[d["test_ap"] for d in draws])
+    return summary, first_model
+
+
 def run_case(columns: list[str], frames: dict, params: dict) -> tuple[dict, LGBMClassifier]:
     X = {split: frame[columns] for split, frame in frames.items()}
     y = {split: frame["isFraud"].to_numpy() for split, frame in frames.items()}
     amounts = {split: frame["amount"].to_numpy() for split, frame in frames.items()}
-    model = LGBMClassifier(**params)
-    model.fit(X["train"], y["train"], eval_set=[(X["val"], y["val"])],
-              eval_metric="average_precision", callbacks=[early_stopping(50, first_metric_only=True, verbose=False)])
+    tune = frames["train"]["step"].to_numpy() >= TUNE_MIN_STEP
+    search = LGBMClassifier(**params)
+    search.fit(X["train"][~tune], y["train"][~tune], eval_set=[(X["train"][tune], y["train"][tune])],
+               callbacks=[early_stopping(50, verbose=False)])
+    model = LGBMClassifier(**{**params, "n_estimators": search.best_iteration_}).fit(X["train"], y["train"])
     val_score = model.predict_proba(X["val"])[:, 1]
     test_score = model.predict_proba(X["test"])[:, 1]
     selected = optimize_dual_thresholds(y["val"], val_score, amounts["val"])
@@ -98,7 +131,7 @@ def run_case(columns: list[str], frames: dict, params: dict) -> tuple[dict, LGBM
     test_ap = float(average_precision_score(y["test"], test_score))
     return {
         "n_features": len(columns), "features": columns,
-        "best_iteration": model.best_iteration_,
+        "best_iteration": search.best_iteration_,
         "val_ap": float(average_precision_score(y["val"], val_score)),
         "val_fraud_rate": float(y["val"].mean()),
         "test_ap": test_ap, "fraud_rate": fraud_rate, "ap_over_fraud_rate": test_ap / fraud_rate,
@@ -143,7 +176,7 @@ def selection_audit(spec: dict, groups: dict, checklist: Path) -> list[dict]:
     for column in spec["excluded_leakage_and_id_cols"]:
         if column not in entries:
             entries[column] = (
-                {"source": "Synthetic v2 Design", "available_at": "Known at checkout",
+                {"source": "Synthetic v3 Design", "available_at": "Known at checkout",
                  "risk_level": "Identifier", "reason": "Synthetic identifier excluded from model inputs"}
                 if column in {"customer_id", "device_id"} else
                 {"source": "PaySim Raw", "available_at": "Known at checkout",
@@ -158,7 +191,7 @@ def selection_audit(spec: dict, groups: dict, checklist: Path) -> list[dict]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data-version", default="v2")
+    parser.add_argument("--data-version", default="v3")
     parser.add_argument("--processed-dir", type=Path)
     parser.add_argument("--jobs", type=int, default=6)
     parser.add_argument("--max-legitimate-train", type=int)
@@ -182,15 +215,17 @@ def main() -> None:
     frames, counts = load_splits(directory, spec, args.max_legitimate_train)
     fixed = dict(n_estimators=1500, learning_rate=0.05, num_leaves=63, min_child_samples=50,
                  subsample=0.8, subsample_freq=1, colsample_bytree=0.8, scale_pos_weight=1.0,
+                 min_child_weight=0.1, reg_lambda=1.0, max_delta_step=2.0,
                  random_state=RANDOM_SEED, n_jobs=args.jobs, verbosity=-1, metric="average_precision")
     meta = {"data_version": args.data_version, "created_at": datetime.now(timezone.utc).isoformat()}
     metrics = {}
     top_shap = []
     for group, columns in groups.items():
         print(f"Training {group} ({len(columns)} features)", flush=True)
-        results, model = run_case(columns, frames, fixed)
+        results, model = repeat_case(columns, frames, fixed)
         metrics[group] = results
-        print(f"  test AP={results['test_ap']:.5f}; iteration={results['best_iteration']}", flush=True)
+        print(f"  test AP={results['test_ap']:.5f} (sd {results['test_ap_sd']:.5f}); "
+              f"iterations={results['best_iterations']}", flush=True)
         if group == "D_full_no_balance":
             top_shap = tree_shap(model, frames["test"][columns],
                                 outputs / "figures/m5_06_ablation_shap_no_balance.png", args.data_version)
@@ -198,7 +233,10 @@ def main() -> None:
 
     report = {
         **meta, "fixed_lightgbm_parameters": fixed,
-        "training_note": "Same training rows for all configurations. No SMOTE.",
+        "training_note": ("Five draws per configuration: all frauds plus 20 random legitimate rows each. The same "
+                          "draws are used for every configuration. The number of trees comes from the last days of "
+                          "train. Values are means, *_sd is the spread over draws."),
+        "seeds": list(SEEDS),
         "evaluation_note": "Thresholds selected on validation. Test recall ranks raw model scores and breaks ties by original file order.",
         "source_files": ["artifacts/feature_spec.json", *SPLITS.values()],
         "counts": counts, "configurations": metrics, "configuration_d_top_shap": top_shap,

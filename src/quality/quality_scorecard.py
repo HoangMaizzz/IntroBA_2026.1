@@ -170,10 +170,11 @@ def _write_report(result: dict, path: str) -> None:
         )
     parts.append(
         "## Missingness mechanism\n\n"
-        f"- GeoIP timeout ({geo}% missing in `ip_country`): caused by the system, roughly MCAR. "
-        "Imputed, with the `is_missing_geoip` flag.\n"
-        f"- Blocked browser ({br}% missing in `browser_family`): possibly MNAR, because fraudsters may hide the "
-        "user agent on purpose. So the flag `is_missing_browser` is kept as a feature, not just imputed.\n"
+        f"- GeoIP timeout ({geo}% missing in `ip_country`): a lookup timeout, more common in the app. "
+        "Missing at random given the channel (MAR). Imputed, with the `is_missing_geoip` flag.\n"
+        f"- Blocked browser ({br}% missing in `browser_family`): happens only outside the app, at the same "
+        "rate for fraud and legitimate payments (MAR). In real data it could depend on fraud, because attackers may hide "
+        "the user agent, so the flag `is_missing_browser` is kept.\n"
         if geo is not None else ""
     )
     parts.append("See `reports/audit_log.csv` for every cleaning step with before/after counts, "

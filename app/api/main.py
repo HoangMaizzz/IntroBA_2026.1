@@ -7,6 +7,7 @@ import os
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -23,7 +24,8 @@ from app.api.schemas import (
     QueueItem,
 )
 from app.api.store import FraudOpsStore
-from src.config import COST_CONFIG, COUNTRY_METADATA, OpsConfig
+from src.config import COST_CONFIG, OpsConfig
+from src.ops.optimal_routing import recommend
 
 _predictor: Optional[FraudPredictor] = None
 _store: Optional[FraudOpsStore] = None
@@ -35,7 +37,7 @@ async def lifespan(app: FastAPI):
     _predictor = FraudPredictor(artifacts_dir="artifacts")
     path = Path(os.getenv("FRAUD_CHAMPION_POLICY_PATH", "artifacts/champion.json"))
     if not path.is_file():
-        raise RuntimeError("Missing artifacts/champion.json. Generate the v2 serving policy first.")
+        raise RuntimeError("Missing artifacts/champion.json. Generate the v3 serving policy first.")
     policy = json.loads(path.read_text(encoding="utf-8"))
     model = policy["model_name"]
     _predictor.thresholds[model] = {key: policy[key] for key in ("tau_review", "tau_block")}
@@ -77,6 +79,33 @@ def _decision_fields(row: Dict[str, Any]) -> Dict[str, Any]:
     probability = row.get("calibrated_prob", row.get("calibrated_probability", 0.0))
     exposure = round(row["expected_dollar_risk"] + COST_CONFIG.chargeback_fee_usd * probability, 2)
     return {"expected_loss_usd": exposure, "priority_score": exposure}
+
+
+def _suggested_route(pred, model_name: str, probability: float, decision: str,
+                     tau_review: Optional[float], tau_block: Optional[float], amount: float) -> Optional[str]:
+    """Cheapest expected action from the routing optimiser. Advice only: `decision` stays as deployed.
+
+    The routing policy was fitted to the champion at its own thresholds, so it is silent for anything else.
+    """
+    policy, default = _routing_policy(), pred.thresholds[model_name]
+    changed = any(given is not None and float(given) != float(default[key])
+                  for key, given in (("tau_review", tau_review), ("tau_block", tau_block)))
+    if not policy or changed or model_name != pred.selection_meta["champion_model_key"]:
+        return None
+    return recommend(probability, amount, decision != "AUTO_APPROVE", decision == "AUTO_BLOCK", policy)
+
+
+@lru_cache(maxsize=1)
+def _demo_payments() -> List[Dict[str, Any]]:
+    """Payments of the test period, saved by scripts/make_serving_examples.py."""
+    cases = json.loads(Path("artifacts/demo_transactions.json").read_text(encoding="utf-8"))
+    return [case["transaction"] for case in cases]
+
+
+@lru_cache(maxsize=1)
+def _routing_policy() -> Dict[str, Any]:
+    path = Path("artifacts/routing_policy.json")
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
 
 def _queue_item(row: Dict[str, Any]) -> QueueItem:
@@ -132,6 +161,12 @@ def models_info() -> Dict[str, Any]:
     if audit_path.is_file():
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         serving_test = audit["splits"]["test"]
+        # The deployed model has its own final thresholds, chosen on scores from this API's code.
+        for row in benchmark_summary:
+            if row["model_key"] == audit["model_name"]:
+                row.update({key: value for key, value in serving_test["policy"].items() if key in row})
+                row["test_auc_pr"] = round(serving_test["average_precision"], 5)
+                row["test_net_loss_avoided_usd"] = serving_test["policy"]["net_loss_avoided_usd"]
     return {
         "serving_test": serving_test,
         "selection_metadata": pred.selection_meta,
@@ -163,7 +198,9 @@ def predict(req: PredictRequest) -> PredictResponse:
             top_risk_factors=res["top_risk_factors"],
             comparison_scores=res["comparison_scores"],
         )
-    return PredictResponse(tx_id=tx_id, **res, **_decision_fields(res))
+    route = _suggested_route(pred, res["model_name"], res["calibrated_probability"], res["decision"],
+                             req.tau_review, req.tau_block, payload["amount"])
+    return PredictResponse(tx_id=tx_id, **res, **_decision_fields(res), suggested_route=route)
 
 
 @app.post("/predict_batch")
@@ -174,7 +211,7 @@ def predict_batch(req: BatchPredictRequest) -> Dict[str, Any]:
         return {"count": 0, "results": []}
 
     model_name = req.model_name or pred.selection_meta["champion_model_key"]
-    raw_map, cal_map, X_tree = pred.predict_batch_arrays(records)
+    raw_map, cal_map, _ = pred.predict_batch_arrays(records)
     dflt = pred.thresholds[model_name]
     t_rev = float(dflt["tau_review"] if req.tau_review is None else req.tau_review)
     t_blk = float(dflt["tau_block"] if req.tau_block is None else req.tau_block)
@@ -191,7 +228,7 @@ def predict_batch(req: BatchPredictRequest) -> Dict[str, Any]:
         )
         exp_risk = round(cal_p * float(rec["amount"]), 2)
         comp = {k: round(float(v[idx]), 6) for k, v in cal_map.items()}
-        factors = pred.explain_single(X_tree.iloc[[idx]], rec, top_k=5)
+        factors = pred.explain_single(rec, model_name, top_k=5)
         if req.log_to_queue and not _read_only():
             store.insert_transaction(
                 tx_id=tx_id,
@@ -211,6 +248,8 @@ def predict_batch(req: BatchPredictRequest) -> Dict[str, Any]:
             "decision": decision,
             "expected_dollar_risk": exp_risk,
             **_decision_fields({"calibrated_probability": cal_p, "expected_dollar_risk": exp_risk}),
+            "suggested_route": _suggested_route(
+                pred, model_name, round(cal_p, 6), decision, t_rev, t_blk, float(rec["amount"])),
             "comparison_scores": comp,
             "top_risk_factors": factors,
             "history_available": has_velocity_history(rec),
@@ -223,7 +262,7 @@ def simulate_batch(
     n: int = Query(default=25, ge=1, le=200),
     model_name: Optional[str] = Query(default=None),
 ) -> Dict[str, Any]:
-    """Generate and score realistic mixed transactions into the analyst review queue."""
+    """Score held-out payments into the review queue. The sample holds more risky payments than real traffic."""
     pred, store = _get_services()
     _require_writable_demo()
     model_name = model_name or pred.selection_meta["champion_model_key"]
@@ -231,90 +270,9 @@ def simulate_batch(
         raise HTTPException(status_code=400, detail="Unsupported model_name.")
 
     rng = np.random.default_rng()
-    countries = list(COUNTRY_METADATA.keys())
-    records: List[Dict[str, Any]] = []
-
-    for _ in range(n):
-        tier = rng.choice(["legit", "borderline", "high_risk"], p=[0.56, 0.34, 0.10])
-        b_country = str(rng.choice(["US", "GB", "DE", "VN", "SG", "JP", "CA"]))
-        if tier == "legit":
-            tx_type = str(rng.choice(["PAYMENT", "CASH_IN", "CASH_OUT", "TRANSFER"], p=[0.45, 0.25, 0.20, 0.10]))
-            amt = float(np.round(rng.lognormal(mean=9.5, sigma=1.1), 2))
-            old_org = float(np.round(amt + rng.uniform(5000.0, 250000.0), 2))
-            old_dest = float(np.round(rng.uniform(0.0, 300000.0), 2))
-            rec = {
-                "type": tx_type,
-                "amount": amt,
-                "oldbalanceOrg": old_org,
-                "oldbalanceDest": 0.0 if tx_type == "PAYMENT" else old_dest,
-                "account_age_days": float(np.round(rng.uniform(90, 1200), 1)),
-                "is_new_device": int(rng.random() < 0.10),
-                "browser_family": str(rng.choice(["Chrome", "Safari", "Edge"])),
-                "channel": str(rng.choice(["mobile_app", "web"], p=[0.65, 0.35])),
-                "billing_country": b_country,
-                "shipping_country": b_country,
-                "shipping_billing_mismatch": 0,
-                "ip_country": b_country,
-                "ip_to_billing_distance_km": float(np.round(rng.uniform(2, 120), 1)),
-                "failed_payment_attempts_24h": 0,
-                "prior_tx_count_24h": int(rng.integers(0, 2)),
-                "time_since_last_tx_hours": float(np.round(rng.uniform(12, 240), 1)),
-                "tx_hour_of_day": int(rng.integers(9, 22)),
-                "nameDest": f"M{rng.integers(100000, 999999)}" if tx_type == "PAYMENT" else f"C{rng.integers(100000, 999999)}",
-                "dev_hist_tx_count": float(rng.integers(2, 25)),
-                "dev_hist_amount_mean": amt * 0.9,
-            }
-        elif tier == "borderline":
-            tx_type = str(rng.choice(["TRANSFER", "CASH_OUT"]))
-            amt = float(np.round(rng.uniform(65000, 420000), 2))
-            old_org = float(np.round(amt * rng.uniform(1.02, 1.35), 2))
-            ip_c = str(rng.choice(countries))
-            rec = {
-                "type": tx_type,
-                "amount": amt,
-                "oldbalanceOrg": old_org,
-                "oldbalanceDest": float(np.round(rng.uniform(0, 80000), 2)),
-                "account_age_days": float(np.round(rng.uniform(4, 45), 1)),
-                "is_new_device": 1,
-                "browser_family": str(rng.choice(["Chrome", "MobileWebView", "Firefox"])),
-                "channel": str(rng.choice(["web", "mobile_web"])),
-                "billing_country": b_country,
-                "shipping_country": b_country,
-                "shipping_billing_mismatch": int(rng.random() < 0.5),
-                "ip_country": ip_c,
-                "ip_to_billing_distance_km": float(np.round(rng.uniform(250, 4500), 1)),
-                "failed_payment_attempts_24h": int(rng.integers(1, 4)),
-                "prior_tx_count_24h": int(rng.integers(1, 5)),
-                "time_since_last_tx_hours": float(np.round(rng.uniform(0.5, 12.0), 2)),
-                "tx_hour_of_day": int(rng.integers(0, 24)),
-                "nameDest": f"C{rng.integers(100000, 999999)}",
-            }
-        else:
-            tx_type = str(rng.choice(["TRANSFER", "CASH_OUT"]))
-            amt = float(np.round(rng.uniform(350000, 2800000), 2))
-            old_org = float(np.round(amt * rng.uniform(1.0, 1.05), 2))
-            ship_c = str(rng.choice(["NG", "RU", "BR", "MX"]))
-            rec = {
-                "type": tx_type,
-                "amount": amt,
-                "oldbalanceOrg": old_org,
-                "oldbalanceDest": 0.0,
-                "account_age_days": float(np.round(rng.uniform(0.5, 6.0), 1)),
-                "is_new_device": 1,
-                "browser_family": str(rng.choice(["Other_Headless", "MobileWebView"])),
-                "channel": "web",
-                "billing_country": b_country,
-                "shipping_country": ship_c,
-                "shipping_billing_mismatch": 1,
-                "ip_country": ship_c,
-                "ip_to_billing_distance_km": float(np.round(rng.uniform(4000, 13000), 1)),
-                "failed_payment_attempts_24h": int(rng.integers(3, 8)),
-                "prior_tx_count_24h": int(rng.integers(2, 7)),
-                "time_since_last_tx_hours": float(np.round(rng.uniform(0.1, 2.5), 2)),
-                "tx_hour_of_day": int(rng.integers(1, 6)),
-                "nameDest": f"C{rng.integers(100000, 999999)}",
-            }
-        records.append(rec)
+    pool = _demo_payments()
+    picks = rng.choice(len(pool), size=n, replace=n > len(pool))
+    records: List[Dict[str, Any]] = [pool[i] for i in picks]
 
     batch_out = predict_batch(
         BatchPredictRequest(

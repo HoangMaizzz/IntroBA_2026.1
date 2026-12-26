@@ -1,6 +1,6 @@
 {
-  "data_version": "v2",
-  "generator": "v2 customer-layer + fraud events",
+  "data_version": "v3",
+  "generator": "v3 sessions, customers and paired attacks",
   "generation_uses_label_in": "_inject_fraud_events only",
   "raw_rows": 6362620,
   "raw_fraud_count": 8213,
@@ -18,9 +18,11 @@
     "newbalanceDest",
     "isFraud",
     "isFlaggedFraud",
+    "customer_id",
     "account_age_days",
     "device_id",
     "is_new_device",
+    "device_age_hours",
     "browser_family",
     "channel",
     "billing_country",
@@ -29,55 +31,68 @@
     "ip_country",
     "ip_to_billing_distance_km",
     "failed_payment_attempts_24h",
+    "prior_tx_count_1h",
     "prior_tx_count_24h",
     "time_since_last_tx_hours",
+    "is_first_customer_tx",
     "tx_hour_of_day",
     "is_night_tx"
   ],
-  "num_columns": 26,
-  "parquet_size_mb": 440.89,
-  "customers_total": 363579,
+  "num_columns": 30,
+  "parquet_size_mb": 486.99,
+  "customers_total": 472067,
   "fraud_archetype_counts": {
-    "account_takeover": 3281,
-    "new_mule_account": 3253,
-    "velocity": 1679
+    "attacks": 4138,
+    "stolen_credentials": 2486,
+    "mule_account": 1028,
+    "manipulated_payer": 624,
+    "attacker_device": 2564,
+    "ring_device": 1294
   },
   "imperfections_injected": {
-    "ip_country_missing_count": 94886,
-    "ip_distance_missing_count": 94886,
-    "browser_family_missing_count": 50577,
+    "ip_country_missing_count": 86669,
+    "ip_distance_missing_count": 86669,
+    "browser_family_missing_count": 60379,
     "channel_noncanonical_count": 25553,
     "account_age_sentinel_count": 5064,
-    "ip_distance_sentinel_count": 4342
+    "ip_distance_sentinel_count": 4350
   },
   "anti_leakage_auc_sample": {
     "account_age_days": {
-      "raw_roc_auc": 0.3814,
-      "directional_roc_auc": 0.6186
+      "raw_roc_auc": 0.4007,
+      "directional_roc_auc": 0.5993
     },
     "is_new_device": {
-      "raw_roc_auc": 0.5688,
-      "directional_roc_auc": 0.5688
+      "raw_roc_auc": 0.6276,
+      "directional_roc_auc": 0.6276
+    },
+    "device_age_hours": {
+      "raw_roc_auc": 0.2836,
+      "directional_roc_auc": 0.7164
     },
     "shipping_billing_mismatch": {
-      "raw_roc_auc": 0.5141,
-      "directional_roc_auc": 0.5141
+      "raw_roc_auc": 0.597,
+      "directional_roc_auc": 0.597
     },
     "ip_to_billing_distance_km": {
-      "raw_roc_auc": 0.5125,
-      "directional_roc_auc": 0.5125
+      "raw_roc_auc": 0.5921,
+      "directional_roc_auc": 0.5921
     },
     "failed_payment_attempts_24h": {
-      "raw_roc_auc": 0.5309,
-      "directional_roc_auc": 0.5309
+      "raw_roc_auc": 0.6091,
+      "directional_roc_auc": 0.6091
+    },
+    "prior_tx_count_1h": {
+      "raw_roc_auc": 0.6243,
+      "directional_roc_auc": 0.6243
     },
     "prior_tx_count_24h": {
-      "raw_roc_auc": 0.3672,
-      "directional_roc_auc": 0.6328
+      "raw_roc_auc": 0.4398,
+      "directional_roc_auc": 0.5602
     },
     "time_since_last_tx_hours": {
-      "raw_roc_auc": 0.6673,
-      "directional_roc_auc": 0.6673
+      "raw_roc_auc": 0.4032,
+      "directional_roc_auc": 0.5968
     },
     "tx_hour_of_day": {
       "raw_roc_auc": 0.341,
@@ -89,21 +104,43 @@
     }
   },
   "synthetic_only_multivariate": {
-    "roc_auc": 0.7169,
-    "ap_on_sample": 0.0875,
+    "roc_auc": 0.8959,
+    "ap_on_sample": 0.4415,
     "holdout_fraud_rate_on_sample": 0.035,
-    "no_event_floor_roc_auc": 0.6411,
-    "no_event_floor_ap": 0.0528,
-    "event_lift_over_floor_auc": 0.0758,
-    "within_target": true,
-    "v1_baseline_roc_auc": 0.889,
+    "no_event_floor_roc_auc": 0.6231,
+    "no_event_floor_ap": 0.0468,
+    "event_lift_over_floor_auc": 0.2728,
+    "scenarios": {
+      "base": {
+        "roc_auc": 0.8959,
+        "ap_on_sample": 0.4415,
+        "holdout_fraud_rate_on_sample": 0.035
+      },
+      "no_attacks": {
+        "roc_auc": 0.6231,
+        "ap_on_sample": 0.0468,
+        "holdout_fraud_rate_on_sample": 0.035
+      },
+      "weak": {
+        "roc_auc": 0.8367,
+        "ap_on_sample": 0.2269,
+        "holdout_fraud_rate_on_sample": 0.035
+      },
+      "strong": {
+        "roc_auc": 0.9291,
+        "ap_on_sample": 0.5576,
+        "holdout_fraud_rate_on_sample": 0.035
+      }
+    },
     "test_341_400": {
       "columns": [
         "account_age_days",
         "is_new_device",
+        "device_age_hours",
         "shipping_billing_mismatch",
         "ip_to_billing_distance_km",
         "failed_payment_attempts_24h",
+        "prior_tx_count_1h",
         "prior_tx_count_24h",
         "time_since_last_tx_hours",
         "browser_family",
@@ -121,44 +158,48 @@
       "train_legit_sampling_rate": 0.05228109747643325,
       "test_legit_sampling_rate": 1.0,
       "test_fraud_rate": 0.0006750643607959368,
-      "roc_auc": 0.6921036478301589,
-      "average_precision": 0.0020470758599247345,
-      "recall_at_5pct": 0.21745562130177515,
-      "baseline": {
-        "v1_roc_auc": 0.889,
-        "method_note": "Historical team figure; v1 was not rerun on this test window."
-      }
+      "roc_auc": 0.9059851566039,
+      "average_precision": 0.10382929094831439,
+      "recall_at_5pct": 0.6775147928994083
     }
   },
   "validation": {
     "single": {
       "account_age_days": {
-        "raw_roc_auc": 0.3814,
-        "directional_roc_auc": 0.6186
+        "raw_roc_auc": 0.4007,
+        "directional_roc_auc": 0.5993
       },
       "is_new_device": {
-        "raw_roc_auc": 0.5688,
-        "directional_roc_auc": 0.5688
+        "raw_roc_auc": 0.6276,
+        "directional_roc_auc": 0.6276
+      },
+      "device_age_hours": {
+        "raw_roc_auc": 0.2836,
+        "directional_roc_auc": 0.7164
       },
       "shipping_billing_mismatch": {
-        "raw_roc_auc": 0.5141,
-        "directional_roc_auc": 0.5141
+        "raw_roc_auc": 0.597,
+        "directional_roc_auc": 0.597
       },
       "ip_to_billing_distance_km": {
-        "raw_roc_auc": 0.5125,
-        "directional_roc_auc": 0.5125
+        "raw_roc_auc": 0.5921,
+        "directional_roc_auc": 0.5921
       },
       "failed_payment_attempts_24h": {
-        "raw_roc_auc": 0.5309,
-        "directional_roc_auc": 0.5309
+        "raw_roc_auc": 0.6091,
+        "directional_roc_auc": 0.6091
+      },
+      "prior_tx_count_1h": {
+        "raw_roc_auc": 0.6243,
+        "directional_roc_auc": 0.6243
       },
       "prior_tx_count_24h": {
-        "raw_roc_auc": 0.3672,
-        "directional_roc_auc": 0.6328
+        "raw_roc_auc": 0.4398,
+        "directional_roc_auc": 0.5602
       },
       "time_since_last_tx_hours": {
-        "raw_roc_auc": 0.6673,
-        "directional_roc_auc": 0.6673
+        "raw_roc_auc": 0.4032,
+        "directional_roc_auc": 0.5968
       },
       "tx_hour_of_day": {
         "raw_roc_auc": 0.341,
@@ -170,80 +211,116 @@
       }
     },
     "multivariate": {
-      "roc_auc": 0.7169,
-      "ap_on_sample": 0.0875,
+      "roc_auc": 0.8959,
+      "ap_on_sample": 0.4415,
       "holdout_fraud_rate_on_sample": 0.035,
-      "no_event_floor_roc_auc": 0.6411,
-      "no_event_floor_ap": 0.0528,
-      "event_lift_over_floor_auc": 0.0758,
-      "within_target": true,
-      "v1_baseline_roc_auc": 0.889
+      "no_event_floor_roc_auc": 0.6231,
+      "no_event_floor_ap": 0.0468,
+      "event_lift_over_floor_auc": 0.2728,
+      "scenarios": {
+        "base": {
+          "roc_auc": 0.8959,
+          "ap_on_sample": 0.4415,
+          "holdout_fraud_rate_on_sample": 0.035
+        },
+        "no_attacks": {
+          "roc_auc": 0.6231,
+          "ap_on_sample": 0.0468,
+          "holdout_fraud_rate_on_sample": 0.035
+        },
+        "weak": {
+          "roc_auc": 0.8367,
+          "ap_on_sample": 0.2269,
+          "holdout_fraud_rate_on_sample": 0.035
+        },
+        "strong": {
+          "roc_auc": 0.9291,
+          "ap_on_sample": 0.5576,
+          "holdout_fraud_rate_on_sample": 0.035
+        }
+      }
     },
-    "age_0_7d_lift": 1.08
+    "age_0_7d_lift": 1.36
   },
   "parameters": {
-    "tx_per_customer_min": 5,
-    "tx_per_customer_max": 30,
-    "known_devices_weights": [
-      0.6,
-      0.3,
-      0.1
+    "session_size_probs": [
+      0.88,
+      0.09,
+      0.03
     ],
-    "shared_device_share": 0.06,
-    "shared_pool_size": 6000,
-    "shared_geometric_p": 0.002,
-    "p_new_device_event": 0.07,
-    "new_account_share": 0.035,
-    "new_account_age_scale_days": 5.0,
-    "established_age_lognorm_mean": 5.15,
-    "established_age_lognorm_sigma": 1.02,
+    "sessions_lognorm_mean": 2.1,
+    "sessions_lognorm_sigma": 0.8,
+    "sessions_max": 90,
+    "spend_consistency": 0.6,
+    "new_account_share": 0.05,
+    "new_account_age_scale_days": 10.0,
+    "established_age_lognorm_mean": 5.6,
+    "established_age_lognorm_sigma": 1.0,
     "age_max_days": 2500.0,
-    "browser_probs": [
-      0.44,
-      0.24,
-      0.16,
+    "known_devices_weights": [
+      0.35,
+      0.45,
+      0.2
+    ],
+    "primary_device_use": 0.8,
+    "device_replaced_share": 0.026,
+    "shared_device_share": 0.05,
+    "shared_customers_per_device": 2.5,
+    "one_off_device_rate": 0.04,
+    "mobile_share": 0.56,
+    "app_share_on_mobile": 0.65,
+    "mobile_browser_probs": [
+      0.7,
+      0.26,
+      0.0,
+      0.0,
+      0.0,
+      0.04
+    ],
+    "desktop_browser_probs": [
+      0.7,
       0.08,
+      0.0,
+      0.12,
       0.06,
-      0.02
+      0.04
     ],
-    "browser_stickiness": 0.85,
-    "channel_probs": [
-      0.5,
-      0.32,
-      0.18
-    ],
-    "channel_stickiness": 0.85,
-    "ship_country_diff": 0.06,
-    "domestic_mismatch": 0.08,
-    "ip_country_diff": 0.08,
-    "ip_same_country_lognorm_mean": 3.3,
-    "ip_same_country_lognorm_sigma": 1.05,
-    "failed_attempt_share": 0.17,
-    "failed_attempt_poisson_lam": 0.85,
-    "geoip_timeout_rate": 0.015,
-    "ua_blocked_rate": 0.008,
+    "ship_country_diff": 0.03,
+    "domestic_mismatch": 0.09,
+    "traveller_share": 0.05,
+    "vpn_session_rate": 0.04,
+    "ip_home_lognorm_mean": 3.3,
+    "ip_home_lognorm_sigma": 0.9,
+    "ip_session_lognorm_sigma": 0.5,
+    "decline_rate": 0.15,
+    "geoip_timeout_app": 0.02,
+    "geoip_timeout_web": 0.01,
+    "ua_blocked_rate": 0.015,
     "channel_noise_rate": 0.004,
     "age_sentinel_rate": 0.0008,
     "dist_sentinel_rate": 0.0007,
     "fraud_archetype_probs": [
-      0.4,
-      0.4,
-      0.2
+      0.6,
+      0.25,
+      0.15
     ],
-    "ato_p_unknown_device": 0.15,
-    "ato_p_foreign_ip": 0.1,
-    "mule_age_lognorm_mean": 3.5,
-    "mule_age_lognorm_sigma": 1.05,
-    "mule_p_shipping_diff": 0.15,
-    "velocity_p_failed": 0.3,
-    "velocity_failed_lam": 1.5,
-    "velocity_p_unknown_device": 0.12,
-    "mule_p_unknown_device": 0.2,
-    "target_auc_low": 0.7,
-    "target_auc_high": 0.75,
-    "max_auc_hard": 0.85,
+    "ato_p_attacker_device": 0.75,
+    "ato_p_foreign_ip": 0.4,
+    "ato_p_failed": 0.35,
+    "ato_failed_lam": 1.5,
+    "ato_p_drop_address": 0.25,
+    "mule_age_lognorm_mean": 3.0,
+    "mule_age_lognorm_sigma": 1.0,
+    "mule_p_attacker_device": 0.6,
+    "mule_p_drop_address": 0.3,
+    "ring_device_share": 0.5,
+    "ring_devices": 300,
+    "ring_active_hours": 240,
+    "attacker_headless": 0.15,
+    "max_single_auc": 0.8,
+    "max_group_lift": 20.0,
     "validation_legit_sample": 491787
   },
-  "elapsed_seconds": 95.8,
-  "created_at": "2026-12-17T14:43:09+00:00"
+  "elapsed_seconds": 126.97,
+  "created_at": "2026-12-26T15:37:36+00:00"
 }

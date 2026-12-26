@@ -1,13 +1,15 @@
 {
-  "data_version": "v2",
-  "created_at": "2026-12-17T14:43:09+00:00",
+  "data_version": "v3",
+  "created_at": "2026-12-26T15:37:36+00:00",
   "synthetic_only_multivariate": {
     "columns": [
       "account_age_days",
       "is_new_device",
+      "device_age_hours",
       "shipping_billing_mismatch",
       "ip_to_billing_distance_km",
       "failed_payment_attempts_24h",
+      "prior_tx_count_1h",
       "prior_tx_count_24h",
       "time_since_last_tx_hours",
       "browser_family",
@@ -25,22 +27,38 @@
     "train_legit_sampling_rate": 0.05228109747643325,
     "test_legit_sampling_rate": 1.0,
     "test_fraud_rate": 0.0006750643607959368,
-    "roc_auc": 0.6921036478301589,
-    "average_precision": 0.0020470758599247345,
-    "recall_at_5pct": 0.21745562130177515,
-    "baseline": {
-      "v1_roc_auc": 0.889,
-      "method_note": "Historical team figure; v1 was not rerun on this test window."
-    }
+    "roc_auc": 0.9059851566039,
+    "average_precision": 0.10382929094831439,
+    "recall_at_5pct": 0.6775147928994083
   },
   "generator_validation": {
-    "roc_auc": 0.7169,
-    "ap_on_sample": 0.0875,
+    "roc_auc": 0.8959,
+    "ap_on_sample": 0.4415,
     "holdout_fraud_rate_on_sample": 0.035,
-    "no_event_floor_roc_auc": 0.6411,
-    "no_event_floor_ap": 0.0528,
-    "event_lift_over_floor_auc": 0.0758,
-    "within_target": true,
-    "v1_baseline_roc_auc": 0.889
+    "no_event_floor_roc_auc": 0.6231,
+    "no_event_floor_ap": 0.0468,
+    "event_lift_over_floor_auc": 0.2728,
+    "scenarios": {
+      "base": {
+        "roc_auc": 0.8959,
+        "ap_on_sample": 0.4415,
+        "holdout_fraud_rate_on_sample": 0.035
+      },
+      "no_attacks": {
+        "roc_auc": 0.6231,
+        "ap_on_sample": 0.0468,
+        "holdout_fraud_rate_on_sample": 0.035
+      },
+      "weak": {
+        "roc_auc": 0.8367,
+        "ap_on_sample": 0.2269,
+        "holdout_fraud_rate_on_sample": 0.035
+      },
+      "strong": {
+        "roc_auc": 0.9291,
+        "ap_on_sample": 0.5576,
+        "holdout_fraud_rate_on_sample": 0.035
+      }
+    }
   }
 }
