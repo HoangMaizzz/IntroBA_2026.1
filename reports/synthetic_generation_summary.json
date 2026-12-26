@@ -131,6 +131,36 @@
         "ap_on_sample": 0.5576,
         "holdout_fraud_rate_on_sample": 0.035
       }
+    },
+    "test_341_400": {
+      "columns": [
+        "account_age_days",
+        "is_new_device",
+        "device_age_hours",
+        "shipping_billing_mismatch",
+        "ip_to_billing_distance_km",
+        "failed_payment_attempts_24h",
+        "prior_tx_count_1h",
+        "prior_tx_count_24h",
+        "time_since_last_tx_hours",
+        "browser_family",
+        "channel",
+        "billing_country",
+        "shipping_country",
+        "ip_country"
+      ],
+      "train_step_max": 340,
+      "test_step_min": 341,
+      "test_step_max": 400,
+      "train_rows": 253801,
+      "test_rows": 1001386,
+      "train_fraud_rows": 3801,
+      "train_legit_sampling_rate": 0.05228109747643325,
+      "test_legit_sampling_rate": 1.0,
+      "test_fraud_rate": 0.0006750643607959368,
+      "roc_auc": 0.9059851566039,
+      "average_precision": 0.10382929094831439,
+      "recall_at_5pct": 0.6775147928994083
     }
   },
   "validation": {
@@ -291,5 +321,6 @@
     "max_group_lift": 20.0,
     "validation_legit_sample": 491787
   },
-  "elapsed_seconds": 126.97
+  "elapsed_seconds": 126.97,
+  "created_at": "2026-12-26T15:37:36+00:00"
 }

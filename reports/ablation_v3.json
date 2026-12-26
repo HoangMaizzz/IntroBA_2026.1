@@ -1,6 +1,6 @@
 {
-  "data_version": "v2",
-  "created_at": "2026-12-26T13:04:20.461878+00:00",
+  "data_version": "v3",
+  "created_at": "2026-12-26T15:30:50.213828+00:00",
   "fixed_lightgbm_parameters": {
     "n_estimators": 1500,
     "learning_rate": 0.05,
@@ -10,12 +10,15 @@
     "subsample_freq": 1,
     "colsample_bytree": 0.8,
     "scale_pos_weight": 1.0,
+    "min_child_weight": 0.1,
+    "reg_lambda": 1.0,
+    "max_delta_step": 2.0,
     "random_state": 42,
     "n_jobs": 4,
     "verbosity": -1,
     "metric": "average_precision"
   },
-  "training_note": "Five draws per configuration: all frauds plus 20 random legitimate rows each. The same draws are used for every configuration. Values are means, *_sd is the spread over draws.",
+  "training_note": "Five draws per configuration: all frauds plus 20 random legitimate rows each. The same draws are used for every configuration. The number of trees comes from the last days of train. Values are means, *_sd is the spread over draws.",
   "seeds": [
     42,
     43,
@@ -50,25 +53,25 @@
   "configurations": {
     "A_paysim_only": {
       "n_features": 16,
-      "best_iteration": 349.8,
-      "val_ap": 0.8524577126857444,
+      "best_iteration": 391.4,
+      "val_ap": 0.8464965677831053,
       "val_fraud_rate": 0.0006305252799340869,
-      "test_ap": 0.8454631007009314,
+      "test_ap": 0.8399730403840359,
       "fraud_rate": 0.0006750643607959368,
-      "ap_over_fraud_rate": 1252.4185097019276,
+      "ap_over_fraud_rate": 1244.2858624526748,
       "recall_at_5pct": 1.0,
-      "value_recall_at_1pct": 0.9990572893309169,
-      "value_recall_at_5pct": 1.0,
-      "test_cost_usd": 322245.834,
-      "review_rate": 0.015707629225892913,
-      "block_fpr": 3.637417433622128e-05,
-      "tau_review": 0.01814649670690669,
+      "value_recall_at_1pct": 0.9990801061759947,
+      "value_recall_at_5pct": 0.9999999999999998,
+      "test_cost_usd": 408087.59799999994,
+      "review_rate": 0.015567423550958373,
+      "block_fpr": 2.678098550029479e-05,
+      "tau_review": 0.03123530313464934,
       "tau_block": 0.99,
-      "val_ap_sd": 0.008790498854541232,
-      "test_ap_sd": 0.0025776597261278522,
-      "value_recall_at_1pct_sd": 0.00014395382829915528,
-      "value_recall_at_5pct_sd": 1.1102230246251565e-16,
-      "test_cost_usd_sd": 240278.68591798565,
+      "val_ap_sd": 0.008863919700411874,
+      "test_ap_sd": 0.004397039281750577,
+      "value_recall_at_1pct_sd": 0.00023631688234628358,
+      "value_recall_at_5pct_sd": 3.1401849173675503e-16,
+      "test_cost_usd_sd": 312604.34916825703,
       "features": [
         "amount",
         "oldbalanceOrg",
@@ -88,41 +91,41 @@
         "hour_cos"
       ],
       "best_iterations": [
-        319,
-        369,
-        300,
-        346,
-        415
+        482,
+        348,
+        198,
+        506,
+        423
       ],
       "test_ap_by_seed": [
-        0.8427575771198728,
-        0.8486855500594598,
-        0.8435031490200107,
-        0.8447720435715105,
-        0.8475971837338039
+        0.8403351340875754,
+        0.8419751006599311,
+        0.8323227521876286,
+        0.8420253691348032,
+        0.8432068458502406
       ]
     },
     "B_synthetic_only": {
-      "n_features": 27,
-      "best_iteration": 13.6,
-      "val_ap": 0.01910984087449231,
+      "n_features": 33,
+      "best_iteration": 100.4,
+      "val_ap": 0.31814843326395853,
       "val_fraud_rate": 0.0006305252799340869,
-      "test_ap": 0.04805888960824481,
+      "test_ap": 0.4593746235563135,
       "fraud_rate": 0.0006750643607959368,
-      "ap_over_fraud_rate": 71.19156690716248,
-      "recall_at_5pct": 0.5215976331360946,
-      "value_recall_at_1pct": 0.7627136892828731,
-      "value_recall_at_5pct": 0.8921690702463728,
-      "test_cost_usd": 126912503.086,
-      "review_rate": 0.043653496254191695,
-      "block_fpr": 0.00442026161425388,
-      "tau_review": 0.07132447227457976,
-      "tau_block": 0.2256794087966049,
-      "val_ap_sd": 0.0025634756871520926,
-      "test_ap_sd": 0.016005072199241455,
-      "value_recall_at_1pct_sd": 0.04635445041762785,
-      "value_recall_at_5pct_sd": 0.02417620607941531,
-      "test_cost_usd_sd": 30223417.687007677,
+      "ap_over_fraud_rate": 680.490113586631,
+      "recall_at_5pct": 0.8494082840236686,
+      "value_recall_at_1pct": 0.948852600502897,
+      "value_recall_at_5pct": 0.9803191087064917,
+      "test_cost_usd": 24725558.61,
+      "review_rate": 0.04046691285877773,
+      "block_fpr": 0.0034883232904637704,
+      "tau_review": 0.046622764746717116,
+      "tau_block": 0.47264434760394725,
+      "val_ap_sd": 0.01427015803711753,
+      "test_ap_sd": 0.002663651771115639,
+      "value_recall_at_1pct_sd": 0.003665409240775914,
+      "value_recall_at_5pct_sd": 0.0010455746555615112,
+      "test_cost_usd_sd": 1023254.7897809853,
       "features": [
         "account_age_days",
         "is_new_device",
@@ -136,6 +139,12 @@
         "is_missing_browser",
         "is_missing_age_sentinel",
         "is_first_customer_tx",
+        "prior_tx_count_1h",
+        "device_age_hours",
+        "cust_hist_tx_count",
+        "cust_hist_amount_mean",
+        "cust_amount_ratio_to_hist",
+        "dev_other_customers",
         "dev_hist_tx_count",
         "dev_hist_amount_mean",
         "dev_amount_ratio_to_hist",
@@ -153,41 +162,41 @@
         "ip_country"
       ],
       "best_iterations": [
-        4,
-        6,
-        2,
-        2,
-        54
+        92,
+        93,
+        117,
+        99,
+        101
       ],
       "test_ap_by_seed": [
-        0.057895695388319776,
-        0.0221588515551933,
-        0.04477880610871923,
-        0.05228840889804,
-        0.06317268609095175
+        0.4556788915100755,
+        0.45979894861490533,
+        0.4586251107384961,
+        0.46310205876653715,
+        0.45966810815155307
       ]
     },
     "C_full": {
-      "n_features": 43,
-      "best_iteration": 172.8,
-      "val_ap": 0.8277644280865626,
+      "n_features": 49,
+      "best_iteration": 100.6,
+      "val_ap": 0.9279627963830432,
       "val_fraud_rate": 0.0006305252799340869,
-      "test_ap": 0.8235946182537358,
+      "test_ap": 0.9091714537710948,
       "fraud_rate": 0.0006750643607959368,
-      "ap_over_fraud_rate": 1220.0238467376264,
+      "ap_over_fraud_rate": 1346.7922565177832,
       "recall_at_5pct": 1.0,
-      "value_recall_at_1pct": 0.9979270294569075,
-      "value_recall_at_5pct": 0.9999999999999998,
-      "test_cost_usd": 182556.39,
-      "review_rate": 0.03790686109052853,
-      "block_fpr": 2.857970840703101e-05,
-      "tau_review": 0.015429845592306424,
-      "tau_block": 0.966,
-      "val_ap_sd": 0.007096981482430477,
-      "test_ap_sd": 0.0034465914218576557,
-      "value_recall_at_1pct_sd": 0.0005513748399877673,
+      "value_recall_at_1pct": 0.99967228421286,
+      "value_recall_at_5pct": 1.0,
+      "test_cost_usd": 127447.31999999999,
+      "review_rate": 0.031286037551952986,
+      "block_fpr": 4.19702011571784e-05,
+      "tau_review": 0.008193546538346258,
+      "tau_block": 0.8699999999999999,
+      "val_ap_sd": 0.007252784610608115,
+      "test_ap_sd": 0.007259876182638114,
+      "value_recall_at_1pct_sd": 8.54923030650356e-05,
       "value_recall_at_5pct_sd": 2.482534153247273e-16,
-      "test_cost_usd_sd": 29330.804657728026,
+      "test_cost_usd_sd": 20261.181851437,
       "features": [
         "amount",
         "oldbalanceOrg",
@@ -205,6 +214,12 @@
         "is_missing_browser",
         "is_missing_age_sentinel",
         "is_first_customer_tx",
+        "prior_tx_count_1h",
+        "device_age_hours",
+        "cust_hist_tx_count",
+        "cust_hist_amount_mean",
+        "cust_amount_ratio_to_hist",
+        "dev_other_customers",
         "dev_hist_tx_count",
         "dev_hist_amount_mean",
         "dev_amount_ratio_to_hist",
@@ -234,41 +249,41 @@
         "ip_country"
       ],
       "best_iterations": [
-        104,
-        369,
-        122,
         166,
-        103
+        88,
+        70,
+        93,
+        86
       ],
       "test_ap_by_seed": [
-        0.8225695548609545,
-        0.8247143244786805,
-        0.8232763489640357,
-        0.8284543348613896,
-        0.8189585281036181
+        0.9174262114867401,
+        0.9110669533883236,
+        0.8982960063080887,
+        0.9127395875680279,
+        0.9063285101042939
       ]
     },
     "D_full_no_balance": {
-      "n_features": 39,
-      "best_iteration": 51.2,
-      "val_ap": 0.29303514036751377,
+      "n_features": 45,
+      "best_iteration": 156.2,
+      "val_ap": 0.5580146688263535,
       "val_fraud_rate": 0.0006305252799340869,
-      "test_ap": 0.46249135255191814,
+      "test_ap": 0.7356894988156428,
       "fraud_rate": 0.0006750643607959368,
-      "ap_over_fraud_rate": 685.1070496546674,
-      "recall_at_5pct": 0.8727810650887575,
-      "value_recall_at_1pct": 0.9685679024303455,
-      "value_recall_at_5pct": 0.9875289017679465,
-      "test_cost_usd": 14629305.330000002,
-      "review_rate": 0.04316517307012481,
-      "block_fpr": 0.006560941731370726,
-      "tau_review": 0.051151170088107524,
-      "tau_block": 0.4108542944138572,
-      "val_ap_sd": 0.055704287090837704,
-      "test_ap_sd": 0.03729368335468868,
-      "value_recall_at_1pct_sd": 0.0019737411159346813,
-      "value_recall_at_5pct_sd": 0.0005390999510680891,
-      "test_cost_usd_sd": 820950.9779147961,
+      "ap_over_fraud_rate": 1089.8064563032565,
+      "recall_at_5pct": 0.9828402366863905,
+      "value_recall_at_1pct": 0.9895489084660177,
+      "value_recall_at_5pct": 0.9979536508531421,
+      "test_cost_usd": 4244531.854,
+      "review_rate": 0.03467354247013639,
+      "block_fpr": 0.0002150473164053522,
+      "tau_review": 0.012245460770153243,
+      "tau_block": 0.9078233669769956,
+      "val_ap_sd": 0.06768084032864861,
+      "test_ap_sd": 0.021937687896235913,
+      "value_recall_at_1pct_sd": 0.0013389317199863464,
+      "value_recall_at_5pct_sd": 7.912602460850684e-05,
+      "test_cost_usd_sd": 1228950.4397712166,
       "features": [
         "amount",
         "account_age_days",
@@ -284,6 +299,12 @@
         "is_missing_browser",
         "is_missing_age_sentinel",
         "is_first_customer_tx",
+        "prior_tx_count_1h",
+        "device_age_hours",
+        "cust_hist_tx_count",
+        "cust_hist_amount_mean",
+        "cust_amount_ratio_to_hist",
+        "dev_other_customers",
         "dev_hist_tx_count",
         "dev_hist_amount_mean",
         "dev_amount_ratio_to_hist",
@@ -311,41 +332,41 @@
         "ip_country"
       ],
       "best_iterations": [
-        43,
-        35,
-        62,
-        44,
-        72
+        183,
+        162,
+        119,
+        138,
+        179
       ],
       "test_ap_by_seed": [
-        0.4891536290775653,
-        0.4255475736207451,
-        0.48074200213824086,
-        0.49802079936995414,
-        0.4189927585530855
+        0.7443945120648012,
+        0.7206709882202905,
+        0.7175382367491346,
+        0.7702264200280654,
+        0.7256173370159225
       ]
     },
     "E_paysim_no_balance": {
       "n_features": 12,
-      "best_iteration": 43.4,
-      "val_ap": 0.2306565924527913,
+      "best_iteration": 67.0,
+      "val_ap": 0.1642119425342545,
       "val_fraud_rate": 0.0006305252799340869,
-      "test_ap": 0.38731476706222984,
+      "test_ap": 0.3573079352139319,
       "fraud_rate": 0.0006750643607959368,
-      "ap_over_fraud_rate": 573.7449487120978,
-      "recall_at_5pct": 0.8591715976331361,
-      "value_recall_at_1pct": 0.9671772855786495,
-      "value_recall_at_5pct": 0.98548250254719,
-      "test_cost_usd": 16903257.684,
-      "review_rate": 0.04455284975024616,
-      "block_fpr": 0.0061894055220793245,
-      "tau_review": 0.04807936327089612,
-      "tau_block": 0.43312425778659386,
-      "val_ap_sd": 0.03822865326341492,
-      "test_ap_sd": 0.03655846062054505,
-      "value_recall_at_1pct_sd": 0.0016716379318085992,
-      "value_recall_at_5pct_sd": 0.00036654213178115253,
-      "test_cost_usd_sd": 568356.2900562283,
+      "ap_over_fraud_rate": 529.2946213197313,
+      "recall_at_5pct": 0.8576923076923076,
+      "value_recall_at_1pct": 0.9661045159884655,
+      "value_recall_at_5pct": 0.9854107997921213,
+      "test_cost_usd": 17316992.979999997,
+      "review_rate": 0.041568785663070984,
+      "block_fpr": 0.005685962966293931,
+      "tau_review": 0.05624464675256863,
+      "tau_block": 0.5034030444839787,
+      "val_ap_sd": 0.038111162597190947,
+      "test_ap_sd": 0.04383941434466774,
+      "value_recall_at_1pct_sd": 0.0012864494342788278,
+      "value_recall_at_5pct_sd": 0.0002997639418080985,
+      "test_cost_usd_sd": 423641.55569727643,
       "features": [
         "amount",
         "type",
@@ -361,61 +382,61 @@
         "hour_cos"
       ],
       "best_iterations": [
-        35,
-        32,
-        36,
-        68,
-        46
+        63,
+        73,
+        47,
+        79,
+        73
       ],
       "test_ap_by_seed": [
-        0.39599398135345304,
-        0.36380660883846594,
-        0.4039684604896549,
-        0.4335145539498427,
-        0.33929023067973285
+        0.36194319662387014,
+        0.3493360041087119,
+        0.37206267972007506,
+        0.41209538929690986,
+        0.2911024063200924
       ]
     }
   },
   "configuration_d_top_shap": [
     {
       "feature": "is_high_risk_type",
-      "mean_abs_shap": 0.6812872496387086
+      "mean_abs_shap": 1.3314962698236568
     },
     {
-      "feature": "type",
-      "mean_abs_shap": 0.2610336414710145
-    },
-    {
-      "feature": "dest_hist_amount_mean",
-      "mean_abs_shap": 0.1874301451085695
-    },
-    {
-      "feature": "amount",
-      "mean_abs_shap": 0.12434872081387739
-    },
-    {
-      "feature": "dest_hist_tx_count",
-      "mean_abs_shap": 0.09342639718586732
-    },
-    {
-      "feature": "tx_hour_of_day",
-      "mean_abs_shap": 0.07485661213204821
-    },
-    {
-      "feature": "account_age_days",
-      "mean_abs_shap": 0.07177539594282206
-    },
-    {
-      "feature": "dev_amount_ratio_to_hist",
-      "mean_abs_shap": 0.0458282732218427
-    },
-    {
-      "feature": "is_merchant_dest",
-      "mean_abs_shap": 0.03319206383718932
+      "feature": "device_age_hours",
+      "mean_abs_shap": 0.4319045140157382
     },
     {
       "feature": "time_since_last_tx_hours",
-      "mean_abs_shap": 0.030013714702616594
+      "mean_abs_shap": 0.3122983108679728
+    },
+    {
+      "feature": "type",
+      "mean_abs_shap": 0.28239220492074435
+    },
+    {
+      "feature": "dest_hist_tx_count",
+      "mean_abs_shap": 0.25908828984520127
+    },
+    {
+      "feature": "dest_hist_amount_mean",
+      "mean_abs_shap": 0.19492062431265597
+    },
+    {
+      "feature": "amount",
+      "mean_abs_shap": 0.1636339851635146
+    },
+    {
+      "feature": "cust_hist_tx_count",
+      "mean_abs_shap": 0.1477009472832445
+    },
+    {
+      "feature": "velocity_burst_score",
+      "mean_abs_shap": 0.12576407020408412
+    },
+    {
+      "feature": "tx_hour_of_day",
+      "mean_abs_shap": 0.12391781564602287
     }
   ]
 }

@@ -1,10 +1,10 @@
 {
-  "data_version": "v2",
-  "tau_review": 0.0002228113806917904,
-  "tau_block": 0.65,
-  "n_analysts": 41,
-  "shadow_price_usd": 2.628573035128768,
+  "data_version": "v3",
+  "tau_review": 0.00024512769750500204,
+  "tau_block": 0.7,
+  "n_analysts": 29,
+  "shadow_price_usd": 2.2304411277566514,
   "otp_from_usd_at_risk": 1.4285714285714286,
-  "review_from_usd_at_risk": 28.206693766505385,
+  "review_from_usd_at_risk": 26.512515437262334,
   "chosen_on": "validation scores and amounts, without labels"
 }
