@@ -11,7 +11,7 @@
 ## 2. Causal Feature Engineering Architecture
 
 ### 2.1 Strictly Past-Only Entity Velocity (`step <= t - 1`)
-Because PaySim sender IDs (`nameOrig`) repeat in only **`0.29%`** of rows, sender-based velocity is nearly non-existent (`99.7%` cold-start). We therefore anchor historical aggregations on **`device_id` (`99.61%` repeat in `v2`)** and **`nameDest` (`64.44%` repeat)** using cumulative `(entity, step)` summaries minus the current step (`cum_incl - step_curr`) so no same-hour or future step leaks (`customer_id` is dropped after cleaning):
+Because PaySim sender IDs (`nameOrig`) repeat in only **`0.29%`** of rows, sender-based velocity is nearly non-existent (`99.7%` cold-start). We therefore anchor historical aggregations on **`device_id` (`92.83%` repeat in `v2`)** and **`nameDest` (`64.44%` repeat)** using cumulative `(entity, step)` summaries minus the current step (`cum_incl - step_curr`) so no same-hour or future step leaks (`customer_id` is dropped after cleaning):
 - `dev_hist_tx_count`, `dev_hist_amount_mean`, `dev_amount_ratio_to_hist`, `dev_tx_prev_step`
 - `dest_hist_tx_count`, `dest_hist_amount_mean`, `dest_is_new_counterparty`, `is_merchant_dest`
 
@@ -47,6 +47,8 @@ We explicitly exclude `is_exact_balance_drain_attempt`, `amount_to_oldbalance_or
 | Class Weights (scale_pos_weight) | 3,792,821 | 3,175 | **0.01984** | 0.98160 | 0.0000 | 0.0392 | 0.033519 | 0.03572 | 15.56s |
 | Controlled Undersampling (1:20) | 66,675 | 3,175 | **0.85838** | 0.99930 | 0.9760 | 0.4778 | 0.001249 | 0.00498 | 19.07s |
 | SMOTE Hybrid (RUS 1:40 -> SMOTE 1:10) | 139,700 | 12,700 | **0.87251** | 0.99943 | 0.9872 | 0.4811 | 0.000595 | 0.00195 | 60.52s |
+
+The baseline and class-weight rows are not proof that those settings always fail. LightGBM is unstable on all 3.8 million rows with so few frauds, and early stopping can keep almost no trees. Undersampling and SMOTE avoid this. The feature-group test in the [modeling report](modeling_report.md) repeats undersampling over five draws and varies by less than 0.01 AP for the main groups.
 
 ![Module 4 Imbalance Comparison](../reports/figures/m4_imbalance_comparison.png)
 

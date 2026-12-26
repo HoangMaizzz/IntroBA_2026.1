@@ -1,10 +1,10 @@
 {
-  "dataset_path": "/kaggle/working/data/synthetic/paysim_enriched.parquet",
-  "elapsed_seconds": 163.2,
+  "dataset_path": "data/synthetic/v2/paysim_enriched.parquet",
+  "elapsed_seconds": 217.7,
   "stage1_integrity": {
     "n_rows": 6362620,
     "n_cols": 26,
-    "memory_mb": 3629.22,
+    "memory_mb": 3641.97,
     "dtypes": {
       "step": "int32",
       "type": "string",
@@ -36,23 +36,23 @@
     "exact_duplicate_rows": 0,
     "missing_values": {
       "browser_family": {
-        "count": 50461,
-        "pct": 0.7931
+        "count": 50577,
+        "pct": 0.7949
       },
       "ip_country": {
-        "count": 95667,
-        "pct": 1.5036
+        "count": 94886,
+        "pct": 1.4913
       },
       "ip_to_billing_distance_km": {
-        "count": 95667,
-        "pct": 1.5036
+        "count": 94886,
+        "pct": 1.4913
       }
     },
     "sentinel_and_noise_counts": {
       "amount_le_zero": 16,
-      "account_age_negative": 4988,
-      "ip_distance_negative": 4492,
-      "channel_noncanonical": 25577
+      "account_age_negative": 5064,
+      "ip_distance_negative": 4342,
+      "channel_noncanonical": 25553
     },
     "amount_le_zero_audit": {
       "total_count": 16,
@@ -71,7 +71,7 @@
       "type": 5,
       "nameOrig": 6353307,
       "nameDest": 2722362,
-      "device_id": 353604,
+      "device_id": 957806,
       "channel": 7,
       "browser_family": 6,
       "billing_country": 15,
@@ -227,33 +227,33 @@
       },
       {
         "feature": "account_age_days",
-        "valid_count": 6357632,
-        "missing_or_sentinel_pct": 0.0784,
+        "valid_count": 6357556,
+        "missing_or_sentinel_pct": 0.0796,
         "min": 0.1,
-        "p01": 1.6693,
-        "p05": 19.2464,
-        "median": 164.3497,
-        "mean": 275.0127,
-        "p95": 905.1968,
-        "p99": 1824.8457,
+        "p01": 9.2024,
+        "p05": 26.8448,
+        "median": 171.833,
+        "mean": 281.5273,
+        "p95": 905.8838,
+        "p99": 1807.0658,
         "max": 2500.0,
         "skewness": 3.191,
-        "kurtosis": 13.539
+        "kurtosis": 13.59
       },
       {
         "feature": "ip_to_billing_distance_km",
-        "valid_count": 6262461,
-        "missing_or_sentinel_pct": 1.5742,
+        "valid_count": 6263392,
+        "missing_or_sentinel_pct": 1.5595,
         "min": 1.0,
-        "p01": 2.428,
-        "p05": 4.9984,
-        "median": 29.9213,
-        "mean": 657.2474,
-        "p95": 6800.04,
-        "p99": 14419.4572,
+        "p01": 2.4221,
+        "p05": 5.0046,
+        "median": 29.9078,
+        "mean": 654.2581,
+        "p95": 6780.7062,
+        "p99": 14399.171,
         "max": 18231.043,
-        "skewness": 4.362,
-        "kurtosis": 18.924
+        "skewness": 4.373,
+        "kurtosis": 19.027
       },
       {
         "feature": "failed_payment_attempts_24h",
@@ -263,12 +263,12 @@
         "p01": 0.0,
         "p05": 0.0,
         "median": 0.0,
-        "mean": 0.3158,
+        "mean": 0.3147,
         "p95": 2.0,
         "p99": 3.0,
-        "max": 11.0,
-        "skewness": 2.828,
-        "kurtosis": 8.317
+        "max": 9.0,
+        "skewness": 2.818,
+        "kurtosis": 8.186
       },
       {
         "feature": "prior_tx_count_24h",
@@ -277,28 +277,28 @@
         "min": 0.0,
         "p01": 0.0,
         "p05": 0.0,
-        "median": 0.0,
-        "mean": 0.5511,
-        "p95": 2.0,
-        "p99": 3.0,
-        "max": 10.0,
-        "skewness": 1.367,
-        "kurtosis": 1.98
+        "median": 1.0,
+        "mean": 1.1264,
+        "p95": 3.0,
+        "p99": 5.0,
+        "max": 11.0,
+        "skewness": 1.089,
+        "kurtosis": 1.115
       },
       {
         "feature": "time_since_last_tx_hours",
         "valid_count": 6362620,
         "missing_or_sentinel_pct": 0.0,
-        "min": 0.0437,
-        "p01": 1.2683,
-        "p05": 3.297,
-        "median": 33.0583,
-        "mean": 86.3044,
-        "p95": 331.1078,
-        "p99": 862.6081,
+        "min": 0.05,
+        "p01": 0.05,
+        "p05": 1.0,
+        "median": 18.0,
+        "mean": 133.9182,
+        "p95": 1037.6922,
+        "p99": 2160.0,
         "max": 2160.0,
-        "skewness": 6.138,
-        "kurtosis": 52.275
+        "skewness": 4.099,
+        "kurtosis": 15.227
       },
       {
         "feature": "tx_hour_of_day",
@@ -368,50 +368,50 @@
       {
         "feature": "ip_to_billing_distance_km",
         "bucket": "< p95",
-        "count": 5949337,
-        "fraud_count": 6213,
-        "fraud_rate_pct": 0.1044,
-        "lift_vs_global": 0.81
+        "count": 5950222,
+        "fraud_count": 7528,
+        "fraud_rate_pct": 0.1265,
+        "lift_vs_global": 0.98
       },
       {
         "feature": "ip_to_billing_distance_km",
         "bucket": "p95 - p99",
-        "count": 250499,
-        "fraud_count": 1523,
-        "fraud_rate_pct": 0.608,
-        "lift_vs_global": 4.71
+        "count": 250536,
+        "fraud_count": 454,
+        "fraud_rate_pct": 0.1812,
+        "lift_vs_global": 1.4
       },
       {
         "feature": "ip_to_billing_distance_km",
         "bucket": "> p99",
-        "count": 62625,
-        "fraud_count": 349,
-        "fraud_rate_pct": 0.5573,
-        "lift_vs_global": 4.32
+        "count": 62634,
+        "fraud_count": 116,
+        "fraud_rate_pct": 0.1852,
+        "lift_vs_global": 1.43
       },
       {
         "feature": "failed_payment_attempts_24h",
         "bucket": "< p95",
-        "count": 5741112,
-        "fraud_count": 4867,
-        "fraud_rate_pct": 0.0848,
-        "lift_vs_global": 0.66
+        "count": 5743250,
+        "fraud_count": 7035,
+        "fraud_rate_pct": 0.1225,
+        "lift_vs_global": 0.95
       },
       {
         "feature": "failed_payment_attempts_24h",
         "bucket": "p95 - p99",
-        "count": 560628,
-        "fraud_count": 2045,
-        "fraud_rate_pct": 0.3648,
-        "lift_vs_global": 2.83
+        "count": 559756,
+        "fraud_count": 1005,
+        "fraud_rate_pct": 0.1795,
+        "lift_vs_global": 1.39
       },
       {
         "feature": "failed_payment_attempts_24h",
         "bucket": "> p99",
-        "count": 60880,
-        "fraud_count": 1301,
-        "fraud_rate_pct": 2.137,
-        "lift_vs_global": 16.56
+        "count": 59614,
+        "fraud_count": 173,
+        "fraud_rate_pct": 0.2902,
+        "lift_vs_global": 2.25
       }
     ],
     "outlier_vs_fraud_pivoted": [
@@ -451,37 +451,37 @@
       },
       {
         "feature": "ip_to_billing_distance_km",
-        "p95_cutoff": 6800.04,
-        "p99_cutoff": 14419.46,
-        "lt_p95_count": 5949337,
-        "lt_p95_fraud_count": 6213,
-        "lt_p95_fraud_rate_pct": 0.1044,
-        "lt_p95_lift": 0.81,
-        "p95_p99_count": 250499,
-        "p95_p99_fraud_count": 1523,
-        "p95_p99_fraud_rate_pct": 0.608,
-        "p95_p99_lift": 4.71,
-        "gt_p99_count": 62625,
-        "gt_p99_fraud_count": 349,
-        "gt_p99_fraud_rate_pct": 0.5573,
-        "gt_p99_lift": 4.32
+        "p95_cutoff": 6780.71,
+        "p99_cutoff": 14399.17,
+        "lt_p95_count": 5950222,
+        "lt_p95_fraud_count": 7528,
+        "lt_p95_fraud_rate_pct": 0.1265,
+        "lt_p95_lift": 0.98,
+        "p95_p99_count": 250536,
+        "p95_p99_fraud_count": 454,
+        "p95_p99_fraud_rate_pct": 0.1812,
+        "p95_p99_lift": 1.4,
+        "gt_p99_count": 62634,
+        "gt_p99_fraud_count": 116,
+        "gt_p99_fraud_rate_pct": 0.1852,
+        "gt_p99_lift": 1.43
       },
       {
         "feature": "failed_payment_attempts_24h",
         "p95_cutoff": 2.0,
         "p99_cutoff": 3.0,
-        "lt_p95_count": 5741112,
-        "lt_p95_fraud_count": 4867,
-        "lt_p95_fraud_rate_pct": 0.0848,
-        "lt_p95_lift": 0.66,
-        "p95_p99_count": 560628,
-        "p95_p99_fraud_count": 2045,
-        "p95_p99_fraud_rate_pct": 0.3648,
-        "p95_p99_lift": 2.83,
-        "gt_p99_count": 60880,
-        "gt_p99_fraud_count": 1301,
-        "gt_p99_fraud_rate_pct": 2.137,
-        "gt_p99_lift": 16.56
+        "lt_p95_count": 5743250,
+        "lt_p95_fraud_count": 7035,
+        "lt_p95_fraud_rate_pct": 0.1225,
+        "lt_p95_lift": 0.95,
+        "p95_p99_count": 559756,
+        "p95_p99_fraud_count": 1005,
+        "p95_p99_fraud_rate_pct": 0.1795,
+        "p95_p99_lift": 1.39,
+        "gt_p99_count": 59614,
+        "gt_p99_fraud_count": 173,
+        "gt_p99_fraud_rate_pct": 0.2902,
+        "gt_p99_lift": 2.25
       }
     ]
   },
@@ -490,155 +490,155 @@
       {
         "feature": "channel_clean",
         "subgroup": "mobile_app",
-        "count": 3173387,
-        "share_pct": 49.88,
-        "fraud_count": 2411,
-        "fraud_rate_pct": 0.076,
-        "risk_lift": 0.59
+        "count": 3176333,
+        "share_pct": 49.92,
+        "fraud_count": 3995,
+        "fraud_rate_pct": 0.1258,
+        "risk_lift": 0.97
       },
       {
         "feature": "channel_clean",
         "subgroup": "mobile_web",
-        "count": 1147647,
+        "count": 1148031,
         "share_pct": 18.04,
-        "fraud_count": 2152,
-        "fraud_rate_pct": 0.1875,
-        "risk_lift": 1.45
+        "fraud_count": 1482,
+        "fraud_rate_pct": 0.1291,
+        "risk_lift": 1.0
       },
       {
         "feature": "channel_clean",
         "subgroup": "web",
-        "count": 2041586,
-        "share_pct": 32.09,
-        "fraud_count": 3650,
-        "fraud_rate_pct": 0.1788,
-        "risk_lift": 1.39
+        "count": 2038256,
+        "share_pct": 32.03,
+        "fraud_count": 2736,
+        "fraud_rate_pct": 0.1342,
+        "risk_lift": 1.04
       },
       {
         "feature": "browser_family",
         "subgroup": "Chrome",
-        "count": 2777204,
-        "share_pct": 43.65,
-        "fraud_count": 2841,
-        "fraud_rate_pct": 0.1023,
-        "risk_lift": 0.79
+        "count": 2779716,
+        "share_pct": 43.69,
+        "fraud_count": 3642,
+        "fraud_rate_pct": 0.131,
+        "risk_lift": 1.02
       },
       {
         "feature": "browser_family",
         "subgroup": "Edge",
-        "count": 504911,
-        "share_pct": 7.94,
-        "fraud_count": 591,
-        "fraud_rate_pct": 0.1171,
-        "risk_lift": 0.91
+        "count": 505828,
+        "share_pct": 7.95,
+        "fraud_count": 645,
+        "fraud_rate_pct": 0.1275,
+        "risk_lift": 0.99
       },
       {
         "feature": "browser_family",
         "subgroup": "Firefox",
-        "count": 378338,
-        "share_pct": 5.95,
-        "fraud_count": 612,
-        "fraud_rate_pct": 0.1618,
-        "risk_lift": 1.25
+        "count": 377462,
+        "share_pct": 5.93,
+        "fraud_count": 461,
+        "fraud_rate_pct": 0.1221,
+        "risk_lift": 0.95
       },
       {
         "feature": "browser_family",
         "subgroup": "MISSING",
-        "count": 50461,
+        "count": 50577,
         "share_pct": 0.79,
-        "fraud_count": 57,
-        "fraud_rate_pct": 0.113,
-        "risk_lift": 0.88
+        "fraud_count": 56,
+        "fraud_rate_pct": 0.1107,
+        "risk_lift": 0.86
       },
       {
         "feature": "browser_family",
         "subgroup": "MobileWebView",
-        "count": 1010169,
-        "share_pct": 15.88,
-        "fraud_count": 1868,
-        "fraud_rate_pct": 0.1849,
-        "risk_lift": 1.43
+        "count": 1013821,
+        "share_pct": 15.93,
+        "fraud_count": 1286,
+        "fraud_rate_pct": 0.1268,
+        "risk_lift": 0.98
       },
       {
         "feature": "browser_family",
         "subgroup": "Other_Headless",
-        "count": 127236,
-        "share_pct": 2.0,
-        "fraud_count": 1059,
-        "fraud_rate_pct": 0.8323,
-        "risk_lift": 6.45
+        "count": 124522,
+        "share_pct": 1.96,
+        "fraud_count": 180,
+        "fraud_rate_pct": 0.1446,
+        "risk_lift": 1.12
       },
       {
         "feature": "browser_family",
         "subgroup": "Safari",
-        "count": 1514301,
-        "share_pct": 23.8,
-        "fraud_count": 1185,
-        "fraud_rate_pct": 0.0783,
-        "risk_lift": 0.61
+        "count": 1510694,
+        "share_pct": 23.74,
+        "fraud_count": 1943,
+        "fraud_rate_pct": 0.1286,
+        "risk_lift": 1.0
       },
       {
         "feature": "is_new_device",
         "subgroup": "0_known_device",
-        "count": 5468082,
-        "share_pct": 85.94,
-        "fraud_count": 4270,
-        "fraud_rate_pct": 0.0781,
-        "risk_lift": 0.6
+        "count": 5738203,
+        "share_pct": 90.19,
+        "fraud_count": 6280,
+        "fraud_rate_pct": 0.1094,
+        "risk_lift": 0.85
       },
       {
         "feature": "is_new_device",
         "subgroup": "1_new_device",
-        "count": 894538,
-        "share_pct": 14.06,
-        "fraud_count": 3943,
-        "fraud_rate_pct": 0.4408,
-        "risk_lift": 3.41
+        "count": 624417,
+        "share_pct": 9.81,
+        "fraud_count": 1933,
+        "fraud_rate_pct": 0.3096,
+        "risk_lift": 2.4
       },
       {
         "feature": "shipping_billing_mismatch",
         "subgroup": "0_match",
-        "count": 5546802,
-        "share_pct": 87.18,
-        "fraud_count": 4535,
-        "fraud_rate_pct": 0.0818,
-        "risk_lift": 0.63
+        "count": 5548008,
+        "share_pct": 87.2,
+        "fraud_count": 6923,
+        "fraud_rate_pct": 0.1248,
+        "risk_lift": 0.97
       },
       {
         "feature": "shipping_billing_mismatch",
         "subgroup": "1_mismatch",
-        "count": 815818,
-        "share_pct": 12.82,
-        "fraud_count": 3678,
-        "fraud_rate_pct": 0.4508,
-        "risk_lift": 3.49
+        "count": 814612,
+        "share_pct": 12.8,
+        "fraud_count": 1290,
+        "fraud_rate_pct": 0.1584,
+        "risk_lift": 1.23
       },
       {
         "feature": "ip_billing_mismatch",
         "subgroup": "0_match",
-        "count": 5829947,
-        "share_pct": 91.63,
-        "fraud_count": 5460,
-        "fraud_rate_pct": 0.0937,
-        "risk_lift": 0.73
+        "count": 5832533,
+        "share_pct": 91.67,
+        "fraud_count": 7277,
+        "fraud_rate_pct": 0.1248,
+        "risk_lift": 0.97
       },
       {
         "feature": "ip_billing_mismatch",
         "subgroup": "1_mismatch",
-        "count": 437006,
-        "share_pct": 6.87,
-        "fraud_count": 2629,
-        "fraud_rate_pct": 0.6016,
-        "risk_lift": 4.66
+        "count": 435201,
+        "share_pct": 6.84,
+        "fraud_count": 827,
+        "fraud_rate_pct": 0.19,
+        "risk_lift": 1.47
       },
       {
         "feature": "ip_billing_mismatch",
         "subgroup": "MISSING",
-        "count": 95667,
-        "share_pct": 1.5,
-        "fraud_count": 124,
-        "fraud_rate_pct": 0.1296,
-        "risk_lift": 1.0
+        "count": 94886,
+        "share_pct": 1.49,
+        "fraud_count": 109,
+        "fraud_rate_pct": 0.1149,
+        "risk_lift": 0.89
       },
       {
         "feature": "is_night_tx",
@@ -661,398 +661,398 @@
       {
         "feature": "account_age_bucket",
         "subgroup": "0-7d",
-        "count": 174315,
-        "share_pct": 2.74,
-        "fraud_count": 1695,
-        "fraud_rate_pct": 0.9724,
-        "risk_lift": 7.53
+        "count": 40293,
+        "share_pct": 0.63,
+        "fraud_count": 56,
+        "fraud_rate_pct": 0.139,
+        "risk_lift": 1.08
       },
       {
         "feature": "account_age_bucket",
         "subgroup": "7-30d",
-        "count": 316676,
-        "share_pct": 4.98,
-        "fraud_count": 2303,
-        "fraud_rate_pct": 0.7272,
-        "risk_lift": 5.63
+        "count": 324806,
+        "share_pct": 5.1,
+        "fraud_count": 931,
+        "fraud_rate_pct": 0.2866,
+        "risk_lift": 2.22
       },
       {
         "feature": "account_age_bucket",
         "subgroup": "30-90d",
-        "count": 1341874,
-        "share_pct": 21.09,
-        "fraud_count": 1677,
-        "fraud_rate_pct": 0.125,
-        "risk_lift": 0.97
+        "count": 1296893,
+        "share_pct": 20.38,
+        "fraud_count": 2723,
+        "fraud_rate_pct": 0.21,
+        "risk_lift": 1.63
       },
       {
         "feature": "account_age_bucket",
         "subgroup": "90-365d",
-        "count": 3110043,
-        "share_pct": 48.88,
-        "fraud_count": 1845,
-        "fraud_rate_pct": 0.0593,
-        "risk_lift": 0.46
+        "count": 3243122,
+        "share_pct": 50.97,
+        "fraud_count": 3286,
+        "fraud_rate_pct": 0.1013,
+        "risk_lift": 0.78
       },
       {
         "feature": "account_age_bucket",
         "subgroup": ">365d",
-        "count": 1414724,
-        "share_pct": 22.23,
-        "fraud_count": 684,
-        "fraud_rate_pct": 0.0483,
-        "risk_lift": 0.37
+        "count": 1452442,
+        "share_pct": 22.83,
+        "fraud_count": 1211,
+        "fraud_rate_pct": 0.0834,
+        "risk_lift": 0.65
       },
       {
         "feature": "failed_attempts_bucket",
         "subgroup": "0",
-        "count": 5279242,
-        "share_pct": 82.97,
-        "fraud_count": 4227,
-        "fraud_rate_pct": 0.0801,
-        "risk_lift": 0.62
+        "count": 5280530,
+        "share_pct": 82.99,
+        "fraud_count": 6340,
+        "fraud_rate_pct": 0.1201,
+        "risk_lift": 0.93
       },
       {
         "feature": "failed_attempts_bucket",
         "subgroup": "1",
-        "count": 461870,
-        "share_pct": 7.26,
-        "fraud_count": 640,
-        "fraud_rate_pct": 0.1386,
-        "risk_lift": 1.07
+        "count": 462720,
+        "share_pct": 7.27,
+        "fraud_count": 695,
+        "fraud_rate_pct": 0.1502,
+        "risk_lift": 1.16
       },
       {
         "feature": "failed_attempts_bucket",
         "subgroup": "2-3",
-        "count": 560628,
-        "share_pct": 8.81,
-        "fraud_count": 2045,
-        "fraud_rate_pct": 0.3648,
-        "risk_lift": 2.83
+        "count": 559756,
+        "share_pct": 8.8,
+        "fraud_count": 1005,
+        "fraud_rate_pct": 0.1795,
+        "risk_lift": 1.39
       },
       {
         "feature": "failed_attempts_bucket",
         "subgroup": ">=4",
-        "count": 60880,
-        "share_pct": 0.96,
-        "fraud_count": 1301,
-        "fraud_rate_pct": 2.137,
-        "risk_lift": 16.56
+        "count": 59614,
+        "share_pct": 0.94,
+        "fraud_count": 173,
+        "fraud_rate_pct": 0.2902,
+        "risk_lift": 2.25
       },
       {
         "feature": "ip_distance_bucket",
         "subgroup": "0-50km",
-        "count": 4194704,
-        "share_pct": 65.93,
-        "fraud_count": 3914,
-        "fraud_rate_pct": 0.0933,
-        "risk_lift": 0.72
+        "count": 4198838,
+        "share_pct": 65.99,
+        "fraud_count": 5277,
+        "fraud_rate_pct": 0.1257,
+        "risk_lift": 0.97
       },
       {
         "feature": "ip_distance_bucket",
         "subgroup": "50-300km",
-        "count": 1567167,
-        "share_pct": 24.63,
-        "fraud_count": 1482,
-        "fraud_rate_pct": 0.0946,
-        "risk_lift": 0.73
+        "count": 1565267,
+        "share_pct": 24.6,
+        "fraud_count": 1901,
+        "fraud_rate_pct": 0.1214,
+        "risk_lift": 0.94
       },
       {
         "feature": "ip_distance_bucket",
         "subgroup": "300-2000km",
-        "count": 108905,
-        "share_pct": 1.71,
-        "fraud_count": 259,
-        "fraud_rate_pct": 0.2378,
-        "risk_lift": 1.84
+        "count": 109293,
+        "share_pct": 1.72,
+        "fraud_count": 182,
+        "fraud_rate_pct": 0.1665,
+        "risk_lift": 1.29
       },
       {
         "feature": "ip_distance_bucket",
         "subgroup": ">2000km",
-        "count": 391685,
-        "share_pct": 6.16,
-        "fraud_count": 2430,
-        "fraud_rate_pct": 0.6204,
-        "risk_lift": 4.81
+        "count": 389994,
+        "share_pct": 6.13,
+        "fraud_count": 738,
+        "fraud_rate_pct": 0.1892,
+        "risk_lift": 1.47
       },
       {
         "feature": "billing_country",
         "subgroup": "AU",
-        "count": 317515,
-        "share_pct": 4.99,
-        "fraud_count": 405,
-        "fraud_rate_pct": 0.1276,
-        "risk_lift": 0.99
-      },
-      {
-        "feature": "billing_country",
-        "subgroup": "BR",
-        "count": 316683,
+        "count": 317082,
         "share_pct": 4.98,
-        "fraud_count": 441,
-        "fraud_rate_pct": 0.1393,
-        "risk_lift": 1.08
-      },
-      {
-        "feature": "billing_country",
-        "subgroup": "CA",
-        "count": 382101,
-        "share_pct": 6.01,
-        "fraud_count": 474,
-        "fraud_rate_pct": 0.1241,
-        "risk_lift": 0.96
-      },
-      {
-        "feature": "billing_country",
-        "subgroup": "DE",
-        "count": 507813,
-        "share_pct": 7.98,
-        "fraud_count": 673,
+        "fraud_count": 420,
         "fraud_rate_pct": 0.1325,
         "risk_lift": 1.03
       },
       {
         "feature": "billing_country",
-        "subgroup": "FR",
-        "count": 381556,
-        "share_pct": 6.0,
-        "fraud_count": 513,
-        "fraud_rate_pct": 0.1344,
-        "risk_lift": 1.04
-      },
-      {
-        "feature": "billing_country",
-        "subgroup": "GB",
-        "count": 700083,
-        "share_pct": 11.0,
-        "fraud_count": 829,
-        "fraud_rate_pct": 0.1184,
-        "risk_lift": 0.92
-      },
-      {
-        "feature": "billing_country",
-        "subgroup": "ID",
-        "count": 127422,
-        "share_pct": 2.0,
-        "fraud_count": 159,
-        "fraud_rate_pct": 0.1248,
-        "risk_lift": 0.97
-      },
-      {
-        "feature": "billing_country",
-        "subgroup": "IN",
-        "count": 317819,
-        "share_pct": 5.0,
-        "fraud_count": 400,
-        "fraud_rate_pct": 0.1259,
+        "subgroup": "BR",
+        "count": 317408,
+        "share_pct": 4.99,
+        "fraud_count": 401,
+        "fraud_rate_pct": 0.1263,
         "risk_lift": 0.98
       },
       {
         "feature": "billing_country",
-        "subgroup": "JP",
-        "count": 318610,
-        "share_pct": 5.01,
-        "fraud_count": 444,
-        "fraud_rate_pct": 0.1394,
-        "risk_lift": 1.08
-      },
-      {
-        "feature": "billing_country",
-        "subgroup": "MX",
-        "count": 191273,
-        "share_pct": 3.01,
-        "fraud_count": 250,
-        "fraud_rate_pct": 0.1307,
-        "risk_lift": 1.01
-      },
-      {
-        "feature": "billing_country",
-        "subgroup": "NG",
-        "count": 127321,
-        "share_pct": 2.0,
-        "fraud_count": 156,
-        "fraud_rate_pct": 0.1225,
-        "risk_lift": 0.95
-      },
-      {
-        "feature": "billing_country",
-        "subgroup": "RU",
-        "count": 126598,
-        "share_pct": 1.99,
-        "fraud_count": 164,
-        "fraud_rate_pct": 0.1295,
-        "risk_lift": 1.0
-      },
-      {
-        "feature": "billing_country",
-        "subgroup": "SG",
-        "count": 254384,
-        "share_pct": 4.0,
-        "fraud_count": 344,
-        "fraud_rate_pct": 0.1352,
+        "subgroup": "CA",
+        "count": 384427,
+        "share_pct": 6.04,
+        "fraud_count": 521,
+        "fraud_rate_pct": 0.1355,
         "risk_lift": 1.05
       },
       {
         "feature": "billing_country",
-        "subgroup": "US",
-        "count": 1910837,
-        "share_pct": 30.03,
-        "fraud_count": 2475,
-        "fraud_rate_pct": 0.1295,
+        "subgroup": "DE",
+        "count": 504893,
+        "share_pct": 7.94,
+        "fraud_count": 644,
+        "fraud_rate_pct": 0.1276,
+        "risk_lift": 0.99
+      },
+      {
+        "feature": "billing_country",
+        "subgroup": "FR",
+        "count": 381572,
+        "share_pct": 6.0,
+        "fraud_count": 449,
+        "fraud_rate_pct": 0.1177,
+        "risk_lift": 0.91
+      },
+      {
+        "feature": "billing_country",
+        "subgroup": "GB",
+        "count": 697818,
+        "share_pct": 10.97,
+        "fraud_count": 926,
+        "fraud_rate_pct": 0.1327,
+        "risk_lift": 1.03
+      },
+      {
+        "feature": "billing_country",
+        "subgroup": "ID",
+        "count": 125435,
+        "share_pct": 1.97,
+        "fraud_count": 159,
+        "fraud_rate_pct": 0.1268,
+        "risk_lift": 0.98
+      },
+      {
+        "feature": "billing_country",
+        "subgroup": "IN",
+        "count": 316714,
+        "share_pct": 4.98,
+        "fraud_count": 446,
+        "fraud_rate_pct": 0.1408,
+        "risk_lift": 1.09
+      },
+      {
+        "feature": "billing_country",
+        "subgroup": "JP",
+        "count": 319254,
+        "share_pct": 5.02,
+        "fraud_count": 442,
+        "fraud_rate_pct": 0.1384,
+        "risk_lift": 1.07
+      },
+      {
+        "feature": "billing_country",
+        "subgroup": "MX",
+        "count": 189210,
+        "share_pct": 2.97,
+        "fraud_count": 223,
+        "fraud_rate_pct": 0.1179,
+        "risk_lift": 0.91
+      },
+      {
+        "feature": "billing_country",
+        "subgroup": "NG",
+        "count": 127426,
+        "share_pct": 2.0,
+        "fraud_count": 152,
+        "fraud_rate_pct": 0.1193,
+        "risk_lift": 0.92
+      },
+      {
+        "feature": "billing_country",
+        "subgroup": "RU",
+        "count": 129417,
+        "share_pct": 2.03,
+        "fraud_count": 172,
+        "fraud_rate_pct": 0.1329,
+        "risk_lift": 1.03
+      },
+      {
+        "feature": "billing_country",
+        "subgroup": "SG",
+        "count": 256823,
+        "share_pct": 4.04,
+        "fraud_count": 333,
+        "fraud_rate_pct": 0.1297,
         "risk_lift": 1.0
       },
       {
         "feature": "billing_country",
+        "subgroup": "US",
+        "count": 1910615,
+        "share_pct": 30.03,
+        "fraud_count": 2445,
+        "fraud_rate_pct": 0.128,
+        "risk_lift": 0.99
+      },
+      {
+        "feature": "billing_country",
         "subgroup": "VN",
-        "count": 382605,
-        "share_pct": 6.01,
-        "fraud_count": 486,
-        "fraud_rate_pct": 0.127,
-        "risk_lift": 0.98
+        "count": 384526,
+        "share_pct": 6.04,
+        "fraud_count": 480,
+        "fraud_rate_pct": 0.1248,
+        "risk_lift": 0.97
       },
       {
         "feature": "ip_country",
         "subgroup": "AU",
-        "count": 312776,
-        "share_pct": 4.92,
-        "fraud_count": 330,
-        "fraud_rate_pct": 0.1055,
-        "risk_lift": 0.82
+        "count": 312260,
+        "share_pct": 4.91,
+        "fraud_count": 396,
+        "fraud_rate_pct": 0.1268,
+        "risk_lift": 0.98
       },
       {
         "feature": "ip_country",
         "subgroup": "BR",
-        "count": 311855,
-        "share_pct": 4.9,
-        "fraud_count": 547,
-        "fraud_rate_pct": 0.1754,
-        "risk_lift": 1.36
+        "count": 312629,
+        "share_pct": 4.91,
+        "fraud_count": 413,
+        "fraud_rate_pct": 0.1321,
+        "risk_lift": 1.02
       },
       {
         "feature": "ip_country",
         "subgroup": "CA",
-        "count": 376254,
-        "share_pct": 5.91,
-        "fraud_count": 419,
-        "fraud_rate_pct": 0.1114,
-        "risk_lift": 0.86
+        "count": 378449,
+        "share_pct": 5.95,
+        "fraud_count": 496,
+        "fraud_rate_pct": 0.1311,
+        "risk_lift": 1.02
       },
       {
         "feature": "ip_country",
         "subgroup": "DE",
-        "count": 500055,
-        "share_pct": 7.86,
-        "fraud_count": 549,
-        "fraud_rate_pct": 0.1098,
-        "risk_lift": 0.85
+        "count": 497341,
+        "share_pct": 7.82,
+        "fraud_count": 625,
+        "fraud_rate_pct": 0.1257,
+        "risk_lift": 0.97
       },
       {
         "feature": "ip_country",
         "subgroup": "FR",
-        "count": 375894,
+        "count": 376098,
         "share_pct": 5.91,
-        "fraud_count": 439,
-        "fraud_rate_pct": 0.1168,
-        "risk_lift": 0.9
+        "fraud_count": 427,
+        "fraud_rate_pct": 0.1135,
+        "risk_lift": 0.88
       },
       {
         "feature": "ip_country",
         "subgroup": "GB",
-        "count": 689214,
-        "share_pct": 10.83,
-        "fraud_count": 736,
-        "fraud_rate_pct": 0.1068,
-        "risk_lift": 0.83
+        "count": 687486,
+        "share_pct": 10.81,
+        "fraud_count": 930,
+        "fraud_rate_pct": 0.1353,
+        "risk_lift": 1.05
       },
       {
         "feature": "ip_country",
         "subgroup": "ID",
-        "count": 125640,
-        "share_pct": 1.97,
-        "fraud_count": 271,
-        "fraud_rate_pct": 0.2157,
-        "risk_lift": 1.67
+        "count": 123557,
+        "share_pct": 1.94,
+        "fraud_count": 167,
+        "fraud_rate_pct": 0.1352,
+        "risk_lift": 1.05
       },
       {
         "feature": "ip_country",
         "subgroup": "IN",
-        "count": 313064,
-        "share_pct": 4.92,
-        "fraud_count": 454,
-        "fraud_rate_pct": 0.145,
-        "risk_lift": 1.12
+        "count": 312208,
+        "share_pct": 4.91,
+        "fraud_count": 460,
+        "fraud_rate_pct": 0.1473,
+        "risk_lift": 1.14
       },
       {
         "feature": "ip_country",
         "subgroup": "JP",
-        "count": 313879,
-        "share_pct": 4.93,
-        "fraud_count": 379,
-        "fraud_rate_pct": 0.1207,
-        "risk_lift": 0.94
+        "count": 314691,
+        "share_pct": 4.95,
+        "fraud_count": 434,
+        "fraud_rate_pct": 0.1379,
+        "risk_lift": 1.07
       },
       {
         "feature": "ip_country",
         "subgroup": "MISSING",
-        "count": 95667,
-        "share_pct": 1.5,
-        "fraud_count": 124,
-        "fraud_rate_pct": 0.1296,
-        "risk_lift": 1.0
+        "count": 94886,
+        "share_pct": 1.49,
+        "fraud_count": 109,
+        "fraud_rate_pct": 0.1149,
+        "risk_lift": 0.89
       },
       {
         "feature": "ip_country",
         "subgroup": "MX",
-        "count": 188583,
-        "share_pct": 2.96,
-        "fraud_count": 334,
-        "fraud_rate_pct": 0.1771,
-        "risk_lift": 1.37
+        "count": 186715,
+        "share_pct": 2.93,
+        "fraud_count": 231,
+        "fraud_rate_pct": 0.1237,
+        "risk_lift": 0.96
       },
       {
         "feature": "ip_country",
         "subgroup": "NG",
-        "count": 125600,
+        "count": 125533,
         "share_pct": 1.97,
-        "fraud_count": 394,
-        "fraud_rate_pct": 0.3137,
-        "risk_lift": 2.43
+        "fraud_count": 166,
+        "fraud_rate_pct": 0.1322,
+        "risk_lift": 1.02
       },
       {
         "feature": "ip_country",
         "subgroup": "RU",
-        "count": 124983,
-        "share_pct": 1.96,
-        "fraud_count": 403,
-        "fraud_rate_pct": 0.3224,
-        "risk_lift": 2.5
+        "count": 127424,
+        "share_pct": 2.0,
+        "fraud_count": 192,
+        "fraud_rate_pct": 0.1507,
+        "risk_lift": 1.17
       },
       {
         "feature": "ip_country",
         "subgroup": "SG",
-        "count": 250676,
-        "share_pct": 3.94,
-        "fraud_count": 337,
-        "fraud_rate_pct": 0.1344,
-        "risk_lift": 1.04
+        "count": 252717,
+        "share_pct": 3.97,
+        "fraud_count": 332,
+        "fraud_rate_pct": 0.1314,
+        "risk_lift": 1.02
       },
       {
         "feature": "ip_country",
         "subgroup": "US",
-        "count": 1882131,
-        "share_pct": 29.58,
-        "fraud_count": 2030,
-        "fraud_rate_pct": 0.1079,
-        "risk_lift": 0.84
+        "count": 1882548,
+        "share_pct": 29.59,
+        "fraud_count": 2362,
+        "fraud_rate_pct": 0.1255,
+        "risk_lift": 0.97
       },
       {
         "feature": "ip_country",
         "subgroup": "VN",
-        "count": 376349,
-        "share_pct": 5.92,
-        "fraud_count": 467,
-        "fraud_rate_pct": 0.1241,
-        "risk_lift": 0.96
+        "count": 378078,
+        "share_pct": 5.94,
+        "fraud_count": 473,
+        "fraud_rate_pct": 0.1251,
+        "risk_lift": 0.97
       }
     ],
     "statistical_predictive_audit": [
@@ -1088,83 +1088,83 @@
       },
       {
         "feature": "account_age_days",
-        "ks_stat": 0.434,
-        "mann_whitney_p": 0.0,
-        "roc_auc_raw": 0.2406,
-        "roc_auc_directional": 0.7594,
-        "sample_auc_pr": 0.0695,
-        "information_value": 1.0767,
-        "mutual_info": 0.01162
+        "ks_stat": 0.1927,
+        "mann_whitney_p": 1.69e-300,
+        "roc_auc_raw": 0.381,
+        "roc_auc_directional": 0.619,
+        "sample_auc_pr": 0.026,
+        "information_value": 0.2062,
+        "mutual_info": 0.00187
       },
       {
         "feature": "is_new_device",
-        "ks_stat": 0.34,
+        "ks_stat": 0.1376,
         "mann_whitney_p": 0.0,
-        "roc_auc_raw": 0.67,
-        "roc_auc_directional": 0.67,
-        "sample_auc_pr": 0.0345,
-        "information_value": 0.5897,
-        "mutual_info": 0.00842
+        "roc_auc_raw": 0.5688,
+        "roc_auc_directional": 0.5688,
+        "sample_auc_pr": 0.0217,
+        "information_value": 0.1437,
+        "mutual_info": 0.00305
       },
       {
         "feature": "shipping_billing_mismatch",
-        "ks_stat": 0.3194,
-        "mann_whitney_p": 0.0,
-        "roc_auc_raw": 0.6597,
-        "roc_auc_directional": 0.6597,
-        "sample_auc_pr": 0.0337,
-        "information_value": 0.5449,
-        "mutual_info": 0.00759
+        "ks_stat": 0.029,
+        "mann_whitney_p": 7.15e-15,
+        "roc_auc_raw": 0.5145,
+        "roc_auc_directional": 0.5145,
+        "sample_auc_pr": 0.017,
+        "information_value": 0.0069,
+        "mutual_info": 0.00259
       },
       {
         "feature": "ip_billing_mismatch",
-        "ks_stat": 0.2556,
-        "mann_whitney_p": 0.0,
-        "roc_auc_raw": 0.6278,
-        "roc_auc_directional": 0.6278,
-        "sample_auc_pr": 0.0346,
-        "information_value": 0.4765,
-        "mutual_info": 0.0052
+        "ks_stat": 0.0325,
+        "mann_whitney_p": 6.25e-30,
+        "roc_auc_raw": 0.5162,
+        "roc_auc_directional": 0.5162,
+        "sample_auc_pr": 0.0172,
+        "information_value": 0.0137,
+        "mutual_info": 0.00115
       },
       {
         "feature": "ip_to_billing_distance_km",
-        "ks_stat": 0.2556,
-        "mann_whitney_p": 0.0,
-        "roc_auc_raw": 0.6276,
-        "roc_auc_directional": 0.6276,
-        "sample_auc_pr": 0.0404,
-        "information_value": 0.3984,
-        "mutual_info": 0.00485
+        "ks_stat": 0.0338,
+        "mann_whitney_p": 1.75e-05,
+        "roc_auc_raw": 0.5139,
+        "roc_auc_directional": 0.5139,
+        "sample_auc_pr": 0.018,
+        "information_value": 0.0099,
+        "mutual_info": 0.0
       },
       {
         "feature": "failed_payment_attempts_24h",
-        "ks_stat": 0.3162,
-        "mann_whitney_p": 0.0,
-        "roc_auc_raw": 0.6768,
-        "roc_auc_directional": 0.6768,
-        "sample_auc_pr": 0.0977,
-        "information_value": 0.8327,
-        "mutual_info": 0.00939
+        "ks_stat": 0.0582,
+        "mann_whitney_p": 3.75e-48,
+        "roc_auc_raw": 0.5307,
+        "roc_auc_directional": 0.5307,
+        "sample_auc_pr": 0.0184,
+        "information_value": 0.0278,
+        "mutual_info": 0.00114
       },
       {
         "feature": "prior_tx_count_24h",
-        "ks_stat": 0.3109,
+        "ks_stat": 0.2586,
         "mann_whitney_p": 0.0,
-        "roc_auc_raw": 0.7097,
-        "roc_auc_directional": 0.7097,
-        "sample_auc_pr": 0.1054,
-        "information_value": 0.9431,
-        "mutual_info": 0.0177
+        "roc_auc_raw": 0.3673,
+        "roc_auc_directional": 0.6327,
+        "sample_auc_pr": 0.0242,
+        "information_value": 0.2754,
+        "mutual_info": 0.00999
       },
       {
         "feature": "time_since_last_tx_hours",
-        "ks_stat": 0.3129,
+        "ks_stat": 0.287,
         "mann_whitney_p": 0.0,
-        "roc_auc_raw": 0.3129,
-        "roc_auc_directional": 0.6871,
-        "sample_auc_pr": 0.0649,
-        "information_value": 0.5532,
-        "mutual_info": 0.00591
+        "roc_auc_raw": 0.6673,
+        "roc_auc_directional": 0.6673,
+        "sample_auc_pr": 0.0276,
+        "information_value": 0.4604,
+        "mutual_info": 0.0071
       },
       {
         "feature": "is_night_tx",
@@ -1221,59 +1221,59 @@
       },
       {
         "feature": "account_age_days",
-        "cond_roc_auc_directional": 0.7596,
-        "cond_sample_auc_pr": 0.1425,
-        "cond_information_value": 1.0937,
-        "cond_ks_stat": 0.4337
+        "cond_roc_auc_directional": 0.6185,
+        "cond_sample_auc_pr": 0.0576,
+        "cond_information_value": 0.204,
+        "cond_ks_stat": 0.1919
       },
       {
         "feature": "is_new_device",
-        "cond_roc_auc_directional": 0.6698,
-        "cond_sample_auc_pr": 0.0749,
-        "cond_information_value": 0.5883,
-        "cond_ks_stat": 0.3397
+        "cond_roc_auc_directional": 0.5687,
+        "cond_sample_auc_pr": 0.0481,
+        "cond_information_value": 0.1432,
+        "cond_ks_stat": 0.1374
       },
       {
         "feature": "shipping_billing_mismatch",
-        "cond_roc_auc_directional": 0.66,
-        "cond_sample_auc_pr": 0.0735,
-        "cond_information_value": 0.5472,
-        "cond_ks_stat": 0.3199
+        "cond_roc_auc_directional": 0.5145,
+        "cond_sample_auc_pr": 0.0382,
+        "cond_information_value": 0.0069,
+        "cond_ks_stat": 0.029
       },
       {
         "feature": "ip_billing_mismatch",
-        "cond_roc_auc_directional": 0.6281,
-        "cond_sample_auc_pr": 0.0748,
-        "cond_information_value": 0.4803,
-        "cond_ks_stat": 0.2562
+        "cond_roc_auc_directional": 0.5159,
+        "cond_sample_auc_pr": 0.0386,
+        "cond_information_value": 0.013,
+        "cond_ks_stat": 0.0318
       },
       {
         "feature": "ip_to_billing_distance_km",
-        "cond_roc_auc_directional": 0.6274,
-        "cond_sample_auc_pr": 0.0866,
-        "cond_information_value": 0.4126,
-        "cond_ks_stat": 0.2563
+        "cond_roc_auc_directional": 0.5133,
+        "cond_sample_auc_pr": 0.0403,
+        "cond_information_value": 0.0093,
+        "cond_ks_stat": 0.0327
       },
       {
         "feature": "failed_payment_attempts_24h",
-        "cond_roc_auc_directional": 0.6769,
-        "cond_sample_auc_pr": 0.1616,
-        "cond_information_value": 0.8294,
-        "cond_ks_stat": 0.3164
+        "cond_roc_auc_directional": 0.5304,
+        "cond_sample_auc_pr": 0.0411,
+        "cond_information_value": 0.0273,
+        "cond_ks_stat": 0.0575
       },
       {
         "feature": "prior_tx_count_24h",
-        "cond_roc_auc_directional": 0.7099,
-        "cond_sample_auc_pr": 0.1671,
-        "cond_information_value": 0.9442,
-        "cond_ks_stat": 0.311
+        "cond_roc_auc_directional": 0.6341,
+        "cond_sample_auc_pr": 0.0542,
+        "cond_information_value": 0.2819,
+        "cond_ks_stat": 0.2616
       },
       {
         "feature": "time_since_last_tx_hours",
-        "cond_roc_auc_directional": 0.6879,
-        "cond_sample_auc_pr": 0.1328,
-        "cond_information_value": 0.5621,
-        "cond_ks_stat": 0.3136
+        "cond_roc_auc_directional": 0.6687,
+        "cond_sample_auc_pr": 0.0615,
+        "cond_information_value": 0.474,
+        "cond_ks_stat": 0.2902
       },
       {
         "feature": "is_night_tx",
@@ -1286,60 +1286,60 @@
     "interaction_lifts": {
       "new_device_x_shipping_mismatch": {
         "0": {
-          "0": 0.38,
-          "1": 2.18
+          "0": 0.82,
+          "1": 2.29
         },
         "1": {
-          "0": 2.14,
-          "1": 11.69
+          "0": 1.02,
+          "1": 3.17
         }
       },
       "amount_x_failed_attempts": {
         "0": {
-          "<=10k": 0.1,
-          "10k-100k": 0.31,
-          "100k-500k": 0.51,
-          ">500k": 5.48
+          "<=10k": 0.16,
+          "10k-100k": 0.46,
+          "100k-500k": 0.75,
+          ">500k": 8.24
         },
         "1": {
-          "<=10k": 0.22,
-          "10k-100k": 0.51,
-          "100k-500k": 0.77,
-          ">500k": 10.24
+          "<=10k": 0.18,
+          "10k-100k": 0.59,
+          "100k-500k": 0.93,
+          ">500k": 10.32
         },
         "2-3": {
-          "<=10k": 0.51,
-          "10k-100k": 1.41,
-          "100k-500k": 2.27,
-          ">500k": 24.39
+          "<=10k": 0.26,
+          "10k-100k": 0.65,
+          "100k-500k": 1.22,
+          ">500k": 11.57
         },
         ">=4": {
-          "<=10k": 2.59,
-          "10k-100k": 8.42,
-          "100k-500k": 14.63,
-          ">500k": 122.12
+          "<=10k": 0.19,
+          "10k-100k": 1.07,
+          "100k-500k": 1.98,
+          ">500k": 20.05
         }
       },
       "ip_mismatch_x_account_age": {
         "0-7d": {
-          "0": 5.59,
-          "1": 32.98
+          "0": 1.07,
+          "1": 1.11
         },
         "7-30d": {
-          "0": 4.12,
-          "1": 25.32
+          "0": 2.21,
+          "1": 2.4
         },
         "30-90d": {
-          "0": 0.7,
-          "1": 4.59
+          "0": 1.61,
+          "1": 1.9
         },
         "90-365d": {
-          "0": 0.33,
-          "1": 2.23
+          "0": 0.75,
+          "1": 1.31
         },
         ">365d": {
-          "0": 0.27,
-          "1": 1.78
+          "0": 0.6,
+          "1": 1.27
         }
       }
     }
@@ -1450,22 +1450,22 @@
         },
         {
           "column": "ip_to_billing_distance_km",
-          "skewness": 4.362,
+          "skewness": 4.373,
           "recommended_transform": "log1p + RobustScaler"
         },
         {
           "column": "failed_payment_attempts_24h",
-          "skewness": 2.828,
+          "skewness": 2.818,
           "recommended_transform": "log1p + RobustScaler"
         },
         {
           "column": "prior_tx_count_24h",
-          "skewness": 1.367,
+          "skewness": 1.089,
           "recommended_transform": "StandardScaler / Cyclic"
         },
         {
           "column": "time_since_last_tx_hours",
-          "skewness": 6.138,
+          "skewness": 4.099,
           "recommended_transform": "log1p + RobustScaler"
         },
         {
@@ -1581,12 +1581,12 @@
         "train_vs_test_psi": 0.0012
       },
       "ip_to_billing_distance_km": {
-        "train_vs_val_psi": 1e-05,
+        "train_vs_val_psi": 0.0,
         "train_vs_test_psi": 1e-05
       },
       "account_age_days": {
-        "train_vs_val_psi": 2e-05,
-        "train_vs_test_psi": 3e-05
+        "train_vs_val_psi": 0.00703,
+        "train_vs_test_psi": 0.01873
       }
     },
     "psi_drift_baseline_option_b": {
@@ -1602,13 +1602,13 @@
       },
       "ip_to_billing_distance_km": {
         "train_vs_val_psi": 1e-05,
-        "train_vs_test_in_regime_psi": 1e-05,
-        "train_vs_oot_drift_psi": 3e-05
+        "train_vs_test_in_regime_psi": 0.0,
+        "train_vs_oot_drift_psi": 2e-05
       },
       "account_age_days": {
-        "train_vs_val_psi": 1e-05,
-        "train_vs_test_in_regime_psi": 1e-05,
-        "train_vs_oot_drift_psi": 7e-05
+        "train_vs_val_psi": 0.00589,
+        "train_vs_test_in_regime_psi": 0.01113,
+        "train_vs_oot_drift_psi": 0.02864
       }
     },
     "repeat_entity_velocity_audit": {
@@ -1625,10 +1625,10 @@
         "max_tx_per_entity": 113
       },
       "device_id": {
-        "unique_entities": 353604,
-        "entities_with_ge_2_tx": 353086,
-        "pct_tx_on_repeat_entity": 99.99,
-        "max_tx_per_entity": 800
+        "unique_entities": 957806,
+        "entities_with_ge_2_tx": 501596,
+        "pct_tx_on_repeat_entity": 92.83,
+        "max_tx_per_entity": 969
       }
     },
     "circadian_summary": {

@@ -538,7 +538,7 @@ def write_feature_leakage_checklist(
             "Yes",
             "API Input",
             "**Caution** (Synth v2)",
-            "Generated from persistent customer_id behavioral rules (not from label); multivariate synth-only AUC = 0.8126 (v1: 0.889).",
+            "Generated from customer behaviour plus a small fraud-event step; multivariate synth-only AUC = 0.6921 on the test window (v1: 0.889).",
         )
 
     rows = []
@@ -629,7 +629,7 @@ def _write_feature_report(
 ## 2. Causal Feature Engineering Architecture
 
 ### 2.1 Strictly Past-Only Entity Velocity (`step <= t - 1`)
-Because PaySim sender IDs (`nameOrig`) repeat in only **`0.29%`** of rows, sender-based velocity is nearly non-existent (`99.7%` cold-start). We therefore anchor historical aggregations on **`device_id` (`99.61%` repeat in `v2`)** and **`nameDest` (`64.44%` repeat)** using cumulative `(entity, step)` summaries minus the current step (`cum_incl - step_curr`) so no same-hour or future step leaks (`customer_id` is dropped after cleaning):
+Because PaySim sender IDs (`nameOrig`) repeat in only **`0.29%`** of rows, sender-based velocity is nearly non-existent (`99.7%` cold-start). We therefore anchor historical aggregations on **`device_id` (`92.83%` repeat in `v2`)** and **`nameDest` (`64.44%` repeat)** using cumulative `(entity, step)` summaries minus the current step (`cum_incl - step_curr`) so no same-hour or future step leaks (`customer_id` is dropped after cleaning):
 - `dev_hist_tx_count`, `dev_hist_amount_mean`, `dev_amount_ratio_to_hist`, `dev_tx_prev_step`
 - `dest_hist_tx_count`, `dest_hist_amount_mean`, `dest_is_new_counterparty`, `is_merchant_dest`
 

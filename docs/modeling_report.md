@@ -1,77 +1,82 @@
 # Module 5 — Model Development, Cost-Based Champion Selection & Explainability Report (`v2`)
 
 > **Simulation & Split Governance Notice:**
-> - **Chronological Split Discipline:** `Val` (`step 281..340`, 992,823 tx, 626 frauds, **prevalence = 0.0631%**) is used strictly for early stopping, OOF probability calibration, blend weights, and cost-threshold optimization. `Test In-Regime` (`step 341..400`, 1,001,386 tx, 676 frauds, **prevalence = 0.0675%**) is evaluated **strictly once** with locked thresholds.
-> - **Prevalence & Dollar Estimate Disclosure:** Raw `AP` depends strongly on dataset fraud prevalence. All dollar figures below (`*`) are **PaySim simulation estimates under stated cost parameters (`$4` review, `$15` false decline, `amount + $25` missed fraud) assuming 100% analyst catch rate**; see `docs/cost_sensitivity.md` / `reports/cost_sensitivity.json` for stress tests down to `80%` catch rate and `$5,000` basket caps.
+> - **Chronological Split Discipline:** `Val` (`step 281..340`, 992,823 tx, 626 frauds, **prevalence = 0.0631%**) is used strictly for early stopping, OOF probability calibration, blend weights, and cost-threshold optimization. `Test In-Regime` (`step 341..400`, 1,001,386 tx, 676 frauds, **prevalence = 0.0675%**) is never used to choose a model or threshold. It has been scored more than once: in the first benchmark and again when the data was rebuilt.
+> - **Prevalence & Dollar Estimate Disclosure:** Raw `AP` depends strongly on dataset fraud prevalence. All dollar figures below (`*`) are **PaySim simulation estimates under stated cost parameters (`$4` review, `$15` false decline, `amount + $25` missed fraud) assuming 100% analyst catch rate**; see `reports/cost_sensitivity_serving_v2.json` for stress tests down to `80%` catch rate and `$5,000` basket caps.
 
-## 1. Executive Summary
-- **Champion Model (`Hybrid Blend (20%XGB+80%DL)`):** Selected strictly by **lowest Validation Expected Total Cost (`$83,328.00`)** among ALL candidates satisfying `review <= 5%` and `Auto-Block FPR <= 1%` (`artifacts/champion.json`). <!-- TODO(T7): artifacts/champion.json does not exist yet; it will be created in task T7. -->
-- **Locked Test In-Regime Performance (`prevalence = 0.0675%`):**
-  - **Test AUC-PR:** **0.90470** (**1340.2x** baseline prevalence) | **Recall @ FPR <= 1%:** **99.70%**
-  - **Frauds Caught (Counts):** **676/676** combined (`506` Auto-Blocked + `170` Manual Review, **0** missed; **19** false Auto-Blocks = `0.0019%` FPR).
-  - **Simulated Net Loss Avoided (`*`):** **$1,160,336,846.25** (`100.0%` of fraud dollars, reducing simulated cost from `$1,160,421,851.25` to `$85,005.00`).
-- **Deep Learning Branch (`TabularResNet Focal`, ONNX `1.67 MB`, `0.547 ms/tx`):** Achieves **Test AUC-PR = 0.89285** (`1322.6x` prevalence), ranking ahead of individual GBDTs on raw ranking accuracy.
+## 1. Summary
 
----
+- **Deployed model:** a blend of 20% XGBoost and 80% TabularResNet. It has the lowest validation cost of the seven saved models within the limits of 5% reviews and 1% false blocks.
+- **Test result:** AP **0.8667** at a fraud rate of 0.0675%. It flags 674 of 676 frauds, sends 1.98% of payments to review and wrongly blocks 21 of 1,000,710 legitimate payments.
+- **Best next improvement:** a new action policy lowers the simulated operating cost by about 31% on test with the same analysts, if an OTP stops 35% of the frauds an analyst misses. See section 10.
+- **Main weakness:** the model leans on amount and balance. When we simulate fraudsters who halve their payments, ranking quality falls sharply. See the [monitoring report](monitoring_report.md).
 
-## 2. Classification & Locked-Threshold Benchmark (`Test Prevalence = 0.0675%`)
-
-| Model | Val AUC-PR (`prev=0.0631%`) | Test AUC-PR (`prev=0.0675%`) | Test `AP / Prev` | Recall @ FPR<=1% | Locked Flagged `Prec / Rec / F1` | Brier (Raw -> OOF-Cal) | CPU Latency |
-| --- | ---: | ---: | ---: | ---: | --- | --- | ---: |
-| Logistic Regression (Linear) | **0.33251** | **0.37096** | 549.5x | 0.7944 | 0.0113 / 0.9748 / 0.0223 | 0.04142 -> 0.00051 | 0.200 ms |
-| Shallow Decision Tree (depth=4) | **0.01593** | **0.01749** | 25.9x | 0.0000 | 0.0112 / 0.9896 / 0.0222 | 0.05040 -> 0.00066 | 1.160 ms |
-| Random Forest (Bagging) | **0.73294** | **0.75635** | 1120.4x | 0.9334 | 0.0117 / 0.9970 / 0.0230 | 0.00854 -> 0.00027 | 36.089 ms |
-| XGBoost (GBDT CUDA) | **0.87459** | **0.86304** | 1278.5x | 0.9734 | 0.0333 / 0.9956 / 0.0645 | 0.00020 -> 0.00017 | 5.621 ms |
-| LightGBM (GBDT) | **0.87101** | **0.86921** | 1287.6x | 0.9852 | 0.0266 / 0.9985 / 0.0519 | 0.00061 -> 0.00018 | 3.762 ms |
-| TabularResNet DL (Focal Loss) | **0.90212** | **0.89285** | 1322.6x | 0.9911 | 0.0847 / 0.9911 / 0.1561 | 0.00045 -> 0.00016 | 0.547 ms |
-| TabularResNet DL (Weighted BCE) | **0.87895** | **0.86881** | 1287.0x | 0.9689 | 0.0211 / 0.9778 / 0.0413 | 0.00054 -> 0.00018 | 0.550 ms |
-| Hybrid Blend (20%XGB+80%DL) | **0.91179** | **0.90470** | 1340.2x | 0.9970 | 0.0311 / 1.0000 / 0.0604 | 0.00015 -> 0.00015 | 6.168 ms |
-
-*(Reference only: unconstrained maximum F1 swept over quantiles on Test is recorded in `reports/modeling_summary.json` -> `best_f1` so it is never confused with locked operational F1.)*
-
-![Module 5 PR Curves and AUC-PR](../reports/figures/m5_01_pr_curves_and_auc_pr.png)
-![Module 5 DL Training and Calibration](../reports/figures/m5_02_dl_training_and_calibration.png)
+Sections 2 to 4 replace the first v2 benchmark, whose AP was 0.9047 for the blend. That benchmark used an earlier build of the data. All seven saved models are now scored on the v2 files listed in `reports/data_manifest.json`, so their numbers can be compared. The first benchmark is in Appendix B.
 
 ---
 
-## 3. Cost-Based Champion Selection & Operational Guardrails
+## 2. Comparison of models
 
-| Model | (`tau_review` / `tau_block`) | Val Total Cost ($) | Test Total Cost ($) | Review Rate (`Val / Test / OOT`) | Test Block FPR | Guardrail (`Val / OOT`) | Simulated Test Loss Avoided (`*`) |
-| --- | --- | ---: | ---: | --- | ---: | :---: | ---: |
-| Logistic Regression (Linear) | `0.00069` / `0.0084` | **$5,455,861** | **$4,469,372** | 4.96% / 4.85% / 5.46% | 0.9208% | PASS / FAIL | $1,155,952,480 (99.6%)* |
-| Shallow Decision Tree (depth=4) | `0.00455` / `0.0180` | **$1,579,272** | **$526,924** | 4.98% / 5.95% / 6.91% | 0.0000% | PASS / FAIL | $1,159,894,927 (100.0%)* |
-| Random Forest (Bagging) | `0.00023` / `0.0052` | **$555,480** | **$333,129** | 4.96% / 5.19% / 5.35% | 0.5228% | PASS / FAIL | $1,160,088,722 (100.0%)* |
-| XGBoost (GBDT CUDA) | `0.00038` / `0.7333` | **$107,039** | **$223,369** | 1.95% / 1.97% / 2.21% | 0.0014% | PASS / PASS | $1,160,198,482 (100.0%)* |
-| LightGBM (GBDT) | `0.00020` / `0.8500` | **$122,674** | **$177,442** | 2.44% / 2.49% / 2.85% | 0.0009% | PASS / PASS | $1,160,244,409 (100.0%)* |
-| TabularResNet DL (Focal Loss) | `0.00050` / `0.6500` | **$660,222** | **$1,564,982** | 0.74% / 0.74% / 0.91% | 0.0025% | PASS / PASS | $1,158,856,869 (99.9%)* |
-| TabularResNet DL (Weighted BCE) | `0.00015` / `0.7333` | **$1,528,609** | **$2,801,589** | 3.68% / 3.08% / 2.75% | 0.0016% | PASS / PASS | $1,157,620,263 (99.8%)* |
-| Hybrid Blend (20%XGB+80%DL) | `0.00007` / `0.6500` | **$83,328** | **$85,005** | 2.09% / 2.12% / 2.39% | 0.0019% | PASS / PASS | $1,160,336,846 (100.0%)* |
+Thresholds are chosen on validation and then fixed. Test has 676 frauds in 1,001,386 payments. The brackets are 95% bootstrap intervals. Accuracy is not reported because approving everything is already 99.93% accurate.
 
-![Module 5 Business Cost and Thresholds](../reports/figures/m5_03_business_cost_and_thresholds.png)
+| Model | Val AP | Test AP | Recall at 1% FPR | Flagged: precision / recall / F1 | Auto-block: precision / recall / F1 |
+| --- | ---: | ---: | ---: | --- | --- |
+| Logistic Regression | 0.2355 | 0.2883 (0.258 to 0.323) | 0.7041 | 0.0105 / 0.9393 / 0.0208 | 0.0466 / 0.7027 / 0.0874 |
+| Decision Tree (depth 4) | 0.0163 | 0.0175 (0.016 to 0.019) | 0.0000 | 0.0148 / 0.8536 / 0.0291 | 0.0000 / 0.0000 / 0.0000 |
+| Random Forest | 0.6984 | 0.7109 (0.677 to 0.733) | 0.8964 | 0.0116 / 0.9822 / 0.0229 | 0.0702 / 0.8964 / 0.1302 |
+| XGBoost | 0.8225 | 0.8083 (0.780 to 0.827) | 0.9453 | 0.0140 / 1.0000 / 0.0277 | 0.9825 / 0.5828 / 0.7317 |
+| LightGBM | 0.8374 | 0.8244 (0.798 to 0.843) | 0.9704 | 0.0251 / 0.9970 / 0.0490 | 0.9813 / 0.5429 / 0.6990 |
+| TabularResNet | 0.8704 | 0.8559 (0.831 to 0.873) | 0.9896 | 0.0971 / 0.9852 / 0.1768 | 0.9493 / 0.6642 / 0.7815 |
+| **Blend (20% XGBoost + 80% TabularResNet)** | 0.8861 | 0.8667 (0.843 to 0.882) | 0.9941 | 0.0333 / 0.9970 / 0.0645 | 0.9542 / 0.6479 / 0.7718 |
 
-### 3.1 Champion Confusion Matrices at Locked Thresholds (`Test In-Regime`, `n = 1,001,386`)
+"Flagged" means reviewed or blocked. Its precision is low by design, because a review costs USD 4 and a missed fraud costs the full amount. Source: `reports/benchmark_replay_v2.json`, rebuilt with `python -m src.models.benchmark_replay`.
 
-| Decision Positive Definition | TP | FP | FN | TN | Precision | Recall | Specificity | F1 |
+The replay cannot include the TabularResNet trained with weighted BCE, because its weights were not saved. The gradient-boosted models and the network beat the linear model and the single tree by a wide margin. The blend beats each of its two parts on AP on every split.
+
+![Precision-recall curves from the first benchmark](../reports/figures/m5_01_pr_curves_and_auc_pr.png)
+![Network training and calibration](../reports/figures/m5_02_dl_training_and_calibration.png)
+
+---
+
+## 3. Choice by business cost
+
+Cost is the amount plus USD 25 for each missed fraud, USD 4 per review and USD 15 per wrongly blocked customer. This table assumes that analysts catch every fraud they review. Section 10 drops that assumption.
+
+| Model | Review / block threshold | Val cost | Test cost | OOT cost | Missed frauds val / test / OOT | Review rate val / test / OOT | Limits met val / OOT |
+| --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| Logistic Regression | 0.000651 / 0.0080 | 7,293,215 | 7,449,094 | 26,590,737 | 28 / 41 / 163 | 4.99% / 5.00% / 5.67% | Yes / No |
+| Decision Tree (depth 4) | 0.005000 / 0.0200 | 5,974,862 | 6,588,996 | 35,420,975 | 84 / 99 / 524 | 3.81% / 3.89% / 4.37% | Yes / Yes |
+| Random Forest | 0.000256 / 0.0025 | 505,250 | 726,144 | 2,110,447 | 10 / 12 / 54 | 4.74% / 4.85% / 5.14% | Yes / No |
+| XGBoost | 0.000037 / 0.8500 | 198,947 | 191,005 | 170,002 | 1 / 0 / 7 | 4.84% / 4.77% / 5.25% | Yes / No |
+| LightGBM | 0.000174 / 0.8500 | 149,154 | 597,777 | 2,052,130 | 3 / 2 / 27 | 2.68% / 2.64% / 3.06% | Yes / Yes |
+| TabularResNet | 0.002657 / 0.7000 | 1,685,707 | 2,506,663 | 13,889,730 | 7 / 10 / 77 | 0.67% / 0.64% / 0.84% | Yes / Yes |
+| Blend (20% XGBoost + 80% TabularResNet) | 0.000223 / 0.6500 | 97,600 | 571,167 | 1,529,400 | 1 / 2 / 13 | 2.04% / 1.98% / 2.25% | Yes / Yes |
+
+The blend is cheapest on validation, which is the only split used to choose. XGBoost alone turned out cheaper on test and OOT. The gap comes from a few very large frauds: the blend misses 2 on test and 13 on OOT. XGBoost also reviews more than twice as many payments and breaks the 5% review limit on OOT. We did not switch after seeing the test split, because that would turn test into a second validation set.
+
+![Business cost and thresholds, first benchmark](../reports/figures/m5_03_business_cost_and_thresholds.png)
+
+### Confusion matrix of the deployed model on test
+
+| Counted as positive | TP | FP | FN | TN | Precision | Recall | Specificity | F1 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **Flagged (`MANUAL_REVIEW` or `AUTO_BLOCK`)** | 676 | 21,029 | 0 | 979,681 | 3.11% | 100.00% | 97.8986% | 0.0604 |
-| **`AUTO_BLOCK` Only** | 506 | 19 | 170 | 1,000,691 | 96.38% | 74.85% | 99.99810% | 0.8426 |
+| Reviewed or blocked | 674 | 19,565 | 2 | 981,145 | 3.33% | 99.70% | 98.0449% | 0.0645 |
+| Blocked only | 438 | 21 | 238 | 1,000,689 | 95.42% | 64.79% | 99.9979% | 0.7718 |
 
 ---
 
-## 4. Cumulative Gain & Lift at 5% Analyst Queue Capacity (`Test In-Regime`)
+## 4. Gain by share of payments checked
 
-| Model | Transactions Flagged (`5%`) | Frauds Captured | Capture Rate | Precision @ 5% | Lift Over Random |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Logistic Regression (Linear) | 50,070 | 652/676 | **96.45%** | 1.302% | **19.29x** |
-| Shallow Decision Tree (depth=4) | 50,070 | 629/676 | **93.05%** | 1.256% | **18.61x** |
-| Random Forest (Bagging) | 50,070 | 670/676 | **99.11%** | 1.338% | **19.82x** |
-| XGBoost (GBDT CUDA) | 50,070 | 675/676 | **99.85%** | 1.348% | **19.97x** |
-| LightGBM (GBDT) | 50,070 | 676/676 | **100.00%** | 1.350% | **20.00x** |
-| TabularResNet DL (Focal Loss) | 50,070 | 671/676 | **99.26%** | 1.340% | **19.85x** |
-| TabularResNet DL (Weighted BCE) | 50,070 | 663/676 | **98.08%** | 1.324% | **19.62x** |
-| Hybrid Blend (20%XGB+80%DL) | 50,070 | 676/676 | **100.00%** | 1.350% | **20.00x** |
+Share of test frauds, and of fraud money, found when payments are checked from the highest score down (`reports/decision_evidence_v2.json`):
 
-![Module 5 Gain and Lift Chart](../reports/figures/m5_06_gain_chart.png)
+| Payments checked | Frauds found | Fraud money found | Lift over random |
+| ---: | ---: | ---: | ---: |
+| 0.5% | 96.30% | 99.67% | 192.6x |
+| 1.0% | 99.41% | 99.89% | 99.4x |
+| 2.0% | 99.70% | 99.96% | 49.9x |
+| 5.0% | 100.00% | 100.00% | 20.0x |
+
+![Gain chart of the deployed model on test](../reports/figures/m5_09_serving_gain.png)
 
 ---
 
@@ -94,48 +99,40 @@
 
 ---
 
-## 6. Error Analysis & Separate Out-of-Time Regime (`OOT Prevalence = 0.6491%`)
+## 6. Out-of-time results
 
-### 6.1 Champion Error Breakdown (`Test In-Regime`)
-| Amount Bracket | Total Tx | Frauds | Frauds Caught | Missed Frauds (FN) | False Auto-Blocks (FP) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `<=10k` | 174,484 | 17 | 17 | 0 | 0 |
-| `10k-100k` | 371,897 | 106 | 106 | 0 | 5 |
-| `100k-500k` | 395,440 | 220 | 220 | 0 | 8 |
-| `>500k` | 59,565 | 333 | 333 | 0 | 6 |
+The out-of-time (OOT) stream covers steps 401 to 743: 575,590 payments and 3,736 frauds. Legitimate traffic falls while fraud does not, so the fraud rate rises from 0.0675% to 0.6491%.
 
-### 6.2 Out-of-Time Regime Collapse (`OOT Drift Stream: step 401..743`, 575,590 tx, 3,736 frauds)
-> **Strict Methodological Note:** Because `OOT` fraud prevalence (**0.6491%**) is **~9.6x** higher than `Test In-Regime` (**0.0675%**), raw `OOT AUC-PR` cannot be compared directly against `Test AUC-PR`. We evaluate OOT strictly using **`AP / Prevalence`** and **queue guardrail compliance**:
+- Raw AP rises to 0.9442. This is **not** an improvement. AP rises with the fraud rate.
+- Restated at the validation fraud rate, AP is 0.8861 on validation, 0.8634 on test and **0.8261** on OOT. The ranking gets slightly worse over time.
+- The review rate stays at 2.25% and the false-block rate at 0.0045%, both within the limits.
+- The model misses 13 OOT frauds.
 
-| Model | OOT AUC-PR (`prev=0.6491%`) | OOT `AP / Prev` | Combined Catch | OOT Block FPR | OOT Review Rate | OOT Guardrail OK | Simulated OOT Avoided (`*`) |
-| --- | ---: | ---: | ---: | ---: | ---: | :---: | ---: |
-| Logistic Regression (Linear) | 0.66333 | 102.2x | 97.11% | 1.1463% | 5.46% | FAIL | $5,757,368,232 (99.7%) |
-| Random Forest (Bagging) | 0.86534 | 133.3x | 99.30% | 0.7170% | 5.35% | FAIL | $5,772,186,795 (100.0%) |
-| XGBoost (GBDT CUDA) | 0.92508 | 142.5x | 99.25% | 0.0142% | 2.21% | PASS | $5,771,538,443 (100.0%) |
-| TabularResNet DL (Focal Loss) | 0.95542 | 147.2x | 98.50% | 0.0051% | 0.91% | PASS | $5,763,866,319 (99.8%) |
-| Hybrid Blend (20%XGB+80%DL) | 0.96137 | 148.1x | 99.76% | 0.0049% | 2.39% | PASS | $5,772,169,510 (100.0%) |
+The [monitoring report](monitoring_report.md) follows these numbers window by window and says when to retrain.
 
-![Module 5 Error Analysis and OOT Shift](../reports/figures/m5_05_error_analysis_and_oot_shift.png)
+![Error analysis and OOT shift from the first benchmark](../reports/figures/m5_05_error_analysis_and_oot_shift.png)
 
 ---
 
-## 7. Feature-group ablation (rebuilt v2)
+## 7. Which feature groups matter
 
-All five models use the same LightGBM settings and the same rebuilt v2 time splits. The numbers below use 3,792,821 train, 992,823 validation, and 1,001,386 in-regime test rows (`reports/ablation_v2.json`). The full feature candidate set includes `is_zero_amount`, as specified for PaySim-only. Its official keep/drop status stays **pruned**. Production feature decisions and pre-authorization availability are recorded in `reports/feature_selection.json`, based on `artifacts/feature_spec.json` and `docs/feature_leakage_checklist.md`.
+LightGBM is trained on each feature group with the same settings. Each number is the mean and standard deviation over five training draws. A draw holds all 3,175 training frauds and 20 random legitimate payments per fraud. Validation and test keep every row (`reports/ablation_v2.json`).
 
-| Configuration |  Features |  Val AP |  Val fraud rate |  Test AP |  Test fraud rate |  AP / rate |  Case recall @5% |  USD recall @1% |  USD recall @5% |  Test cost (USD) |  Review rate |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `A_paysim_only` | 16 | 0.61909 | 0.0631% | 0.67142 | 0.0675% | 994.6× | 76.48% | 96.52% | 96.61% | 41,664,970.88 | 0.06% |
-| `B_synthetic_only` | 27 | 0.00806 | 0.0631% | 0.02985 | 0.0675% | 44.2× | 49.26% | 65.01% | 80.52% | 224,982,604.03 | 4.64% |
-| `C_full` | 43 | 0.61852 | 0.0631% | 0.66308 | 0.0675% | 982.2× | 76.48% | 96.52% | 96.61% | 41,397,285.03 | 0.09% |
-| `D_full_no_balance` | 39 | 0.32134 | 0.0631% | 0.39198 | 0.0675% | 580.7× | 77.81% | 74.58% | 78.23% | 251,984,474.49 | 5.10% |
-| `E_paysim_no_balance` | 12 | 0.25696 | 0.0631% | 0.34394 | 0.0675% | 509.5× | 78.70% | 88.04% | 90.78% | 106,297,573.35 | 5.03% |
+| Feature group | Features | Val AP | Test AP | Frauds in top 5% | Fraud money in top 1% | Test cost, USD million |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A. PaySim columns only | 16 | 0.8525 ± 0.0088 | 0.8455 ± 0.0026 | 100.0% | 99.9% | 0.32 ± 0.24 |
+| B. Synthetic columns only | 27 | 0.0191 ± 0.0026 | 0.0481 ± 0.0160 | 52.2% | 76.3% | 126.91 ± 30.22 |
+| C. All columns | 43 | 0.8278 ± 0.0071 | 0.8236 ± 0.0034 | 100.0% | 99.8% | 0.18 ± 0.03 |
+| D. All columns without balances | 39 | 0.2930 ± 0.0557 | 0.4625 ± 0.0373 | 87.3% | 96.9% | 14.63 ± 0.82 |
+| E. PaySim columns without balances | 12 | 0.2307 ± 0.0382 | 0.3873 ± 0.0366 | 85.9% | 96.7% | 16.90 ± 0.57 |
 
-PaySim-only reached **0.67142 AP**. Adding synthetic features changed full-model AP to **0.66308**, while synthetic-only scored **0.02985**. Removing the four pre-transaction balance fields and flags changed full-model AP to **0.39198**, and PaySim-only AP to **0.34394**. The differences describe this set of counterfactual feature configurations under the team's data generation assumptions, including whether a gateway could observe bank balances (`reports/ablation_v2.json`).
+- **PaySim columns carry the signal.** Synthetic columns alone reach only 0.048 AP. Adding them to the PaySim columns lowers test AP from 0.845 to 0.824. This was expected: the v2 generator gives them a weak signal on purpose, so that the model cannot learn our own assumptions.
+- **They help when balances are missing.** Without balances, adding them raises test AP from 0.387 to 0.462. This matters because a payment gateway often cannot see the sender's bank balance.
+- **Balances are the largest dependency.** Removing them costs 0.36 AP.
 
-The top-k measures rank the same test transactions by model score, with ties resolved in original file order. Early stopping retained one tree in A and C. Interpret their tied rankings accordingly. Case recall uses positive transaction counts and value recall uses fraudulent amount. Comparing the two no-balance configurations, D has higher AP, while E captures more fraud USD in the top 5%. Both exceed the 5% review cap on test despite validation-only threshold selection (`reports/ablation_v2.json`). The saved production artifacts require a separate provenance and parity check with the rebuilt context.
+An earlier version of this table reported 0.67 for groups A and C. Those runs trained on all rows without weights, and early stopping kept a single tree. Undersampling fixes that. We keep all 42 features in the deployed model, because the analyst console and the API need the context fields and the no-balance result favours them. `is_zero_amount` stays pruned. Feature decisions are in `reports/feature_selection.json` and `docs/feature_leakage_checklist.md`.
 
-![TreeSHAP for configuration D on the test split](../reports/figures/m5_06_ablation_shap_no_balance.png)
+![TreeSHAP for group D on the test split](../reports/figures/m5_06_ablation_shap_no_balance.png)
 
 ## 8. SHAP for the deployed blend
 
@@ -157,7 +154,7 @@ Mean absolute contribution on the test split, log-odds (`reports/blend_shap_v2.j
 | Recipient profile | 1.00 | 0.31 | 0.20 |
 | Device history | 0.70 | 0.33 | 0.10 |
 
-Amount, sender balance and transaction type account for **79%** of the total attribution on fraud and **74%** on legitimate transactions sent to review. The synthetic context signals add little, which agrees with the ablation in section 7. Legitimate transactions reach the queue for the same three reasons as fraud, so analysts need other evidence to clear them. Contributions describe the model score. They do not show what causes fraud.
+Amount, sender balance and transaction type account for **79%** of the total attribution on fraud and **74%** on legitimate transactions sent to review. The synthetic context signals add little, which agrees with the feature-group test in section 7. Legitimate transactions reach the queue for the same three reasons as fraud, so analysts need other evidence to clear them. Contributions describe the model score. They do not show what causes fraud.
 
 ![Blend SHAP by signal group](../reports/figures/m5_10_blend_shap_global.png)
 ![Blend SHAP for three test cases](../reports/figures/m5_11_blend_shap_cases.png)
@@ -202,6 +199,12 @@ Cost change against the current approach, with a paired 95% bootstrap interval i
 **Data note.** Retrained models use the rebuilt v2 context listed in `reports/data_manifest.json`. The deployed branches appear to come from an earlier build: the saved XGBoost reached validation AP 0.8818 in training, against 0.8450 for the same settings here. Compare the retrained rows with each other first.
 
 Reproduce with `python -m src.models.cost_sensitive`. Training takes about 25 minutes on 4 CPU cores and caches scores in `data/cost_sensitive/`.
+
+## 10. Optimised use of analysts and OTP
+
+The deployed queue uses an OTP only when a case has waited too long. We replaced it with a small optimisation that runs each hour: maximise the expected money saved, subject to analyst capacity. With the same 28 analysts it lowers simulated operating cost on test from USD 6.79 million to USD 4.72 million (-31%). The 95% interval of the difference is USD -2.56 to -1.67 million.
+
+The gain needs an OTP that stops some of the frauds analysts miss. We assume 35%. At 0% there is no gain, and at 10% the cost falls by about 8%. Method, results and limits are in [the routing document](optimal_routing.md).
 
 ## Appendix A — Legacy v1 results (superseded by the v2 body above)
 
@@ -255,3 +258,93 @@ Reproduce with `python -m src.models.champion_selection --benchmark reports/mode
 | XGBoost (GBDT CUDA) | 0.96369 | 0.6491% | 148.5 | 99.81% | 0.0059% | 4.33% | $5,772,506,840 (100.0%) |
 | TabularResNet DL (Focal Loss) | 0.95473 | 0.6491% | 147.1 | 99.17% | 0.0035% | 3.99% | $5,769,812,096 (100.0%) |
 | Hybrid Blend (80%XGB+20%DL) | 0.97029 | 0.6491% | 149.5 | 99.84% | 0.0063% | 5.32% | $5,772,514,965 (100.0%) |
+
+
+## Appendix B — First v2 benchmark (superseded)
+
+This benchmark used an earlier build of the v2 data. Do not compare it with sections 2 to 4.
+
+### B.1 Executive Summary
+- **Champion Model (`Hybrid Blend (20%XGB+80%DL)`):** Selected strictly by **lowest Validation Expected Total Cost (`$83,328.00`)** among ALL candidates satisfying `review <= 5%` and `Auto-Block FPR <= 1%` (`artifacts/champion.json`).
+- **Locked Test In-Regime Performance (`prevalence = 0.0675%`):**
+  - **Test AUC-PR:** **0.90470** (**1340.2x** baseline prevalence) | **Recall @ FPR <= 1%:** **99.70%**
+  - **Frauds Caught (Counts):** **676/676** combined (`506` Auto-Blocked + `170` Manual Review, **0** missed; **19** false Auto-Blocks = `0.0019%` FPR).
+  - **Simulated Net Loss Avoided (`*`):** **$1,160,336,846.25** (`100.0%` of fraud dollars, reducing simulated cost from `$1,160,421,851.25` to `$85,005.00`).
+- **Deep Learning Branch (`TabularResNet Focal`, ONNX `1.67 MB`, `0.547 ms/tx`):** Achieves **Test AUC-PR = 0.89285** (`1322.6x` prevalence), ranking ahead of individual GBDTs on raw ranking accuracy.
+
+### B.2 Classification & Locked-Threshold Benchmark (`Test Prevalence = 0.0675%`)
+
+| Model | Val AUC-PR (`prev=0.0631%`) | Test AUC-PR (`prev=0.0675%`) | Test `AP / Prev` | Recall @ FPR<=1% | Locked Flagged `Prec / Rec / F1` | Brier (Raw -> OOF-Cal) | CPU Latency |
+| --- | ---: | ---: | ---: | ---: | --- | --- | ---: |
+| Logistic Regression (Linear) | **0.33251** | **0.37096** | 549.5x | 0.7944 | 0.0113 / 0.9748 / 0.0223 | 0.04142 -> 0.00051 | 0.200 ms |
+| Shallow Decision Tree (depth=4) | **0.01593** | **0.01749** | 25.9x | 0.0000 | 0.0112 / 0.9896 / 0.0222 | 0.05040 -> 0.00066 | 1.160 ms |
+| Random Forest (Bagging) | **0.73294** | **0.75635** | 1120.4x | 0.9334 | 0.0117 / 0.9970 / 0.0230 | 0.00854 -> 0.00027 | 36.089 ms |
+| XGBoost (GBDT CUDA) | **0.87459** | **0.86304** | 1278.5x | 0.9734 | 0.0333 / 0.9956 / 0.0645 | 0.00020 -> 0.00017 | 5.621 ms |
+| LightGBM (GBDT) | **0.87101** | **0.86921** | 1287.6x | 0.9852 | 0.0266 / 0.9985 / 0.0519 | 0.00061 -> 0.00018 | 3.762 ms |
+| TabularResNet DL (Focal Loss) | **0.90212** | **0.89285** | 1322.6x | 0.9911 | 0.0847 / 0.9911 / 0.1561 | 0.00045 -> 0.00016 | 0.547 ms |
+| TabularResNet DL (Weighted BCE) | **0.87895** | **0.86881** | 1287.0x | 0.9689 | 0.0211 / 0.9778 / 0.0413 | 0.00054 -> 0.00018 | 0.550 ms |
+| Hybrid Blend (20%XGB+80%DL) | **0.91179** | **0.90470** | 1340.2x | 0.9970 | 0.0311 / 1.0000 / 0.0604 | 0.00015 -> 0.00015 | 6.168 ms |
+
+*(Reference only: unconstrained maximum F1 swept over quantiles on Test is recorded in `reports/modeling_summary.json` -> `best_f1` so it is never confused with locked operational F1.)*
+
+![Module 5 PR Curves and AUC-PR](../reports/figures/m5_01_pr_curves_and_auc_pr.png)
+![Module 5 DL Training and Calibration](../reports/figures/m5_02_dl_training_and_calibration.png)
+
+### B.3 Cost-Based Champion Selection & Operational Guardrails
+
+| Model | (`tau_review` / `tau_block`) | Val Total Cost ($) | Test Total Cost ($) | Review Rate (`Val / Test / OOT`) | Test Block FPR | Guardrail (`Val / OOT`) | Simulated Test Loss Avoided (`*`) |
+| --- | --- | ---: | ---: | --- | ---: | :---: | ---: |
+| Logistic Regression (Linear) | `0.00069` / `0.0084` | **$5,455,861** | **$4,469,372** | 4.96% / 4.85% / 5.46% | 0.9208% | PASS / FAIL | $1,155,952,480 (99.6%)* |
+| Shallow Decision Tree (depth=4) | `0.00455` / `0.0180` | **$1,579,272** | **$526,924** | 4.98% / 5.95% / 6.91% | 0.0000% | PASS / FAIL | $1,159,894,927 (100.0%)* |
+| Random Forest (Bagging) | `0.00023` / `0.0052` | **$555,480** | **$333,129** | 4.96% / 5.19% / 5.35% | 0.5228% | PASS / FAIL | $1,160,088,722 (100.0%)* |
+| XGBoost (GBDT CUDA) | `0.00038` / `0.7333` | **$107,039** | **$223,369** | 1.95% / 1.97% / 2.21% | 0.0014% | PASS / PASS | $1,160,198,482 (100.0%)* |
+| LightGBM (GBDT) | `0.00020` / `0.8500` | **$122,674** | **$177,442** | 2.44% / 2.49% / 2.85% | 0.0009% | PASS / PASS | $1,160,244,409 (100.0%)* |
+| TabularResNet DL (Focal Loss) | `0.00050` / `0.6500` | **$660,222** | **$1,564,982** | 0.74% / 0.74% / 0.91% | 0.0025% | PASS / PASS | $1,158,856,869 (99.9%)* |
+| TabularResNet DL (Weighted BCE) | `0.00015` / `0.7333` | **$1,528,609** | **$2,801,589** | 3.68% / 3.08% / 2.75% | 0.0016% | PASS / PASS | $1,157,620,263 (99.8%)* |
+| Hybrid Blend (20%XGB+80%DL) | `0.00007` / `0.6500` | **$83,328** | **$85,005** | 2.09% / 2.12% / 2.39% | 0.0019% | PASS / PASS | $1,160,336,846 (100.0%)* |
+
+![Module 5 Business Cost and Thresholds](../reports/figures/m5_03_business_cost_and_thresholds.png)
+
+#### B.3.1 Champion Confusion Matrices at Locked Thresholds (`Test In-Regime`, `n = 1,001,386`)
+
+| Decision Positive Definition | TP | FP | FN | TN | Precision | Recall | Specificity | F1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Flagged (`MANUAL_REVIEW` or `AUTO_BLOCK`)** | 676 | 21,029 | 0 | 979,681 | 3.11% | 100.00% | 97.8986% | 0.0604 |
+| **`AUTO_BLOCK` Only** | 506 | 19 | 170 | 1,000,691 | 96.38% | 74.85% | 99.99810% | 0.8426 |
+
+### B.4 Cumulative Gain & Lift at 5% Analyst Queue Capacity (`Test In-Regime`)
+
+| Model | Transactions Flagged (`5%`) | Frauds Captured | Capture Rate | Precision @ 5% | Lift Over Random |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Logistic Regression (Linear) | 50,070 | 652/676 | **96.45%** | 1.302% | **19.29x** |
+| Shallow Decision Tree (depth=4) | 50,070 | 629/676 | **93.05%** | 1.256% | **18.61x** |
+| Random Forest (Bagging) | 50,070 | 670/676 | **99.11%** | 1.338% | **19.82x** |
+| XGBoost (GBDT CUDA) | 50,070 | 675/676 | **99.85%** | 1.348% | **19.97x** |
+| LightGBM (GBDT) | 50,070 | 676/676 | **100.00%** | 1.350% | **20.00x** |
+| TabularResNet DL (Focal Loss) | 50,070 | 671/676 | **99.26%** | 1.340% | **19.85x** |
+| TabularResNet DL (Weighted BCE) | 50,070 | 663/676 | **98.08%** | 1.324% | **19.62x** |
+| Hybrid Blend (20%XGB+80%DL) | 50,070 | 676/676 | **100.00%** | 1.350% | **20.00x** |
+
+
+### B.5 Error Analysis & Separate Out-of-Time Regime (`OOT Prevalence = 0.6491%`)
+
+#### B.5.1 Champion Error Breakdown (`Test In-Regime`)
+| Amount Bracket | Total Tx | Frauds | Frauds Caught | Missed Frauds (FN) | False Auto-Blocks (FP) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `<=10k` | 174,484 | 17 | 17 | 0 | 0 |
+| `10k-100k` | 371,897 | 106 | 106 | 0 | 5 |
+| `100k-500k` | 395,440 | 220 | 220 | 0 | 8 |
+| `>500k` | 59,565 | 333 | 333 | 0 | 6 |
+
+#### B.5.2 Out-of-Time Regime Collapse (`OOT Drift Stream: step 401..743`, 575,590 tx, 3,736 frauds)
+> **Strict Methodological Note:** Because `OOT` fraud prevalence (**0.6491%**) is **~9.6x** higher than `Test In-Regime` (**0.0675%**), raw `OOT AUC-PR` cannot be compared directly against `Test AUC-PR`. We evaluate OOT strictly using **`AP / Prevalence`** and **queue guardrail compliance**:
+
+| Model | OOT AUC-PR (`prev=0.6491%`) | OOT `AP / Prev` | Combined Catch | OOT Block FPR | OOT Review Rate | OOT Guardrail OK | Simulated OOT Avoided (`*`) |
+| --- | ---: | ---: | ---: | ---: | ---: | :---: | ---: |
+| Logistic Regression (Linear) | 0.66333 | 102.2x | 97.11% | 1.1463% | 5.46% | FAIL | $5,757,368,232 (99.7%) |
+| Random Forest (Bagging) | 0.86534 | 133.3x | 99.30% | 0.7170% | 5.35% | FAIL | $5,772,186,795 (100.0%) |
+| XGBoost (GBDT CUDA) | 0.92508 | 142.5x | 99.25% | 0.0142% | 2.21% | PASS | $5,771,538,443 (100.0%) |
+| TabularResNet DL (Focal Loss) | 0.95542 | 147.2x | 98.50% | 0.0051% | 0.91% | PASS | $5,763,866,319 (99.8%) |
+| Hybrid Blend (20%XGB+80%DL) | 0.96137 | 148.1x | 99.76% | 0.0049% | 2.39% | PASS | $5,772,169,510 (100.0%) |
+
+![Module 5 Error Analysis and OOT Shift](../reports/figures/m5_05_error_analysis_and_oot_shift.png)

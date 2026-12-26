@@ -17,7 +17,7 @@ Both the FastAPI scoring API (`:8000`) and the Streamlit Fraud Analyst Console (
 # 1. Build the shared serving image
 docker compose build
 
-# 2. (Optional) Generate Evidently drift reports & monitoring charts
+# 2. (Optional) Regenerate the simulated drift scenarios
 docker compose run --rm api python -m src.monitoring.run_monitoring
 
 # 3. Launch API + Streamlit UI
@@ -29,14 +29,15 @@ docker compose up -d
 - Health Check: `http://localhost:8000/health`
 - Local API benchmark: p50 86.2 ms, p95 343.1 ms across 500 sequential champion requests on the development machine ([latency run](reports/latency.json)). Re-run from the checkout with `python -m scripts.measure_latency`.
 - The deployed model replay achieved test AP **0.8667**. See the [technical handoff](docs/technical_handoff.md), [decision memo](docs/decision_memo.md) and [score audit](reports/score_source_check.json). Benchmark AP **0.9047** belongs to the earlier prediction archive.
+- Coverage of every requirement in the brief: [checklist](docs/requirements_coverage.md).
 
 ## 3. Retrain from Scratch
 
 Runs on a normal machine, CPU only. No GPU and no Kaggle account are required.
 
-**Requirements:** Python 3.11, [uv](https://docs.astral.sh/uv/) (or pip).
+**Requirements:** Python 3.12 for training and analysis (the app itself runs on Python 3.11), [uv](https://docs.astral.sh/uv/) (or pip).
 **Seed:** 42 (`RANDOM_SEED` in `src/config.py`).
-**Time and RAM:** _TODO: fill in after the clean-machine test (full run, CPU)._
+**Time and RAM:** on 4 CPU cores with 16 GB RAM, stage 1 takes about 1 minute, stage 2 about 4 minutes, stage 3 about 1 minute and stages 11 and 12 under 1 minute each. Stage 2 needs about 7 GB of RAM. Training stages 6 and 7 have not been timed on CPU.
 
 ### Setup
 
@@ -51,7 +52,7 @@ uv sync                          # recommended
 ### Run
 
 ```bash
-python run_pipeline.py --list                 # show the 9 stages
+python run_pipeline.py --list                 # show the 12 stages
 python run_pipeline.py                        # run all stages
 python run_pipeline.py --to-step 4            # stop after feature building
 python run_pipeline.py --from-step 6          # resume from model training
@@ -71,7 +72,8 @@ If a stage fails, the runner prints the stage number and the exact `--from-step`
 | 8 | evaluate_and_explain | `src/models/evaluate_and_explain.py` |
 | 9 | Replay deployed model on v2 holdouts | src/models/serving_replay.py |
 | 10 | Optimize staffing and simulate the queue | src/ops/run_capacity.py |
-| 11 | Replay chronological OOT monitoring | src/monitoring/run_oot_monitoring.py |
+| 11 | Optimise OTP and analyst cases per hour | src/ops/optimal_routing.py |
+| 12 | Replay chronological OOT monitoring | src/monitoring/run_oot_monitoring.py |
 
 The [analyst capacity analysis](docs/ops_capacity.md) evaluates the v2 champion
 after confirming that its scores align with the corresponding feature rows.
@@ -96,13 +98,15 @@ export RAW_DATA_PATH=/kaggle/input/datasets/rupakroy/online-payments-fraud-detec
 python run_pipeline.py --from-step 6
 ```
 
-### SHAP and cost-sensitive experiments
+### Extra experiments
 
-Both read `data/processed/v2/` and run outside the numbered pipeline. Results are in sections 8 and 9 of the [modeling report](docs/modeling_report.md).
+These read `data/processed/v2/` and run outside the numbered pipeline. Results are in sections 2, 7, 8 and 9 of the [modeling report](docs/modeling_report.md).
 
 ```bash
 python -m src.models.explain_blend     # about 1 minute; also rebuilds artifacts/shap_reference.npz
 python -m src.models.cost_sensitive    # about 25 minutes on 4 CPU cores
+python -m src.models.ablation          # about 4 minutes; feature groups, 5 draws each
+python -m src.models.benchmark_replay  # a few minutes; needs Python 3.11 and deploy/requirements.txt, lightgbm, pyarrow
 ```
 
 `scripts/kaggle_runner.py` uploads files, runs code and downloads results on a Kaggle notebook (needs `KAGGLE_PROXY_URL` in the environment or `.env`).
@@ -151,7 +155,9 @@ See the [data architecture](docs/data_architecture.md) for the Bronze, Silver, G
 │   ├── cleaning_report.md            # Module 3
 │   ├── feature_engineering_report.md # Module 4
 │   ├── modeling_report.md            # Module 5
+│   ├── optimal_routing.md            # Optimised use of OTP and analysts
 │   ├── monitoring_report.md          # Module 7
+│   ├── requirements_coverage.md      # Brief, requirement by requirement
 │   ├── final_report.tex              # Module 8 (LaTeX final technical & business report)
 │   └── presentation_slide_outline.md # Module 8 (12-slide presentation blueprint)
 ├── notebooks/
@@ -170,6 +176,7 @@ See the [data architecture](docs/data_architecture.md) for the Bronze, Silver, G
     ├── eda/
     ├── features/
     ├── models/
+    ├── ops/                          # Queue simulation, staffing, optimal routing
     └── monitoring/
 ```
 
@@ -181,9 +188,9 @@ See the [data architecture](docs/data_architecture.md) for the Bronze, Silver, G
 | 2. EDA | `src/eda/run_eda.py`, `docs/eda_report.md` |
 | 3. Cleaning and split | `src/data/clean.py`, `docs/cleaning_report.md` |
 | 4. Feature engineering and imbalance | `src/features/build_features.py`, `src/features/imbalance_benchmark.py`, `docs/feature_engineering_report.md` |
-| 5. Modeling | `src/models/train_classical.py`, `train_dl.py`, `evaluate_and_explain.py`, `docs/modeling_report.md` |
+| 5. Modeling | `src/models/train_classical.py`, `train_dl.py`, `evaluate_and_explain.py`, `benchmark_replay.py`, `docs/modeling_report.md`, `src/ops/optimal_routing.py`, `docs/optimal_routing.md` |
 | 6. Deployment | `app/`, `Dockerfile`, `docker-compose.yml` |
-| 7. Monitoring | `src/monitoring/run_monitoring.py`, `docs/monitoring_report.md` |
+| 7. Monitoring | `src/monitoring/run_oot_monitoring.py`, `docs/monitoring_report.md` |
 | 8. Final report | `docs/final_report.tex`, `docs/presentation_slide_outline.md` |
 
 ## Module Progress
@@ -191,7 +198,7 @@ See the [data architecture](docs/data_architecture.md) for the Bronze, Silver, G
 - **Module 2 (Exploratory Data Analysis):** Complete — 8-stage audit, Conditional EDA (`TRANSFER+CASH_OUT`), Two-Regime split specification.
 - **Module 3 (Data Cleaning & Split):** Complete — zero NaNs, exact row/fraud preservation, Train-fit median imputers, leakage/post-settlement drop.
 - **Module 4 (Causal Feature Engineering & Imbalance):** Complete — 42 pre-auth features (PaySim exact-drain shortcuts audited & excluded), dual preprocessors, 4-strategy imbalance benchmark.
-- **Module 5 (Modeling — Classical ML + `TabularResNet` DL):** Complete — LogReg, RF, XGBoost (`Test AUC-PR = 0.9250`), LightGBM (`0.9181`), PyTorch `TabularResNet` Focal (`0.8878`, ONNX `1.67 MB`), Hybrid Blend (`0.9306`), OOF Calibration, Cost Thresholds, TreeSHAP vs. Integrated Gradients.
+- **Module 5 (Modeling):** Complete — seven saved models scored on the same v2 test split. The deployed blend reaches AP 0.867, against 0.856 for the network, 0.824 for LightGBM, 0.808 for XGBoost, 0.711 for Random Forest and 0.288 for Logistic Regression. Includes calibration, cost thresholds, SHAP, cost-sensitive learning and an [optimised action policy](docs/optimal_routing.md) that lowers simulated operating cost by about 31% on test under our OTP assumption.
 - **Module 6 (Containerized Deployment — FastAPI + Streamlit):** Complete — local Docker Compose serving `XGBoost` + `TabularResNet ONNX` + SQLite review queue.
-- **Module 7 (Model Monitoring & Evidently):** Complete — 10-window drift simulation, PSI/KS/rolling AUC-PR triggers, and interactive Evidently HTML reports.
-- **Module 8 (Risk Policy & Final Report):** Complete — LaTeX final report ([docs/final_report.tex](docs/final_report.tex)) and 12-slide outline ([docs/presentation_slide_outline.md](docs/presentation_slide_outline.md)); slides/demo pending.
+- **Module 7 (Model Monitoring):** Complete — 15 out-of-time windows with the deployed model, drift corrected for traffic, AP compared at equal fraud rates, a tested retraining rule and an Evidently report ([monitoring report](docs/monitoring_report.md)).
+- **Module 8 (Risk Policy & Final Report):** In progress — [decision memo](docs/decision_memo.md) and [pilot plan](docs/pilot_ab.md) are ready. The LaTeX report and the slide outline still carry older numbers and need an update before submission.
