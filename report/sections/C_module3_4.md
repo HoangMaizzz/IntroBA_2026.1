@@ -93,6 +93,8 @@ Both tree and neural models agree strongly on the core PaySim risk signature (`o
 
 ![TreeSHAP vs Integrated Gradients](../../reports/figures/m5_04_explainability_shap_vs_ig.png)
 
+These two methods explain each branch on its own. Shapley values for the deployed blend, and the amount-based cost-sensitive experiment, are in sections 8 and 9 of the [modeling report](../../docs/modeling_report.md).
+
 ---
 
 ## C.5 Feature-group ablation

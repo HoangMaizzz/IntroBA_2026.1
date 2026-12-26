@@ -174,7 +174,7 @@ def predict_batch(req: BatchPredictRequest) -> Dict[str, Any]:
         return {"count": 0, "results": []}
 
     model_name = req.model_name or pred.selection_meta["champion_model_key"]
-    raw_map, cal_map, X_tree = pred.predict_batch_arrays(records)
+    raw_map, cal_map, _ = pred.predict_batch_arrays(records)
     dflt = pred.thresholds[model_name]
     t_rev = float(dflt["tau_review"] if req.tau_review is None else req.tau_review)
     t_blk = float(dflt["tau_block"] if req.tau_block is None else req.tau_block)
@@ -191,7 +191,7 @@ def predict_batch(req: BatchPredictRequest) -> Dict[str, Any]:
         )
         exp_risk = round(cal_p * float(rec["amount"]), 2)
         comp = {k: round(float(v[idx]), 6) for k, v in cal_map.items()}
-        factors = pred.explain_single(X_tree.iloc[[idx]], rec, top_k=5)
+        factors = pred.explain_single(rec, model_name, top_k=5)
         if req.log_to_queue and not _read_only():
             store.insert_transaction(
                 tx_id=tx_id,
