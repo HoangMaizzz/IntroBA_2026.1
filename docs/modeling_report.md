@@ -137,6 +137,72 @@ The top-k measures rank the same test transactions by model score, with ties res
 
 ![TreeSHAP for configuration D on the test split](../reports/figures/m5_06_ablation_shap_no_balance.png)
 
+## 8. SHAP for the deployed blend
+
+Section 5 explains XGBoost and the network separately. TreeSHAP reads only the XGBoost branch, which carries 20% of the deployed score, so it could not explain the decision an analyst sees. `src/models/blend_shap.py` now estimates Shapley values for the blended score itself. The API and the analyst console use the same code.
+
+- **Signal groups.** The 42 features form 14 groups. Columns that describe one signal move together, for example the four time-of-day columns.
+- **Reference.** Contributions compare a transaction with 32 random legitimate validation transactions (`artifacts/shap_reference.npz`).
+- **Scale.** Values are log-odds of the blend before its final monotone calibrator. They add up to the score, with a largest gap of 1e-14.
+- **Error.** Values are sampled, so individual cases carry error bars. Small bars that cross zero should not be read as reasons.
+
+Mean absolute contribution on the test split, log-odds (`reports/blend_shap_v2.json`):
+
+| Signal group | Fraud (n = 400) | Legitimate sent to review (n = 400) | Legitimate, random (n = 400) |
+| --- | ---: | ---: | ---: |
+| Transaction type | 4.43 | 2.35 | 0.66 |
+| Sender balance | 5.17 | 1.31 | 0.49 |
+| Amount | 6.22 | 1.75 | 0.24 |
+| Time of day | 1.26 | 0.20 | 0.06 |
+| Recipient profile | 1.00 | 0.31 | 0.20 |
+| Device history | 0.70 | 0.33 | 0.10 |
+
+Amount, sender balance and transaction type account for **79%** of the total attribution on fraud and **74%** on legitimate transactions sent to review. The synthetic context signals add little, which agrees with the ablation in section 7. Legitimate transactions reach the queue for the same three reasons as fraud, so analysts need other evidence to clear them. Contributions describe the model score. They do not show what causes fraud.
+
+![Blend SHAP by signal group](../reports/figures/m5_10_blend_shap_global.png)
+![Blend SHAP for three test cases](../reports/figures/m5_11_blend_shap_cases.png)
+
+Reproduce with `python -m src.models.explain_blend`.
+
+## 9. Cost-sensitive learning by transaction amount
+
+The current XGBoost branch weights every fraud by 5, although missing a USD 1,000,000 fraud costs far more than missing a USD 100 one. `src/models/cost_sensitive.py` tests the amount at two points: as a **training weight**, and in the **decision** by choosing the cheapest expected action per transaction. All XGBoost variants share the same rows, settings and seed. The log, square-root and linear variants keep the average fraud weight at 5. Weighting, calibration and policy were chosen on validation only.
+
+Total cost in USD with tuned thresholds, assuming analysts catch every reviewed fraud (`reports/cost_sensitive_v2.json`):
+
+| Model | Test AP | Val cost | Test cost | OOT cost | Missed frauds test / OOT |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| XGBoost, no weights | 0.8403 | 171,926 | 427,150 | 1,852,923 | 4 / 37 |
+| XGBoost, every fraud x5 (current approach) | 0.8326 | 133,958 | 271,842 | 890,321 | 4 / 16 |
+| XGBoost, log(amount) | 0.8413 | 148,435 | 151,880 | 259,760 | 0 / 5 |
+| XGBoost, sqrt(amount), **selected on validation** | 0.8393 | 127,970 | 216,334 | 578,201 | 5 / 31 |
+| XGBoost, amount | 0.8308 | 204,804 | 223,691 | 257,224 | 3 / 24 |
+| XGBoost, full cost ratio (loss / USD 4) | 0.8104 | 201,244 | 200,294 | 455,577 | 0 / 10 |
+| **Deployed blend** (unchanged) | 0.8667 | 97,600 | 571,167 | 1,529,400 | 2 / 13 |
+| Blend rebuilt with the x5 XGBoost | 0.8696 | 100,705 | 545,759 | 2,709,358 | 2 / 19 |
+| Blend rebuilt with the sqrt(amount) XGBoost | 0.8724 | 75,722 | 1,305,879 | 4,427,361 | 4 / 31 |
+
+Cost change against the current approach, with a paired 95% bootstrap interval in USD. Negative means cheaper. The 90% rows retune both policies for analysts who catch 90% of reviewed fraud, as in the capacity analysis.
+
+| Cost-sensitive step | Analyst catch rate | Test | OOT |
+| --- | --- | ---: | ---: |
+| training, XGBoost alone | 100% | -56k (-297k to +162k) | -312k (-885k to +121k) |
+| training, XGBoost alone | 90% | -55k (-291k to +173k) | -745k (-1,359k to -246k) |
+| training, inside the blend | 100% | +760k (-14k to +2,065k) | +1,718k (+168k to +3,611k) |
+| training, inside the blend | 90% | +653k (-63k to +1,858k) | +1,349k (-119k to +3,074k) |
+| decision rule, deployed blend | 100% | -12k (-20k to +4k) | +899k (+449k to +1,459k) |
+| decision rule, deployed blend | 90% | +20k (-96k to +143k) | +375k (-189k to +1,001k) |
+
+![Cost change of each cost-sensitive step](../reports/figures/m5_12_cost_sensitive_differences.png)
+
+**Decision: keep the deployed model.** Amount weighting lowers the estimated cost of XGBoost alone, but only the OOT result at a 90% catch rate has an interval below zero. The same weights raise the estimated cost of the blend on both holdouts. The expected-cost rule brings no reliable gain on test and costs more on OOT at a 100% catch rate.
+
+**Why validation misled.** Each policy misses only 0 to 11 frauds on validation or test, and one fraud can be worth more than USD 1 million. Lowest validation cost therefore depends on a few cases. The intervals cover which transactions occur, not the randomness of training, because each variant was trained once with one seed.
+
+**Data note.** Retrained models use the rebuilt v2 context listed in `reports/data_manifest.json`. The deployed branches appear to come from an earlier build: the saved XGBoost reached validation AP 0.8818 in training, against 0.8450 for the same settings here. Compare the retrained rows with each other first.
+
+Reproduce with `python -m src.models.cost_sensitive`. Training takes about 25 minutes on 4 CPU cores and caches scores in `data/cost_sensitive/`.
+
 ## Appendix A — Legacy v1 results (superseded by the v2 body above)
 
 All numbers in this appendix come from the **v1** synthetic data and the v1 training run. They are kept for traceability only and must not be compared directly with the v2 numbers above.

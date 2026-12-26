@@ -16,10 +16,19 @@ import onnxruntime as ort
 import pandas as pd
 import xgboost as xgb
 
+from src.models.blend_shap import Explanation, group_columns, log_odds, shapley_values
 from src.models.metrics_and_cost import apply_calibrator
 
 DEVICE_HISTORY = ("dev_hist_tx_count", "dev_hist_amount_mean", "dev_tx_prev_step")
 ACCOUNT_HISTORY = ("prior_tx_count_24h", "time_since_last_tx_hours")
+SHAP_REFERENCE = "shap_reference.npz"
+# Request field shown next to each signal group in the explanation
+GROUP_FIELD = {
+    "balance": "oldbalanceOrg", "device": "is_new_device", "device_ship": "is_new_device",
+    "age": "account_age_days", "ip_young": "account_age_days", "geo_ip": "ip_country",
+    "geo_ship": "shipping_country", "failed": "failed_payment_attempts_24h",
+    "velocity": "prior_tx_count_24h", "hour": "tx_hour_of_day", "dest": "oldbalanceDest",
+}
 
 
 def has_velocity_history(record: Dict[str, Any]) -> bool:
@@ -66,6 +75,17 @@ class FraudPredictor:
         blend_w = self.selection_meta["blend_weights"]
         self.w_xgb = float(blend_w["xgb"])
         self.w_dl = float(blend_w["dl_tabular_resnet_focal"])
+
+        # Blend explanations: one flat row holds tree inputs, then network inputs.
+        self.best_trees = (0, int(self.xgb_booster.best_iteration) + 1)
+        n_num, n_all = len(self.numeric_cols), len(self.all_feature_cols)
+        self.flat_groups = {
+            name: np.concatenate([cols, cols + n_all])
+            for name, cols in group_columns(self.all_feature_cols).items()
+        }
+        self._flat_split = (n_all, n_all + n_num)
+        with np.load(self.art_dir / SHAP_REFERENCE, allow_pickle=False) as stored:
+            self.shap_reference = stored["rows"]
 
     def prepare_feature_matrices(
         self, records: List[Dict[str, Any]] | pd.DataFrame
@@ -246,28 +266,61 @@ class FraudPredictor:
         }
         return raw_map, cal_map, X_tree
 
+    def flatten(self, X_tree: pd.DataFrame, X_dl_cont: np.ndarray, X_dl_cat: np.ndarray) -> np.ndarray:
+        """Join the inputs of both branches into one row per transaction."""
+        tree = np.column_stack([X_tree[c].astype(np.float32).to_numpy() for c in self.all_feature_cols])
+        return np.concatenate([tree, X_dl_cont, X_dl_cat], axis=1).astype(np.float32)
+
+    def flat_log_odds(self, rows: np.ndarray, model_name: str) -> np.ndarray:
+        """Log-odds of a serving score for flattened rows. The blend is taken before its final calibrator."""
+        n_tree, n_cont = self._flat_split
+        prob = np.zeros(len(rows))
+        if model_name != "dl_tabular_resnet_focal":
+            matrix = xgb.DMatrix(rows[:, :n_tree], feature_names=self.xgb_booster.feature_names,
+                                 feature_types=self.xgb_booster.feature_types, enable_categorical=True)
+            raw = self.xgb_booster.predict(matrix, iteration_range=self.best_trees).astype(np.float64)
+            prob = self.w_xgb * apply_calibrator(self.calibrators["xgb"], raw)
+        logits = self.onnx_session.run(["logits"], {
+            "continuous": rows[:, n_tree:n_cont], "categorical": rows[:, n_cont:].astype(np.int64),
+        })[0]
+        raw = 1.0 / (1.0 + np.exp(-np.clip(logits.astype(np.float64), -40.0, 40.0)))
+        calibrated = apply_calibrator(self.calibrators["dl_tabular_resnet_focal"], raw)
+        return log_odds(calibrated if model_name == "dl_tabular_resnet_focal" else prob + self.w_dl * calibrated)
+
+    def explain_score(self, row: np.ndarray, model_name: str = "gbdt_dl_blend") -> Explanation:
+        """Shapley values of the network or blend score by signal group, for one flattened row."""
+        return shapley_values(lambda rows: self.flat_log_odds(rows, model_name), row,
+                              self.shap_reference, self.flat_groups)
+
     def explain_single(
-        self, X_tree_row: pd.DataFrame, record: Dict[str, Any], top_k: int = 5
+        self, record: Dict[str, Any], model_name: str = "xgb", top_k: int = 5
     ) -> List[Dict[str, Any]]:
-        """Compute real-time native XGBoost TreeSHAP top-k risk factors for 1 row."""
-        dmat = xgb.DMatrix(X_tree_row, enable_categorical=True)
-        contribs = self.xgb_booster.predict(dmat, pred_contribs=True)[0, :-1]
-        order = np.argsort(-np.abs(contribs))[:top_k]
+        """Top-k risk factors of the model that made the decision.
+
+        XGBoost alone uses exact TreeSHAP per feature. The network and the blend use sampled Shapley
+        values per signal group, because TreeSHAP cannot read the network.
+        """
+        X_tree, X_dl_cont, X_dl_cat = self.prepare_feature_matrices([record])
+        if model_name == "xgb":
+            dmat = xgb.DMatrix(X_tree, enable_categorical=True)
+            values = self.xgb_booster.predict(dmat, pred_contribs=True, iteration_range=self.best_trees)[0, :-1]
+            names = fields = self.all_feature_cols
+        else:
+            explanation = self.explain_score(self.flatten(X_tree, X_dl_cont, X_dl_cat)[0], model_name)
+            names, values = explanation.groups, explanation.values
+            fields = [GROUP_FIELD.get(name, name) for name in names]
 
         factors: List[Dict[str, Any]] = []
-        for idx in order:
-            fname = self.all_feature_cols[int(idx)]
-            sval = float(contribs[int(idx)])
-            raw_val = record.get(fname, X_tree_row.iloc[0, int(idx)])
-            if isinstance(raw_val, float):
-                val_str = f"{raw_val:,.2f}"
-            else:
-                val_str = str(raw_val)
+        for idx in np.argsort(-np.abs(values))[:top_k]:
+            field, value = fields[int(idx)], float(values[int(idx)])
+            raw_val = record.get(field)
+            if raw_val is None:
+                raw_val = X_tree[field].iloc[0] if field in self.numeric_cols else "Unknown"
             factors.append({
-                "feature": fname,
-                "shap_value": round(sval, 4),
-                "direction": "increases_risk" if sval >= 0 else "decreases_risk",
-                "feature_value": val_str,
+                "feature": names[int(idx)],
+                "shap_value": round(value, 4),
+                "direction": "increases_risk" if value >= 0 else "decreases_risk",
+                "feature_value": f"{raw_val:,.2f}" if isinstance(raw_val, (float, np.floating)) else str(raw_val),
             })
         return factors
 
@@ -280,7 +333,7 @@ class FraudPredictor:
     ) -> Dict[str, Any]:
         """Score one transaction end-to-end with multi-model scores, decision, and SHAP factors."""
         t0 = time.perf_counter()
-        raw_map, cal_map, X_tree = self.predict_batch_arrays([record])
+        raw_map, cal_map, _ = self.predict_batch_arrays([record])
 
         default_thr = self.thresholds[model_name]
         t_rev = float(default_thr["tau_review"] if tau_review is None else tau_review)
@@ -299,7 +352,7 @@ class FraudPredictor:
             decision = "AUTO_APPROVE"
 
         amount = float(record.get("amount", 0.0))
-        top_factors = self.explain_single(X_tree, record, top_k=5)
+        top_factors = self.explain_single(record, model_name, top_k=5)
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
 
         return {

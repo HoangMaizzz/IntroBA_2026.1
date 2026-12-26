@@ -282,7 +282,7 @@ def render_case_detail(case: Dict[str, Any], thresholds: Dict[str, Any], qv: int
             st.markdown("**Reassuring signals**")
             for r in reasons["down"]:
                 st.markdown(f"- 🟢 {md(r['text'])}")
-        st.caption("Reasons = champion-model TreeSHAP drivers, folded into plain English.")
+        st.caption("Reasons = Shapley contributions to the deployed blend (both models), folded into plain English. They describe the score, not the cause.")
 
         p = case["payload"]
         st.markdown("#### Context")
@@ -504,7 +504,7 @@ with tab_try:
                     pd.DataFrame([{"Model": a["model"], "Score": fmt_prob(a["score"]), "Would…": f"{icon[a['verdict']]} {a['verdict']}"} for a in ag]),
                     hide_index=True, width="stretch",
                 )
-            with st.expander("Technical view: TreeSHAP contributions (log-odds)"):
+            with st.expander("Technical view: Shapley contributions to the blend score (log-odds)"):
                 rf_df = pd.DataFrame(res["top_risk_factors"]).iloc[::-1]
                 fig, ax = plt.subplots(figsize=(6, 2.8))
                 ax.barh(rf_df["feature"], rf_df["shap_value"], color=["#C53030" if v >= 0 else "#2F855A" for v in rf_df["shap_value"]])

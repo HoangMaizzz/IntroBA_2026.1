@@ -96,6 +96,15 @@ export RAW_DATA_PATH=/kaggle/input/datasets/rupakroy/online-payments-fraud-detec
 python run_pipeline.py --from-step 6
 ```
 
+### SHAP and cost-sensitive experiments
+
+Both read `data/processed/v2/` and run outside the numbered pipeline. Results are in sections 8 and 9 of the [modeling report](docs/modeling_report.md).
+
+```bash
+python -m src.models.explain_blend     # about 1 minute; also rebuilds artifacts/shap_reference.npz
+python -m src.models.cost_sensitive    # about 25 minutes on 4 CPU cores
+```
+
 `scripts/kaggle_runner.py` uploads files, runs code and downloads results on a Kaggle notebook (needs `KAGGLE_PROXY_URL` in the environment or `.env`).
 
 ### Dependencies
@@ -130,7 +139,7 @@ See the [data architecture](docs/data_architecture.md) for the Bronze, Silver, G
 ├── app/
 │   ├── api/
 │   │   ├── main.py                   # FastAPI endpoints (/predict, /queue, /simulate_batch, /stats)
-│   │   ├── predictor.py              # XGBoost + TabularResNet ONNX + OOF calibrators + TreeSHAP
+│   │   ├── predictor.py              # XGBoost + TabularResNet ONNX + OOF calibrators + blend SHAP
 │   │   ├── schemas.py                # Pydantic v2 pre-authorization schemas
 │   │   └── store.py                  # SQLite analyst review-queue store
 │   └── ui/
