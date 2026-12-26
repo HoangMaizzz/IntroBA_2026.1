@@ -13,7 +13,7 @@ def test_amount_variants_keep_mean_fraud_weight_and_leave_legitimate_rows_alone(
     amount = np.array([9e6, 10.0, 1_000.0, 5.0, 100_000.0])
     for name in ("amount_log", "amount_sqrt", "amount_linear"):
         w = training_weights(name, y, amount)
-        assert w[y == 1].mean() == pytest.approx(5.0)
+        assert w[y == 1].mean() == pytest.approx(1.0)
         assert (w[y == 0] == 1).all()
         assert (np.diff(w[y == 1]) > 0).all()
     assert training_weights("full_cost_ratio", y, amount)[1] == pytest.approx(35 / 4)

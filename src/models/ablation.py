@@ -1,4 +1,8 @@
-"""LightGBM ablation on common chronological PaySim splits."""
+"""What each group of columns is worth: the same LightGBM trained with and without them.
+
+The number of trees comes from the tuning window (the last days of train), then the model is refitted on
+all of train. Validation is used only for thresholds, and test only for measuring.
+"""
 from __future__ import annotations
 
 import argparse
@@ -14,7 +18,7 @@ import pandas as pd
 from lightgbm import LGBMClassifier, early_stopping
 from sklearn.metrics import average_precision_score
 
-from src.config import OUT_ROOT, RANDOM_SEED
+from src.config import OUT_ROOT, RANDOM_SEED, TUNE_MIN_STEP
 from src.models.metrics_and_cost import evaluate_policy, optimize_dual_thresholds
 
 PAYSIM = (
@@ -33,8 +37,7 @@ SEEDS = (42, 43, 44, 45, 46)
 
 
 def feature_sets(spec: dict) -> dict[str, list[str]]:
-    # Keep A nested within C, including the pre-pruning zero-amount candidate explicitly
-    # requested for A. The production keep/drop audit still uses the active feature list.
+    # Uses every candidate column, also those the production model drops, so that A is part of C.
     full = [*spec["all_candidate_numeric_cols"], *spec["categorical_cols"]]
     missing = set(PAYSIM).difference(full)
     if missing:
@@ -65,7 +68,7 @@ def load_splits(directory: Path, spec: dict, limit_legitimate_train: int | None)
     frames = {}
     counts = {}
     for split, filename in SPLITS.items():
-        frame = pd.read_parquet(directory / filename, columns=cols)
+        frame = pd.read_parquet(directory / filename, columns=[*cols, "step"])
         original_rows = len(frame)
         if limit_legitimate_train is not None and split == "train":
             legit = frame.index[frame["isFraud"].eq(0)]
@@ -93,13 +96,10 @@ def undersample(y: np.ndarray, seed: int, ratio: int = 20) -> np.ndarray:
 def repeat_case(columns: list[str], frames: dict, params: dict, seeds=SEEDS) -> tuple[dict, LGBMClassifier]:
     """Average a configuration over several training draws, so one unlucky draw cannot decide it."""
     draws, first_model = [], None
-    # Early stopping reads every validation fraud and 100 legitimate rows per fraud. Scoring all
-    # one million rows after each tree is slow. Every reported metric still uses the full splits.
-    stop_rows = undersample(frames["val"]["isFraud"].to_numpy(), RANDOM_SEED, ratio=100)
     for seed in seeds:
         rows = undersample(frames["train"]["isFraud"].to_numpy(), seed)
         result, model = run_case(columns, {**frames, "train": frames["train"].iloc[rows]},
-                                 {**params, "random_state": seed}, stop_rows)
+                                 {**params, "random_state": seed})
         draws.append(result)
         first_model = first_model or model
     keys = [k for k, v in draws[0].items() if isinstance(v, (int, float))]
@@ -111,13 +111,15 @@ def repeat_case(columns: list[str], frames: dict, params: dict, seeds=SEEDS) -> 
     return summary, first_model
 
 
-def run_case(columns: list[str], frames: dict, params: dict, stop_rows=slice(None)) -> tuple[dict, LGBMClassifier]:
+def run_case(columns: list[str], frames: dict, params: dict) -> tuple[dict, LGBMClassifier]:
     X = {split: frame[columns] for split, frame in frames.items()}
     y = {split: frame["isFraud"].to_numpy() for split, frame in frames.items()}
     amounts = {split: frame["amount"].to_numpy() for split, frame in frames.items()}
-    model = LGBMClassifier(**params)
-    model.fit(X["train"], y["train"], eval_set=[(X["val"].iloc[stop_rows], y["val"][stop_rows])],
-              eval_metric="average_precision", callbacks=[early_stopping(50, first_metric_only=True, verbose=False)])
+    tune = frames["train"]["step"].to_numpy() >= TUNE_MIN_STEP
+    search = LGBMClassifier(**params)
+    search.fit(X["train"][~tune], y["train"][~tune], eval_set=[(X["train"][tune], y["train"][tune])],
+               callbacks=[early_stopping(50, verbose=False)])
+    model = LGBMClassifier(**{**params, "n_estimators": search.best_iteration_}).fit(X["train"], y["train"])
     val_score = model.predict_proba(X["val"])[:, 1]
     test_score = model.predict_proba(X["test"])[:, 1]
     selected = optimize_dual_thresholds(y["val"], val_score, amounts["val"])
@@ -129,7 +131,7 @@ def run_case(columns: list[str], frames: dict, params: dict, stop_rows=slice(Non
     test_ap = float(average_precision_score(y["test"], test_score))
     return {
         "n_features": len(columns), "features": columns,
-        "best_iteration": model.best_iteration_,
+        "best_iteration": search.best_iteration_,
         "val_ap": float(average_precision_score(y["val"], val_score)),
         "val_fraud_rate": float(y["val"].mean()),
         "test_ap": test_ap, "fraud_rate": fraud_rate, "ap_over_fraud_rate": test_ap / fraud_rate,
@@ -174,7 +176,7 @@ def selection_audit(spec: dict, groups: dict, checklist: Path) -> list[dict]:
     for column in spec["excluded_leakage_and_id_cols"]:
         if column not in entries:
             entries[column] = (
-                {"source": "Synthetic v2 Design", "available_at": "Known at checkout",
+                {"source": "Synthetic v3 Design", "available_at": "Known at checkout",
                  "risk_level": "Identifier", "reason": "Synthetic identifier excluded from model inputs"}
                 if column in {"customer_id", "device_id"} else
                 {"source": "PaySim Raw", "available_at": "Known at checkout",
@@ -189,7 +191,7 @@ def selection_audit(spec: dict, groups: dict, checklist: Path) -> list[dict]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data-version", default="v2")
+    parser.add_argument("--data-version", default="v3")
     parser.add_argument("--processed-dir", type=Path)
     parser.add_argument("--jobs", type=int, default=6)
     parser.add_argument("--max-legitimate-train", type=int)
@@ -213,6 +215,7 @@ def main() -> None:
     frames, counts = load_splits(directory, spec, args.max_legitimate_train)
     fixed = dict(n_estimators=1500, learning_rate=0.05, num_leaves=63, min_child_samples=50,
                  subsample=0.8, subsample_freq=1, colsample_bytree=0.8, scale_pos_weight=1.0,
+                 min_child_weight=0.1, reg_lambda=1.0, max_delta_step=2.0,
                  random_state=RANDOM_SEED, n_jobs=args.jobs, verbosity=-1, metric="average_precision")
     meta = {"data_version": args.data_version, "created_at": datetime.now(timezone.utc).isoformat()}
     metrics = {}
@@ -231,7 +234,8 @@ def main() -> None:
     report = {
         **meta, "fixed_lightgbm_parameters": fixed,
         "training_note": ("Five draws per configuration: all frauds plus 20 random legitimate rows each. The same "
-                          "draws are used for every configuration. Values are means, *_sd is the spread over draws."),
+                          "draws are used for every configuration. The number of trees comes from the last days of "
+                          "train. Values are means, *_sd is the spread over draws."),
         "seeds": list(SEEDS),
         "evaluation_note": "Thresholds selected on validation. Test recall ranks raw model scores and breaks ties by original file order.",
         "source_files": ["artifacts/feature_spec.json", *SPLITS.values()],

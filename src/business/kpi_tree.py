@@ -85,7 +85,7 @@ def build_kpi_tree(summary_path: str = MODELING_SUMMARY_PATH) -> Dict[str, Any]:
     }
     # The deployed model was scored again after the benchmark, so its replay is the current result.
     audit_path = source.with_name("score_source_check.json")
-    if summary["data_version"] == "v2" and audit_path.is_file():
+    if summary["data_version"] == "v3" and audit_path.is_file():
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
         if audit["model_name"] == champion:
             out["source"] = str(audit_path)
@@ -94,8 +94,8 @@ def build_kpi_tree(summary_path: str = MODELING_SUMMARY_PATH) -> Dict[str, Any]:
     err = summary.get("error_analysis", {})
     if err.get("champion_key") == champion:
         out["splits"]["test"]["leading"]["L1_fraud_count"] = sum(r["frauds"] for r in err["by_type"])
-    ops_path = source.with_name("ops_capacity_v2.json")
-    if summary["data_version"] == "v2" and ops_path.is_file():
+    ops_path = source.with_name("ops_capacity_v3.json")
+    if summary["data_version"] == "v3" and ops_path.is_file():
         ops = json.loads(ops_path.read_text(encoding="utf-8"))
         if ops["data_version"] != summary["data_version"]:
             raise ValueError("Capacity report and modeling summary use different data versions.")

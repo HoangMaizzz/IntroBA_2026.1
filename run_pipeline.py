@@ -4,7 +4,7 @@ Examples:
   python run_pipeline.py --list
   python run_pipeline.py --to-step 4            # B02 acceptance: up to features
   python run_pipeline.py --from-step 6           # resume at training
-  DATA_VERSION=v2 python run_pipeline.py --from-step 3
+  DATA_VERSION=v3 python run_pipeline.py --from-step 3
 """
 import argparse
 import os
@@ -24,10 +24,16 @@ STAGES = [
     (6, "train_classical_models", "src.models.train_classical"),
     (7, "train_dl_models", "src.models.train_dl"),
     (8, "evaluate_and_explain", "src.models.evaluate_and_explain"),
-    (9, "serving_replay", "src.models.serving_replay"),
-    (10, "ops_capacity", "src.ops.run_capacity"),
-    (11, "optimal_routing", "src.ops.optimal_routing"),
-    (12, "run_oot_monitoring", "src.monitoring.run_oot_monitoring"),
+    (9, "shap_reference", "src.models.explain_blend --reference-only"),
+    (10, "serving_replay", "src.models.serving_replay"),
+    (11, "explain_blend", "src.models.explain_blend"),
+    (12, "serving_evidence", "src.models.run_serving_evidence"),
+    (13, "benchmark_replay", "src.models.benchmark_replay"),
+    (14, "ops_capacity", "src.ops.run_capacity"),
+    (15, "optimal_routing", "src.ops.optimal_routing"),
+    (16, "run_oot_monitoring", "src.monitoring.run_oot_monitoring"),
+    (17, "ablation", "src.models.ablation"),
+    (18, "cost_sensitive", "src.models.cost_sensitive"),
 ]
 
 
@@ -56,7 +62,7 @@ def main() -> None:
         sys.exit("--from-step must not be after --to-step")
 
     env = os.environ.copy()
-    env.setdefault("DATA_VERSION", "v2")
+    env.setdefault("DATA_VERSION", "v3")
     env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
 
     # Only stage 1 reads the raw PaySim CSV
@@ -74,12 +80,12 @@ def main() -> None:
     for num, name, module in STAGES:
         if not start <= num <= end:
             continue
-        if num >= 9 and env["DATA_VERSION"] != "v2":
-            print(f"Skipping {name}: the deployed evaluation is for v2.")
+        if num >= 9 and env["DATA_VERSION"] != "v3":
+            print(f"Skipping {name}: the deployed evaluation is for v3.")
             continue
         print(f"\n=== Stage {num}/{len(STAGES)}: {name} ({module}) ===", flush=True)
         t0 = time.time()
-        rc = subprocess.run([sys.executable, "-m", module], cwd=ROOT, env=env).returncode
+        rc = subprocess.run([sys.executable, "-m", *module.split()], cwd=ROOT, env=env).returncode
         elapsed = time.time() - t0
         if rc != 0:
             sys.exit(

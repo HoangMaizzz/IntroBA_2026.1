@@ -1,20 +1,9 @@
-from pathlib import Path
-
 import numpy as np
 import pytest
 
 from src.config import BusinessCostConfig
-from src.models.champion_selection import replay_benchmark, select_champion
+from src.models.champion_selection import select_champion
 from src.models.metrics_and_cost import evaluate_policy, optimize_dual_thresholds
-
-
-def test_v1_selection_and_holdout_warning():
-    reports = Path(__file__).resolve().parents[1] / "reports"
-    result = replay_benchmark(reports / "modeling_summary_v1.json", reports / "cleaning_summary.json")
-    assert result["champion"] == "lgbm"
-    assert len(result["candidates"]) == 7
-    assert result["candidates"]["lgbm"]["val"]["total_cost_usd"] == 134652.68
-    assert not result["candidates"]["gbdt_dl_blend"]["oot"]["guardrail_ok"]
 
 
 def test_guardrails_precede_cost_and_ap_breaks_ties():

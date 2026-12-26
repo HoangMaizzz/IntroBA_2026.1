@@ -27,7 +27,7 @@ def test_case_trains_and_evaluates_three_independent_splits():
     for split in ("train", "val", "test"):
         y = rng.binomial(1, 0.08, 800)
         frames[split] = pd.DataFrame({"isFraud": y, "amount": rng.uniform(1, 1000, size=len(y)),
-                                     "signal": rng.normal(y, 0.2)})
+                                     "signal": rng.normal(y, 0.2), "step": np.linspace(1, 280, len(y))})
     result, _ = run_case(["signal"], frames, {"n_estimators": 12, "verbosity": -1, "n_jobs": 1})
     assert result["test_ap"] > result["fraud_rate"]
     assert 0 < result["value_recall_at_5pct"] <= 1
@@ -47,7 +47,8 @@ def test_repeat_case_reports_the_spread_over_draws():
     frames = {}
     for split in ("train", "val", "test"):
         y = rng.binomial(1, 0.05, 1500)
-        frames[split] = pd.DataFrame({"isFraud": y, "amount": rng.uniform(1, 1000, len(y)), "signal": rng.normal(y, 0.4)})
+        frames[split] = pd.DataFrame({"isFraud": y, "amount": rng.uniform(1, 1000, len(y)), "signal": rng.normal(y, 0.4),
+                                      "step": np.linspace(1, 280, len(y))})
     summary, _ = repeat_case(["signal"], frames, {"n_estimators": 10, "verbosity": -1, "n_jobs": 1}, seeds=(1, 2, 3))
     assert len(summary["test_ap_by_seed"]) == 3
     assert abs(np.mean(summary["test_ap_by_seed"]) - summary["test_ap"]) < 1e-12

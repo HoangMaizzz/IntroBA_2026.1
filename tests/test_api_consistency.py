@@ -1,4 +1,4 @@
-"""Check the serving champion against stored v2 held-out scores."""
+"""Check the serving champion against stored v3 held-out scores."""
 from pathlib import Path
 
 import pandas as pd
@@ -11,7 +11,7 @@ from app.api.main import app
 FIXTURE = Path(__file__).parent / "fixtures" / "golden_20.parquet"
 
 
-@pytest.mark.skipif(not FIXTURE.is_file(), reason="Generate the v2 fixture with scripts.make_golden_fixture")
+@pytest.mark.skipif(not FIXTURE.is_file(), reason="Generate the v3 fixture with scripts.make_golden_fixture")
 def test_champion_matches_offline_fixture(tmp_path, monkeypatch):
     monkeypatch.setenv("FRAUD_DB_PATH", str(tmp_path / "ops.db"))
     cases = pd.read_parquet(FIXTURE).astype(object)

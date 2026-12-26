@@ -35,7 +35,6 @@ from sklearn.inspection import permutation_importance
 from sklearn.metrics import (
     average_precision_score,
     brier_score_loss,
-    f1_score,
     roc_auc_score,
     roc_curve,
 )
@@ -51,6 +50,7 @@ from src.config import (
     OUT_ROOT,
     PROCESSED_DATA_DIR,
     RANDOM_SEED,
+    TUNE_MIN_STEP,
 )
 
 FEATURE_LEAKAGE_CHECKLIST_PATH: str = getattr(
@@ -68,17 +68,13 @@ def _eval_probs(y_true: np.ndarray, y_prob: np.ndarray) -> Dict[str, float]:
     fpr, tpr, thr = roc_curve(y_true, y_prob)
     idx_1pct = np.searchsorted(fpr, 0.01, side="right") - 1
     recall_fpr_1pct = float(tpr[max(0, idx_1pct)])
-    # Best F1 over quantile thresholds
-    qs = np.unique(np.quantile(y_prob, np.linspace(0.90, 0.9999, 60)))
-    best_f1 = max(float(f1_score(y_true, y_prob >= t, zero_division=0)) for t in qs)
     return {
         "auc_pr": round(auc_pr, 5),
         "roc_auc": round(roc, 5),
         "recall_at_fpr_1pct": round(recall_fpr_1pct, 5),
-        "best_f1": round(best_f1, 5),
         "brier_score": round(brier, 6),
         "mean_pred_prob": round(float(np.mean(y_prob)), 6),
-        "val_fraud_rate": round(float(np.mean(y_true)), 6),
+        "window_fraud_rate": round(float(np.mean(y_true)), 6),
     }
 
 
@@ -117,9 +113,12 @@ def run_imbalance_and_feature_audit(
     vocabs: Dict[str, Dict[str, int]] = feature_spec["categorical_vocabs"]
     all_features = num_cols + cat_cols
 
-    print("[m4-imb] Loading train & val feature Parquets...")
-    train_df = pd.read_parquet(proc_p / "train_features.parquet")
-    val_df = pd.read_parquet(proc_p / "val_features.parquet")
+    # Strategies and features are chosen on the last 40 hours of train. Validation stays unread here.
+    print("[m4-imb] Loading train features and splitting off the tuning window...")
+    all_train = pd.read_parquet(proc_p / "train_features.parquet")
+    train_df = all_train[all_train["step"] < TUNE_MIN_STEP]
+    val_df = all_train[all_train["step"] >= TUNE_MIN_STEP]
+    del all_train
 
     y_train = train_df["isFraud"].to_numpy(dtype=np.int8)
     y_val = val_df["isFraud"].to_numpy(dtype=np.int8)
@@ -136,7 +135,14 @@ def run_imbalance_and_feature_audit(
         learning_rate=0.06,
         num_leaves=63,
         min_child_samples=50,
+        # A leaf that holds only legitimate rows has almost no curvature, so its value can diverge.
+        # These three limits keep every strategy stable. Early stopping follows average precision only.
+        min_child_weight=0.1,
+        reg_lambda=1.0,
+        max_delta_step=2.0,
+        metric="average_precision",
         subsample=0.8,
+        subsample_freq=1,
         colsample_bytree=0.8,
         random_state=seed,
         n_jobs=-1,
@@ -157,7 +163,6 @@ def run_imbalance_and_feature_audit(
         y_train,
         categorical_feature=cat_cols,
         eval_set=[(X_val, y_val)],
-        eval_metric="average_precision",
         callbacks=[early_stopping(40, verbose=False)],
     )
     p_unw = m_unw.predict_proba(X_val)[:, 1]
@@ -181,7 +186,6 @@ def run_imbalance_and_feature_audit(
         y_train,
         categorical_feature=cat_cols,
         eval_set=[(X_val, y_val)],
-        eval_metric="average_precision",
         callbacks=[early_stopping(40, verbose=False)],
     )
     p_cw = m_cw.predict_proba(X_val)[:, 1]
@@ -207,7 +211,6 @@ def run_imbalance_and_feature_audit(
         y_rus,
         categorical_feature=cat_cols,
         eval_set=[(X_val, y_val)],
-        eval_metric="average_precision",
         callbacks=[early_stopping(40, verbose=False)],
     )
     p_rus = m_rus.predict_proba(X_val)[:, 1]
@@ -237,7 +240,6 @@ def run_imbalance_and_feature_audit(
         y_sm,
         categorical_feature=cat_cols,
         eval_set=[(X_val, y_val)],
-        eval_metric="average_precision",
         callbacks=[early_stopping(40, verbose=False)],
     )
     p_sm = m_sm.predict_proba(X_val)[:, 1]
@@ -334,7 +336,6 @@ def run_imbalance_and_feature_audit(
             y_tr_win,
             categorical_feature=cat_cols,
             eval_set=[(X_val[kept_cols_all], y_val)],
-            eval_metric="average_precision",
             callbacks=[early_stopping(40, verbose=False)],
         )
         p_pruned = m_pruned.predict_proba(X_val[kept_cols_all])[:, 1]
@@ -358,7 +359,7 @@ def run_imbalance_and_feature_audit(
             feature_spec["linear_ohe_feature_names"] = (
                 kept_num_cols + ohe.get_feature_names_out(cat_cols).tolist()
             )
-            train_num = X_train[kept_num_cols].to_numpy(dtype=np.float32, copy=True)
+            train_num = pd.read_parquet(proc_p / "train_features.parquet", columns=kept_num_cols).to_numpy(dtype=np.float32, copy=True)
             log1p_set = set(kept_log1p)
             for j, col in enumerate(kept_num_cols):
                 if col in log1p_set:
@@ -370,12 +371,12 @@ def run_imbalance_and_feature_audit(
                 json.dumps(feature_spec, indent=2), encoding="utf-8"
             )
             print(
-                f"  -> Pruned {prune_candidates}: Val AUC-PR {best_auc_pr:.5f} -> {met_pruned['auc_pr']:.5f} "
+                f"  -> Pruned {prune_candidates}: Tuning AP {best_auc_pr:.5f} -> {met_pruned['auc_pr']:.5f} "
                 f"(delta={auc_delta:+.5f} >= -0.002). Updated feature_spec & dl_scaler."
             )
         else:
             feature_selection_audit["note"] = (
-                f"Dropping {prune_candidates} reduced Val AUC-PR by {auc_delta:.5f} (< -0.002); retained full feature set."
+                f"Dropping {prune_candidates} reduced Tuning AP by {auc_delta:.5f} (< -0.002); retained full feature set."
             )
     else:
         feature_selection_audit["note"] = (
@@ -391,13 +392,13 @@ def run_imbalance_and_feature_audit(
     fig, axes = plt.subplots(1, 2, figsize=(13.5, 4.8))
     x = np.arange(len(res_df))
     w = 0.35
-    b1 = axes[0].bar(x - w / 2, res_df["auc_pr"], width=w, color="#2B6CB0", label="Val AUC-PR")
+    b1 = axes[0].bar(x - w / 2, res_df["auc_pr"], width=w, color="#2B6CB0", label="Average precision")
     b2 = axes[0].bar(x + w / 2, res_df["recall_at_fpr_1pct"], width=w, color="#2F855A", label="Recall @ FPR<=1%")
     axes[0].set_xticks(x)
     axes[0].set_xticklabels(["Unweighted", "Class\nWeights", "Under-\nsampling", "SMOTE\nHybrid"])
     axes[0].set_ylim(0, 1.08)
     axes[0].set_ylabel("Score")
-    axes[0].set_title(f"Module 4: Imbalance Strategy Benchmark ({DATA_VERSION} Val Set)")
+    axes[0].set_title("Imbalance strategies, tuning window")
     axes[0].legend(loc="lower right")
     for bar in list(b1) + list(b2):
         axes[0].text(
@@ -411,8 +412,8 @@ def run_imbalance_and_feature_audit(
     b3 = axes[1].bar(x, res_df["brier_score"], color="#DD6B20", alpha=0.88)
     axes[1].set_xticks(x)
     axes[1].set_xticklabels(["Unweighted", "Class\nWeights", "Under-\nsampling", "SMOTE\nHybrid"])
-    axes[1].set_ylabel("Brier Score (Lower = Better Calibrated)")
-    axes[1].set_title(f"Module 4: Calibration & Brier Score ({DATA_VERSION} Val Set)")
+    axes[1].set_ylabel("Brier score (lower is better)")
+    axes[1].set_title("Brier score before calibration")
     for bar in b3:
         axes[1].text(
             bar.get_x() + bar.get_width() / 2,
@@ -430,13 +431,13 @@ def run_imbalance_and_feature_audit(
     fa_df = pd.DataFrame(feat_audit).head(20).iloc[::-1]
     fig, axes = plt.subplots(1, 2, figsize=(14.5, 6.8))
     axes[0].barh(fa_df["feature"], fa_df["gain_importance"], color="#2B6CB0")
-    axes[0].set_xlabel("LightGBM Total Gain")
-    axes[0].set_title(f"Module 4: Top 20 Features by Split Gain ({DATA_VERSION})")
+    axes[0].set_xlabel("Total gain")
+    axes[0].set_title("Top 20 features by split gain")
 
     fa_perm = pd.DataFrame(feat_audit).sort_values("perm_auc_pr_drop", ascending=False).head(20).iloc[::-1]
     axes[1].barh(fa_perm["feature"], fa_perm["perm_auc_pr_drop"], color="#C53030")
-    axes[1].set_xlabel("Validation AUC-PR Drop on Permutation")
-    axes[1].set_title(f"Module 4: Top 20 Features by Permutation Importance ({DATA_VERSION})")
+    axes[1].set_xlabel("Loss of average precision when the feature is shuffled")
+    axes[1].set_title("Top 20 features by permutation importance")
     plt.tight_layout()
     plt.savefig(fig_p / "m4_feature_importance_selection.png", bbox_inches="tight")
     plt.close(fig)
@@ -501,15 +502,16 @@ def write_feature_leakage_checklist(
                 "Safe",
                 "Standard pre-authorization checkout attribute.",
             )
-        if col.startswith("dev_") or col.startswith("dest_"):
-            src = "Derived (Synthetic device_id)" if col.startswith("dev_") else "Derived (PaySim nameDest)"
+        if col.startswith(("dev_", "dest_", "cust_")):
+            src = {"dev_": "Derived (Synthetic device_id)", "dest": "Derived (PaySim nameDest)",
+                   "cust": "Derived (Synthetic customer_id)"}[col[:4]]
             return (
                 src,
                 "step <= t - 1 (past-only)",
                 "Yes (via online store)",
                 "API Computed / Store",
                 "Safe" if col.startswith("dest_") else "**Caution** (Synth entity)",
-                "Strictly causal cumulative summary excluding step >= t; zero target leakage (requires Redis/Feast in prod).",
+                "Summary of history from before the payment. Production needs an online store.",
             )
         if col in derived_causal:
             has_synth = col in {
@@ -522,23 +524,25 @@ def write_feature_leakage_checklist(
                 "At step t" if col != "velocity_burst_score" else "24h prior + t",
                 "Yes",
                 "API Computed",
-                "**Caution** (Synth v2)" if has_synth else "Safe",
-                "Computed strictly from pre-auth inputs / Train cutoffs." + (" Inherits Synthetic v2 design assumptions." if has_synth else ""),
+                "**Caution** (Synth v3)" if has_synth else "Safe",
+                "Computed strictly from pre-auth inputs / Train cutoffs." + (" Inherits Synthetic v3 design assumptions." if has_synth else ""),
             )
         win_map = {
             "failed_payment_attempts_24h": "Rolling 24h < t",
             "prior_tx_count_24h": "Rolling 24h < t",
+            "prior_tx_count_1h": "Earlier payments in the last hour",
+            "device_age_hours": "First use of the device -> t",
             "time_since_last_tx_hours": "step(t) - step(prev)",
             "is_new_device": "Customer device history < t",
             "account_age_days": "Created -> t",
         }
         return (
-            "Synthetic v2 Design",
+            "Synthetic v3 Design",
             win_map.get(col, "Session at step t"),
             "Yes",
             "API Input",
-            "**Caution** (Synth v2)",
-            "Generated from customer behaviour plus a small fraud-event step; multivariate synth-only AUC = 0.6921 on the test window (v1: 0.889).",
+            "**Caution** (Synth v3)",
+            "Generated from customer behaviour and the attack step. See synthetic_data_design.md for its strength.",
         )
 
     rows = []
@@ -561,8 +565,8 @@ def write_feature_leakage_checklist(
         ("is_amount_gt_oldbalance_org", "Derived Simulator Shortcut", "At step t", "Simulator artifact", "Excluded", "**LEAKAGE / Artifact**", "**Dropped** — Encodes PaySim exact-balance-drain shortcut."),
         ("nameOrig", "PaySim Raw ID", "At step t", "Yes (ID)", "Dropped", "Identifier", "**Dropped** — Raw sender ID (0.29% repeat)."),
         ("nameDest", "PaySim Raw ID", "At step t", "Yes (ID)", "Lookup only", "Identifier", "**Dropped** — Used strictly for past-only RFM/velocity, never raw."),
-        ("device_id", "Synthetic v2 ID", "At step t", "Yes (ID)", "Lookup only", "Identifier", "**Dropped** — Used strictly for past-only velocity, never raw."),
-        ("customer_id", "Synthetic v2 ID", "At step t", "Yes (ID)", "Lookup only", "Identifier", "**Dropped** — Entity history anchor only, never fed directly to models."),
+        ("device_id", "Synthetic v3 ID", "At step t", "Yes (ID)", "Lookup only", "Identifier", "**Dropped** — Used strictly for past-only velocity, never raw."),
+        ("customer_id", "Synthetic v3 ID", "At step t", "Yes (ID)", "Lookup only", "Identifier", "**Dropped** — Entity history anchor only, never fed directly to models."),
     ]
     for col, src, win, pre_auth, io_type, risk, note in excluded_specs:
         rows.append(f"| `{col}` | {src} | {win} | {pre_auth} | {io_type} | {risk} | {note} |")
@@ -573,10 +577,10 @@ def write_feature_leakage_checklist(
 Auto-generated from `artifacts/feature_spec.json` (`{summary['total_candidate_features']}` candidate model features evaluated -> **{summary['total_features']} active features** kept, `{len(pruned_set)}` pruned).
 
 - **Decision-Time Rule ($T$):** Every active feature must be knowable **strictly prior to authorization at step $t$**, using only checkout inputs, Train-fit cutoffs, or past-only history (`step <= t - 1`).
-- **Zero-Gain Pruning Test:** Candidates with `split_gain <= 0` and `perm_auc_pr_drop <= 0`: `{fs_audit['prune_candidates']}` | Val AUC-PR: `{fs_audit['val_auc_pr_before']:.5f}` -> `{fs_audit['val_auc_pr_after']:.5f}` (`delta = {fs_audit['auc_pr_delta']:+.5f}`, `keep_pruned = {fs_audit['keep_pruned']}`).
+- **Zero-Gain Pruning Test:** Candidates with `split_gain <= 0` and `perm_auc_pr_drop <= 0`: `{fs_audit['prune_candidates']}` | Tuning AP: `{fs_audit['val_auc_pr_before']:.5f}` -> `{fs_audit['val_auc_pr_after']:.5f}` (`delta = {fs_audit['auc_pr_delta']:+.5f}`, `keep_pruned = {fs_audit['keep_pruned']}`).
 - **Domain Cautions Explicitly Flagged:**
   1. `oldbalanceOrg`, `oldbalanceDest`, `is_zero_oldbalance_org`, `is_zero_oldbalance_dest` depend on processor bank-balance visibility rarely available to retail checkout gateways.
-  2. Behavioral `v2` features are generated from persistent `customer_id` history without reading `isFraud`, yet remain simulation design inputs (*Caution*).
+  2. Behavioral `v3` features are generated from persistent `customer_id` history without reading `isFraud`, yet remain simulation design inputs (*Caution*).
 
 | Feature | Source | Time Window | Available Pre-Auth ($T$)? | API Input vs. Computed | Risk Level | Decision & Rationale |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -590,85 +594,85 @@ Auto-generated from `artifacts/feature_spec.json` (`{summary['total_candidate_fe
 def _write_feature_report(
     s: Dict[str, Any], spec: Dict[str, Any], report_path: str
 ) -> None:
-    dv = s.get("data_version", DATA_VERSION)
+    """Write docs/feature_engineering_report.md from the measured results."""
     imb_rows = "\n".join(
-        f"| {r['strategy']} | {r['train_rows_used']:,} | {r['train_fraud_used']:,} | "
-        f"**{r['auc_pr']:.5f}** | {r['roc_auc']:.5f} | {r['recall_at_fpr_1pct']:.4f} | "
-        f"{r['best_f1']:.4f} | {r['brier_score']:.6f} | {r['mean_pred_prob']:.5f} | {r['fit_seconds']}s |"
+        f"| {r['strategy']} | {r['train_rows_used']:,} | {r['auc_pr']:.4f} | {r['recall_at_fpr_1pct']:.4f} | "
+        f"{r['brier_score']:.6f} | {r['mean_pred_prob']:.5f} | {r['fit_seconds']:.0f} |"
         for r in s["imbalance_benchmark"]
     )
-    top_feat_rows = "\n".join(
-        f"| `{r['feature']}` | {r['gain_importance']:,.1f} | {r['split_count']:,} | {r['perm_auc_pr_drop']:.6f} |"
+    top_rows = "\n".join(
+        f"| `{r['feature']}` | {r['gain_importance']:,.0f} | {r['perm_auc_pr_drop']:.4f} |"
         for r in s["feature_importance_audit"][:20]
     )
     emb_rows = "\n".join(
-        f"| `{col}` | {info['cardinality']} | {info['vocab_size_with_unk']} | {info['emb_dim']} |"
+        f"| `{col}` | {info['cardinality']} | {info['emb_dim']} |"
         for col, info in spec["dl_embedding_spec"].items()
     )
+    fraud_rate = s["imbalance_benchmark"][0]["window_fraud_rate"]
+    audit = s["feature_selection_audit"]
+    removed = ", ".join(f"`{c}`" for c in audit["pruned_features"]) or "none"
 
-    ranked = sorted(s["imbalance_benchmark"], key=lambda x: x["auc_pr"], reverse=True)
-    runner_up = ranked[1]
-    best_brier = min(s["imbalance_benchmark"], key=lambda x: x["brier_score"])
-    val_fr = s["imbalance_benchmark"][0]["val_fraud_rate"]
-    closest_prior = min(
-        s["imbalance_benchmark"],
-        key=lambda x: abs(x["mean_pred_prob"] - x["val_fraud_rate"]),
-    )
-    fs_audit = s["feature_selection_audit"]
+    md = f"""# Feature engineering and class imbalance
 
-    md = f"""# Module 4 — Feature Engineering, Dual Preprocessing & Imbalance Strategy Report (`{dv}`)
+## 1. Summary
 
-## 1. Executive Summary
-- **Engineered Feature Space:** **{s['total_candidate_features']} candidate pre-authorization features** evaluated -> **{s['total_features']} active features** ({len(spec['numeric_cols'])} numeric/binary + {len(spec['categorical_cols'])} categorical; see [Feature Leakage Checklist](feature_leakage_checklist.md)).
-- **Imbalance Benchmark Winner (Val AUC-PR):** **`{s['winning_strategy']}`** achieved the highest Validation **AUC-PR = {s['winning_val_auc_pr']:.5f}** (`{runner_up['strategy']}` = `{runner_up['auc_pr']:.5f}`).
-- **Why Brier Score vs. Mean Predicted Probability Differ (Resolving Calibration Nuance):** Actual Validation fraud prevalence is **{val_fr:.5f} (`{100*val_fr:.4f}%`)**. **`{closest_prior['strategy']}`** matches this empirical prior most closely (`mean_pred_prob = {closest_prior['mean_pred_prob']:.5f}`), whereas **`{best_brier['strategy']}`** achieves the lowest raw Brier score (`{best_brier['brier_score']:.6f}`) partly because Brier decomposes into *Calibration + Refinement* (a slightly stronger ranker with small refinement gain can post a marginally lower MSE even when `mean_pred_prob` shifts away from `{val_fr:.5f}`, while heavy class weights / oversampling strongly inflate `mean_pred_prob`). Therefore, Module 5 applies **5-fold OOF Probability Calibration on Val** across *every* candidate model before thresholding.
-- **Zero-Gain Pruning Audit (`Việc 18`):** Zero/non-positive candidates = `{fs_audit['prune_candidates']}`; Val AUC-PR before = `{fs_audit['val_auc_pr_before']:.5f}`, after = `{fs_audit['val_auc_pr_after']:.5f}` (`delta = {fs_audit['auc_pr_delta']:+.5f}`, `keep_pruned = {fs_audit['keep_pruned']}`, pruned = `{fs_audit['pruned_features']}`).
+- We built {s['total_candidate_features']} candidate features and kept {s['total_features']}. Each one is known before the payment is approved. The [leakage checklist](feature_leakage_checklist.md) gives the reason for each.
+- Best way to handle the imbalance: **{s['winning_strategy']}**, with an average precision (AP) of {s['winning_val_auc_pr']:.4f}.
+- These choices use the training period only. Models are fitted on steps 1 to {TUNE_MIN_STEP - 1} and compared on steps {TUNE_MIN_STEP} to 280. Validation is not read here, so it stays clean for calibration and thresholds.
 
----
+## 2. Features by group
 
-## 2. Causal Feature Engineering Architecture
+| Group | Features | Question they answer |
+| --- | --- | --- |
+| Customer history | `cust_hist_tx_count`, `cust_hist_amount_mean`, `cust_amount_ratio_to_hist`, `is_first_customer_tx`, `account_age_days` | Is this payment normal for this customer? |
+| Device | `is_new_device`, `device_age_hours`, `dev_other_customers`, `dev_hist_tx_count`, `dev_hist_amount_mean`, `dev_amount_ratio_to_hist`, `dev_tx_prev_step` | Is the device new, and do other customers use it? |
+| Recipient | `dest_hist_tx_count`, `dest_hist_amount_mean`, `dest_is_new_counterparty`, `is_merchant_dest` | Has the recipient been paid before? |
+| Address and location | `ip_billing_mismatch`, `shipping_country_mismatch`, `new_device_x_shipping_mismatch`, `ip_mismatch_div_account_age` | Do the countries agree? |
+| Payment | `amount`, `type`, `is_high_risk_type`, `is_extreme_amount`, `oldbalanceOrg`, `oldbalanceDest` and their zero flags | How large is the payment, and of what kind? |
+| Time and pace | `hour_sin`, `hour_cos`, `prior_tx_count_1h`, `prior_tx_count_24h`, `time_since_last_tx_hours`, `failed_payment_attempts_24h`, `velocity_burst_score` | Is the customer paying at an unusual pace or hour? |
 
-### 2.1 Strictly Past-Only Entity Velocity (`step <= t - 1`)
-Because PaySim sender IDs (`nameOrig`) repeat in only **`0.29%`** of rows, sender-based velocity is nearly non-existent (`99.7%` cold-start). We therefore anchor historical aggregations on **`device_id` (`92.83%` repeat in `v2`)** and **`nameDest` (`64.44%` repeat)** using cumulative `(entity, step)` summaries minus the current step (`cum_incl - step_curr`) so no same-hour or future step leaks (`customer_id` is dropped after cleaning):
-- `dev_hist_tx_count`, `dev_hist_amount_mean`, `dev_amount_ratio_to_hist`, `dev_tx_prev_step`
-- `dest_hist_tx_count`, `dest_hist_amount_mean`, `dest_is_new_counterparty`, `is_merchant_dest`
+**History uses the past only.** Totals for a customer, device or recipient stop at the hour before the payment. `prior_tx_count_1h` also counts earlier payments in the same session. A ratio to past spending is 1 when there is no history, because there is nothing to compare with.
 
-### 2.2 Pre-Authorization Financial, Missingness & Context Signals
-- **Pre-Auth Financial & Missingness Flags:** `is_zero_oldbalance_org`, `is_zero_oldbalance_dest`, `is_zero_amount`, `is_extreme_amount` (`> Train p99 = ${spec['train_p99_amount_cutoff']:,.2f}`), `is_high_risk_type`, `is_missing_geoip`, `is_missing_browser`, `is_missing_age_sentinel`, `is_first_customer_tx` (`7.75%` first customer transactions).
-- **High-Lift 2D Interactions & Cyclic Time:** `ip_billing_mismatch`, `shipping_country_mismatch`, `new_device_x_shipping_mismatch`, `failed_attempts_x_log_amount`, `ip_mismatch_div_account_age`, `velocity_burst_score`, `hour_sin`, `hour_cos`.
+**One PaySim shortcut is left out.** In PaySim, 99% of frauds move exactly the whole balance, against 0.0008% of legitimate payments. A flag for that rule alone reaches an AP of 0.9999. It describes how the simulator was written, not how fraud works, so we excluded it and the two ratios that encode it.
 
-### 2.3 PaySim Exact-Drain Simulator Artifact Exclusion
-We explicitly exclude `is_exact_balance_drain_attempt`, `amount_to_oldbalance_org_ratio`, and `is_amount_gt_oldbalance_org` because PaySim hard-codes `amount == oldbalanceOrg` on 99.04% of frauds vs. 0.0008% of legit rows (`AUC-PR = 0.99999` shortcut). All remaining features are audited in [docs/feature_leakage_checklist.md](feature_leakage_checklist.md).
+## 3. Encoding and scaling
 
----
+- **Tree models** read integer-coded categories and unscaled numbers.
+- **Logistic regression and the network** use `log1p` on {len(spec['log1p_cols'])} skewed features, then robust scaling fitted on train and clipped to -10 to 10.
+- **Categories** are one-hot encoded for logistic regression. The network learns an embedding for each one:
 
-## 3. Dual Preprocessing Pipelines (Fit Strictly on `Train`)
-- **Tree Pipeline (XGBoost / LightGBM / Random Forest / Shallow DT):** Native integer/category encoding (`categorical_vocabs`).
-- **Linear & Deep Learning (`TabularResNet`) Pipeline:** `log1p` compression on {len(spec['log1p_cols'])} right-skewed continuous features -> `RobustScaler` (`artifacts/dl_scaler.joblib`) clipped to `[-10, 10]`; `OneHotEncoder` (`artifacts/linear_ohe.joblib`, {len(spec['linear_ohe_feature_names'])} dense dims); and **Entity Embeddings** for `TabularResNet`:
-
-| Categorical Column | Train Cardinality | Vocab Size (`+UNK`) | PyTorch `emb_dim` |
-| --- | ---: | ---: | ---: |
+| Category | Values in train | Embedding size |
+| --- | ---: | ---: |
 {emb_rows}
 
----
+## 4. Handling the imbalance
 
-## 4. Class-Imbalance Strategy Benchmark (Train -> Untouched Val, Prevalence = {100*val_fr:.4f}%)
+The fraud rate in the tuning window is {fraud_rate:.4%}. All four strategies use the same LightGBM settings, the same early-stopping rule and the same tuning window.
 
-| Imbalance Strategy | Train Rows Used | Fraud Rows Used | Val AUC-PR | Val ROC-AUC | Recall @ FPR<=1% | Best F1 | Brier Score | Mean Pred Prob | Fit Time |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Strategy | Training rows | AP | Recall at 1% FPR | Brier score | Mean score | Seconds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
 {imb_rows}
 
-![Module 4 Imbalance Comparison](../reports/figures/m4_imbalance_comparison.png)
+![Comparison of imbalance strategies](../reports/figures/m4_imbalance_comparison.png)
 
----
+Weights and resampling change the mean score, so raw scores are not probabilities. Every model is calibrated on validation before a threshold is chosen.
 
-## 5. Feature Importance & Permutation Selection Audit (Top 20)
+An earlier version of this table gave wrong conclusions because of two training defects. Early stopping followed log-loss instead of AP, and leaves with only legitimate rows received extreme values. Both are fixed for every strategy.
 
-| Feature | LightGBM Split Gain | Split Count | Val Perm AUC-PR Drop |
-| --- | ---: | ---: | ---: |
-{top_feat_rows}
+## 5. Feature selection
 
-![Module 4 Feature Importance](../reports/figures/m4_feature_importance_selection.png)
+A feature is a candidate for removal only if the model never gains from it and shuffling it does not lower AP. We then retrain without the candidates and accept the change if AP falls by less than 0.002.
+
+- Removed: {removed}.
+- AP before {audit['val_auc_pr_before']:.4f}, after {audit['val_auc_pr_after']:.4f}.
+
+| Feature | Split gain | AP lost when shuffled |
+| --- | ---: | ---: |
+{top_rows}
+
+![Feature importance](../reports/figures/m4_feature_importance_selection.png)
+
+Importance describes this model on simulated data. It does not show what causes fraud.
 """
     Path(report_path).write_text(md, encoding="utf-8")
     print(f"[m4-imb] Wrote feature engineering report to {report_path}")

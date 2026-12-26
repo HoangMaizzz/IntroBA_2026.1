@@ -1,6 +1,6 @@
 """Shapley attribution for the deployed XGBoost + TabularResNet blend.
 
-TreeSHAP can only read the XGBoost branch, which carries 20% of the deployed score. This module
+TreeSHAP can only read the XGBoost branch, which carries part of the deployed score. This module
 estimates Shapley values for the blended score itself, so both branches are explained together.
 
 - Players are signal groups (balance, amount, device, ...), not single columns. Engineered columns
@@ -26,6 +26,9 @@ FEATURE_GROUP: Dict[str, str] = {
     "amount": "amount", "is_extreme_amount": "amount", "is_zero_amount": "amount",
     "is_new_device": "device", "dev_hist_tx_count": "device", "dev_hist_amount_mean": "device",
     "dev_amount_ratio_to_hist": "device", "dev_tx_prev_step": "device",
+    "device_age_hours": "device", "dev_other_customers": "device",
+    "cust_hist_tx_count": "customer", "cust_hist_amount_mean": "customer", "cust_amount_ratio_to_hist": "customer",
+    "prior_tx_count_1h": "velocity",
     "new_device_x_shipping_mismatch": "device_ship",
     "account_age_days": "age", "is_missing_age_sentinel": "age", "is_first_customer_tx": "age",
     "ip_mismatch_div_account_age": "ip_young",

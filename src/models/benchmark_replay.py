@@ -1,12 +1,10 @@
-"""Score every saved model on the same v2 holdout rows and compare them on one table.
+"""Score every saved model on the same v3 holdout rows and compare them on one table.
 
-`reports/modeling_summary.json` keeps the scores of the original training run. The v2 context was
-rebuilt afterwards, so those numbers cannot be compared with the served model. Here each saved model
-scores the current v2 Parquet files, keeps its saved calibrator, and gets thresholds chosen on
-validation under the same guardrails. Test and OOT are only measured.
+Each saved model scores the current v3 files, keeps its saved calibrator, and gets thresholds chosen on
+validation under the same guardrails. Test and OOT are only measured. The deployed model uses the scores
+of the serving environment.
 
-Run with the serving requirements (scikit-learn 1.6) plus LightGBM: the saved Random Forest and
-decision tree cannot be read by newer scikit-learn releases.
+Run with the training requirements: scikit-learn 1.6 cannot read the saved Random Forest and tree.
 """
 
 from __future__ import annotations
@@ -31,7 +29,7 @@ HOLDOUTS = ("val", "test", "oot")
 LABELS = {
     "logreg": "Logistic Regression", "dt_shallow": "Decision Tree (depth 4)", "rf": "Random Forest",
     "xgb": "XGBoost", "lgbm": "LightGBM", "dl_tabular_resnet_focal": "TabularResNet",
-    "gbdt_dl_blend": "Blend (20% XGBoost + 80% TabularResNet)",
+    "gbdt_dl_blend": "Blend of XGBoost and TabularResNet",
 }
 
 
@@ -120,14 +118,14 @@ def run(root: Path, processed: Path) -> dict:
         print(f"scored {split}: {len(targets[split]['y']):,} rows", flush=True)
 
     champion = json.loads((artifacts / "champion.json").read_text(encoding="utf-8"))
-    served = np.load(artifacts / "preds/serving_calibrated_v2.npz")
+    served = np.load(artifacts / "preds/serving_calibrated_v3.npz")
     for split in HOLDOUTS:
         # Library versions move a few rows across an isotonic step. Decisions must still agree.
-        moved = sum(((served[split] >= champion[t]) != (scores[split]["gbdt_dl_blend"] >= champion[t])).sum()
+        moved = sum(((served[split] >= champion[t]) != (scores[split][champion["model_name"]] >= champion[t])).sum()
                     for t in ("tau_review", "tau_block"))
         if moved > 1e-4 * len(served[split]):
             raise ValueError(f"{split}: {moved} decisions differ from the served archive")
-        scores[split]["gbdt_dl_blend"] = served[split]
+        scores[split][champion["model_name"]] = served[split]
     ap = {split: bootstrap_ap(targets[split]["y"], scores[split]) for split in HOLDOUTS}
     models = {}
     for name, label in LABELS.items():
@@ -141,8 +139,8 @@ def run(root: Path, processed: Path) -> dict:
             for split in HOLDOUTS}}
     eligible = [m for m in models if models[m]["val"]["guardrails_pass"]]
     return {
-        "data_version": "v2",
-        "note": "Saved models and calibrators scored on the current v2 files. Thresholds chosen on validation.",
+        "data_version": "v3",
+        "note": "Saved models and calibrators scored on the current v3 files. Thresholds chosen on validation.",
         "parquet_sha256": {s: digest(processed / SPLITS[s]) for s in HOLDOUTS},
         "prevalence": {s: float(targets[s]["y"].mean()) for s in HOLDOUTS},
         "lowest_validation_cost": min(eligible, key=lambda m: models[m]["val"]["total_cost_usd"]),
@@ -155,8 +153,8 @@ def main() -> None:
     parser.add_argument("--root", type=Path, default=Path(os.getenv("FRAUD_OUT_ROOT", ".")))
     parser.add_argument("--processed-dir", type=Path)
     args = parser.parse_args()
-    report = run(args.root, args.processed_dir or args.root / "data/processed/v2")
-    (args.root / "reports/benchmark_replay_v2.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    report = run(args.root, args.processed_dir or args.root / "data/processed/v3")
+    (args.root / "reports/benchmark_replay_v3.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     for name, m in report["models"].items():
         print(f"{name:25} AP val/test/oot " + " ".join(f"{m[s]['ap']:.4f}" for s in HOLDOUTS)
               + " | cost " + " ".join(f"{m[s]['total_cost_usd']:>12,.0f}" for s in HOLDOUTS)

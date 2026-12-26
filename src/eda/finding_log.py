@@ -25,7 +25,7 @@ import pandas as pd
 import numpy as np
 from sklearn.metrics import roc_auc_score
 
-from src.config import (COST_CONFIG, DATA_VERSION, MODELING_SUMMARY_PATH, PROCESSED_DATA_DIR,
+from src.config import (COST_CONFIG, DATA_VERSION, PROCESSED_DATA_DIR,
                         TEST_IN_REGIME_MAX_STEP, TRAIN_MAX_STEP, VAL_MAX_STEP)
 from src.eda.hypothesis_tests import EDA_TESTS_PATH
 from src.eda.ops_evidence import collect_eda_evidence
@@ -35,7 +35,7 @@ from src.eda.run_rfm import RFM_SUMMARY_PATH
 FINDINGS_CSV = f"{REPORTS_DIR}/eda_findings.csv"
 FACTS_JSON = f"{REPORTS_DIR}/eda_findings_facts.json"
 EDA_REPORT_MD = f"{DOCS_DIR}/eda_report.md"
-KPI_TREE_JSON = f"{REPORTS_DIR}/kpi_tree.json"
+CHAMPION_COST_JSON = Path(REPORTS_DIR) / "cost_champion_v3.json"
 
 QUESTIONS = [
     ("Q1", "D1 missed fraud loss",

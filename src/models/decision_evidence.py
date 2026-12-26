@@ -38,26 +38,12 @@ def gain_table(labels, scores, depths=GAIN_DEPTHS):
 
 
 def write_decision_evidence(labels, test_scores, champion, thresholds, figures_dir: Path):
-    """Return JSON-ready metrics and render the two figures used in Module 5."""
+    """Return JSON-ready metrics and draw the gain chart."""
     scores = test_scores[champion]
     matrices = {name: operating_metrics(labels, scores, thresholds[key])
                 for name, key in (("flagged", "tau_review"), ("auto_block", "tau_block"))}
     gains = {key: gain_table(labels, test_scores[key]) for key in GAIN_MODELS}
     figures_dir.mkdir(parents=True, exist_ok=True)
-    fig = Figure(figsize=(9, 4), layout="constrained")
-    for ax, (name, m) in zip(fig.subplots(1, 2), matrices.items()):
-        counts = np.array([[m["tn"], m["fp"]], [m["fn"], m["tp"]]])
-        row_share = counts / counts.sum(axis=1, keepdims=True).clip(min=1)
-        ax.imshow(row_share, cmap="Blues", vmin=0, vmax=1)
-        for i, j in np.ndindex((2, 2)):
-            ax.text(j, i, f"{counts[i, j]:,}", ha="center", va="center",
-                    color="white" if row_share[i, j] > .5 else "black")
-        ax.set(xticks=[0, 1], xticklabels=["Negative", "Positive"], yticks=[0, 1],
-               yticklabels=["Legitimate", "Fraud"], xlabel="Policy decision", ylabel="Actual",
-               title="Review or block" if name == "flagged" else "Auto-block only")
-    fig.suptitle(f"{champion} on test at validation thresholds")
-    fig.savefig(figures_dir / "m5_06_confusion_matrix.png", dpi=150)
-
     fig = Figure(figsize=(7, 4.5), layout="constrained")
     ax = fig.subplots()
     for key, rows in gains.items():
@@ -69,6 +55,7 @@ def write_decision_evidence(labels, test_scores, champion, thresholds, figures_d
     ax.set(xlabel="Highest-scored transactions selected (%)", ylabel="All frauds captured (%)",
            title="Cumulative gain on test", xlim=(0, 10), ylim=(0, 102))
     ax.legend(fontsize=8)
+    ax.grid(color="#eeeeee")
     fig.savefig(figures_dir / "m5_06_gain_chart.png", dpi=150)
     return {"split": "test_in_regime", "champion": champion, "operating_metrics": matrices,
             "cumulative_gain": gains}

@@ -17,8 +17,7 @@ def test_frozen_boundaries_and_figures(tmp_path):
     assert blocked["specificity"] == pytest.approx(2/3)
     for rows in result["cumulative_gain"].values():
         assert [r["depth"] for r in rows] == list(GAIN_DEPTHS)
-    for filename in ("m5_06_confusion_matrix.png", "m5_06_gain_chart.png"):
-        assert (tmp_path / filename).read_bytes().startswith(b"\x89PNG")
+    assert (tmp_path / "m5_06_gain_chart.png").read_bytes().startswith(b"\x89PNG")
 
 
 def test_gain_uses_actual_depth_and_stable_ties():

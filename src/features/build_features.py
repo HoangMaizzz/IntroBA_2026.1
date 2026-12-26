@@ -23,6 +23,7 @@ from src.config import (
     PROCESSED_DATA_DIR,
     SPLIT_NAMES,
 )
+from src.features.history import amount_ratio, cap_device_age
 
 CATEGORICAL_COLS: List[str] = [
     "type",
@@ -42,6 +43,12 @@ LOG1P_COLS: List[str] = [
     "failed_payment_attempts_24h",
     "prior_tx_count_24h",
     "time_since_last_tx_hours",
+    "prior_tx_count_1h",
+    "device_age_hours",
+    "cust_hist_tx_count",
+    "cust_hist_amount_mean",
+    "cust_amount_ratio_to_hist",
+    "dev_other_customers",
     "dev_hist_tx_count",
     "dev_hist_amount_mean",
     "dev_amount_ratio_to_hist",
@@ -69,7 +76,13 @@ NUMERIC_FEATURE_COLS: List[str] = [
     "is_missing_browser",
     "is_missing_age_sentinel",
     "is_first_customer_tx",
-    # Causal entity velocity & counterparty features
+    "prior_tx_count_1h",
+    "device_age_hours",
+    # History of the customer, the device and the recipient, from earlier hours only
+    "cust_hist_tx_count",
+    "cust_hist_amount_mean",
+    "cust_amount_ratio_to_hist",
+    "dev_other_customers",
     "dev_hist_tx_count",
     "dev_hist_amount_mean",
     "dev_amount_ratio_to_hist",
@@ -136,6 +149,25 @@ def _compute_past_only_entity_stats(
     return merged.drop(columns=[entity_col, "step"])
 
 
+def _count_other_customers(keys: pd.DataFrame) -> np.ndarray:
+    """Other customers seen on the device in earlier hours (step <= t - 1). Finds devices used on many accounts."""
+    pairs = keys.groupby(["device_id", "customer_id"], sort=False)["step"].min().reset_index(name="pair_step")
+    joins = pairs.groupby(["device_id", "pair_step"]).size().rename("n").reset_index().sort_values(["device_id", "pair_step"])
+    joins["before"] = joins.groupby("device_id")["n"].cumsum()
+    # Only devices with two or more customers can have a non-zero count
+    many = pairs["device_id"].value_counts()
+    busy = keys["device_id"].isin(many.index[many > 1]).to_numpy()
+    out = np.zeros(len(keys), dtype=np.float32)
+    rows = keys.loc[busy].assign(position=np.flatnonzero(busy)).merge(pairs, on=["device_id", "customer_id"])
+    rows["asof"] = rows["step"].astype(np.int64) - 1
+    joins["asof"] = joins["pair_step"].astype(np.int64)
+    rows = pd.merge_asof(rows.sort_values("asof"), joins[["device_id", "asof", "before"]].sort_values("asof"),
+                         on="asof", by="device_id")
+    seen = rows["before"].fillna(0).to_numpy() - (rows["pair_step"] < rows["step"]).to_numpy()
+    out[rows["position"].to_numpy()] = seen
+    return out
+
+
 def transform_for_dl_continuous(
     df: pd.DataFrame, scaler: RobustScaler, feature_spec: Dict[str, Any]
 ) -> np.ndarray:
@@ -184,7 +216,16 @@ def build_features(
     del frames
 
     # 1. Strictly past-only entity velocity features across chronological timeline
-    print("[m4-feat] Computing strictly past-only (step <= t-1) device_id & nameDest velocity...")
+    print("[m4-feat] Computing customer, device and recipient history from earlier hours...")
+    cust_stats = _compute_past_only_entity_stats(
+        df[["customer_id", "step", "amount"]], "customer_id", "cust", include_prev_step=False
+    )
+    for col in ("cust_hist_tx_count", "cust_hist_amount_mean"):
+        df[col] = cust_stats[col].to_numpy()
+    df["cust_amount_ratio_to_hist"] = amount_ratio(df["amount"], df["cust_hist_amount_mean"], df["cust_hist_tx_count"])
+    del cust_stats
+    df["device_age_hours"] = cap_device_age(df["device_age_hours"])
+    df["dev_other_customers"] = _count_other_customers(df[["device_id", "customer_id", "step"]])
     dev_stats = _compute_past_only_entity_stats(
         df[["device_id", "step", "amount"]], "device_id", "dev", include_prev_step=True
     )
@@ -195,9 +236,7 @@ def build_features(
     df["dev_hist_tx_count"] = dev_stats["dev_hist_tx_count"].to_numpy()
     df["dev_hist_amount_mean"] = dev_stats["dev_hist_amount_mean"].to_numpy()
     df["dev_tx_prev_step"] = dev_stats["dev_tx_prev_step"].to_numpy()
-    df["dev_amount_ratio_to_hist"] = (
-        df["amount"].to_numpy(dtype=np.float64) / (df["dev_hist_amount_mean"].to_numpy(dtype=np.float64) + 1.0)
-    ).astype(np.float32)
+    df["dev_amount_ratio_to_hist"] = amount_ratio(df["amount"], df["dev_hist_amount_mean"], df["dev_hist_tx_count"])
     del dev_stats
 
     df["dest_hist_tx_count"] = dest_stats["dest_hist_tx_count"].to_numpy()
@@ -247,12 +286,6 @@ def build_features(
     hour_rad = 2.0 * np.pi * (df["tx_hour_of_day"].to_numpy(dtype=np.float32) / 24.0)
     df["hour_sin"] = np.sin(hour_rad).astype(np.float32)
     df["hour_cos"] = np.cos(hour_rad).astype(np.float32)
-
-    # Ensure v2 missingness indicator exists even on minimal fixtures
-    if "is_first_customer_tx" not in df.columns:
-        df["is_first_customer_tx"] = np.int8(0)
-    else:
-        df["is_first_customer_tx"] = df["is_first_customer_tx"].fillna(0).astype(np.int8)
 
     # Drop raw entity IDs (never fed directly to models)
     drop_id_cols = [c for c in ["nameOrig", "nameDest", "device_id", "customer_id"] if c in df.columns]

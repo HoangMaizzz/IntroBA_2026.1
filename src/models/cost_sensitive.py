@@ -1,11 +1,11 @@
-"""Example-dependent cost-sensitive learning on the v2 chronological splits.
+"""Example-dependent cost-sensitive learning on the v3 chronological splits.
 
-The deployed XGBoost branch gives every fraud the same weight (5). The brief's cost metric does not:
+The deployed XGBoost gives every payment the same weight. The brief's cost metric does not:
 missing a fraud costs `amount + chargeback fee`. This experiment brings the amount in at two points.
 
 1. Training: weight each fraud by the money it would lose. Every variant keeps the same settings,
    rows, histogram bins and early stopping, so only the weights differ. The `amount_*` variants keep
-   the average fraud weight at 5, which isolates the effect of the amount from the effect of simply
+   the average fraud weight at 1, which isolates the effect of the amount from the effect of simply
    weighting fraud more.
 2. Decision: replace the two fixed probability cut-offs with the cheapest expected action per
    transaction (approve, review or block).
@@ -13,8 +13,9 @@ missing a fraud costs `amount + chargeback fee`. This experiment brings the amou
 Both points are measured under two assumptions: analysts catch every reviewed fraud (Module 5) or
 90% of them (the capacity analysis). Policies are tuned again for each one.
 
-All choices use validation only. Test and OOT are evaluated afterwards. Nothing here changes the
-deployed model.
+The number of trees comes from the tuning window (the last days of train), then each model is refitted
+on all of train. The variant, calibration and policies are chosen on validation. Test and OOT are only
+measured. Nothing here changes the deployed model.
 """
 
 from __future__ import annotations
@@ -35,7 +36,7 @@ import pyarrow.parquet as pq
 import xgboost as xgb
 from sklearn.metrics import average_precision_score
 
-from src.config import COST_CONFIG, OUT_ROOT, RANDOM_SEED, OpsConfig
+from src.config import COST_CONFIG, OUT_ROOT, RANDOM_SEED, TUNE_MIN_STEP, OpsConfig
 from src.models.metrics_and_cost import apply_calibrator, fit_oof_calibrator, optimize_dual_thresholds
 
 SPLITS = {"train": "train_features.parquet", "val": "val_features.parquet",
@@ -43,7 +44,8 @@ SPLITS = {"train": "train_features.parquet", "val": "val_features.parquet",
 HOLDOUTS = ("val", "test", "oot")
 APPROVE, REVIEW, BLOCK = 0, 1, 2
 CATCH_RATES = {"catch_100pct": 1.0, "catch_90pct": OpsConfig().analyst_catch_rate}
-MEAN_FRAUD_WEIGHT = 5.0  # the class weight selected for the deployed XGBoost branch
+CLASS_WEIGHT = 5.0
+BASELINE = "unweighted"  # the strategy chosen for the deployed XGBoost
 # Same settings as src/models/train_classical.py
 PARAMS = dict(objective="binary:logistic", tree_method="hist", learning_rate=0.05, max_depth=6,
               max_delta_step=1.0, subsample=0.8, colsample_bytree=0.8, eval_metric="aucpr",
@@ -66,12 +68,12 @@ def training_weights(variant: str, y: np.ndarray, amount: np.ndarray, cfg=COST_C
     if variant == "unweighted":
         return weights
     if variant == "class_weight":
-        weights[fraud] = MEAN_FRAUD_WEIGHT
+        weights[fraud] = CLASS_WEIGHT
     elif variant == "full_cost_ratio":  # misclassification cost ratio, no damping
         weights[fraud] = loss / cfg.manual_review_cost_usd
     elif variant in ("amount_log", "amount_sqrt", "amount_linear"):
         shape = {"amount_log": np.log1p, "amount_sqrt": np.sqrt, "amount_linear": np.asarray}[variant](loss)
-        weights[fraud] = MEAN_FRAUD_WEIGHT * shape / shape.mean()
+        weights[fraud] = shape / shape.mean()
     else:
         raise ValueError(f"Unknown variant: {variant}")
     return weights
@@ -225,6 +227,9 @@ def train_variants(processed: Path, spec: dict, cache: Path, jobs: int, variants
     options = dict(feature_names=columns, feature_types=kinds, enable_categorical=True, nthread=jobs)
     x, y, amount = load_matrix(processed / SPLITS["train"], spec)
     train = xgb.QuantileDMatrix(x, label=y, **options)
+    tune = pq.read_table(processed / SPLITS["train"], columns=["step"])["step"].to_numpy() >= TUNE_MIN_STEP
+    early = xgb.QuantileDMatrix(x[~tune], label=y[~tune], **options)
+    late = xgb.QuantileDMatrix(x[tune], label=y[tune], ref=early, **options)
     del x
     holdout, targets = {}, {}
     for split in HOLDOUTS:
@@ -239,13 +244,16 @@ def train_variants(processed: Path, spec: dict, cache: Path, jobs: int, variants
         if path.is_file():
             continue
         started = time.time()
-        train.set_weight(training_weights(name, y, amount))
-        model = xgb.train({**PARAMS, "nthread": jobs}, train, num_boost_round=1000,
-                          evals=[(holdout["val"], "val")], early_stopping_rounds=50, verbose_eval=False)
-        used = (0, model.best_iteration + 1)
-        scores = {s: model.predict(holdout[s], iteration_range=used) for s in HOLDOUTS}
-        np.savez_compressed(path, best_iteration=model.best_iteration, **scores)
-        print(f"{name:16} trees={used[1]:4} val AP={average_precision_score(targets['val']['y'], scores['val']):.5f} "
+        weights = training_weights(name, y, amount)
+        early.set_weight(weights[~tune])
+        train.set_weight(weights)
+        search = xgb.train({**PARAMS, "nthread": jobs}, early, num_boost_round=1000,
+                           evals=[(late, "tune")], early_stopping_rounds=50, verbose_eval=False)
+        trees = search.best_iteration + 1
+        model = xgb.train({**PARAMS, "nthread": jobs}, train, num_boost_round=trees)
+        scores = {s: model.predict(holdout[s]) for s in HOLDOUTS}
+        np.savez_compressed(path, trees=trees, **scores)
+        print(f"{name:16} trees={trees:4} val AP={average_precision_score(targets['val']['y'], scores['val']):.5f} "
               f"{time.time() - started:.0f}s", flush=True)
 
 
@@ -306,24 +314,24 @@ def run(root: Path, processed: Path, cache: Path, jobs: int) -> Dict[str, Any]:
     for name in VARIANTS:
         scores = np.load(cache / f"{name}.npz")
         models[name], probs[name], actions[name] = evaluate_scores({s: scores[s] for s in HOLDOUTS}, targets)
-        models[name]["trees"] = int(scores["best_iteration"]) + 1
+        models[name]["trees"] = int(scores["trees"])
 
     def val_cost(name):
         result = models[name]["catch_100pct"]["val"]["thresholds"]
         return result["total_cost_usd"] if result["guardrails_pass"] else np.inf
 
     winner = min((n for n in VARIANTS if n not in ("unweighted", "class_weight")), key=val_cost)
-    live = dict(np.load(artifacts / "preds/serving_calibrated_v2.npz"))
+    live = dict(np.load(artifacts / "preds/serving_calibrated_v3.npz"))
     models["deployed_blend"], probs["deployed_blend"], actions["deployed_blend"] = evaluate_scores(
         live, targets, deployed={k: champion[k] for k in ("tau_review", "tau_block")})
-    for label, branch in (("blend_class_weight", "class_weight"), ("blend_cost_sensitive", winner)):
+    for label, branch in (("blend_baseline", BASELINE), ("blend_cost_sensitive", winner)):
         blend = {s: weight["xgb"] * probs[branch][s] + weight["dl_tabular_resnet_focal"] * served[f"dl_{s}"]
                  for s in HOLDOUTS}
         models[label], probs[label], actions[label] = evaluate_scores(blend, targets)
 
     pairs = {
-        "training, XGBoost alone": ((winner, "thresholds"), ("class_weight", "thresholds")),
-        "training, inside the blend": (("blend_cost_sensitive", "thresholds"), ("blend_class_weight", "thresholds")),
+        "training, XGBoost alone": ((winner, "thresholds"), (BASELINE, "thresholds")),
+        "training, inside the blend": (("blend_cost_sensitive", "thresholds"), ("blend_baseline", "thresholds")),
         "decision rule, deployed blend": (("deployed_blend", "expected_cost"), ("deployed_blend", "thresholds")),
     }
     comparisons = {
@@ -333,14 +341,14 @@ def run(root: Path, processed: Path, cache: Path, jobs: int) -> Dict[str, Any]:
         for scenario, catch_rate in CATCH_RATES.items()
     }
     report = {
-        "data_version": "v2", "created_at": datetime.now(timezone.utc).isoformat(),
+        "data_version": "v3", "created_at": datetime.now(timezone.utc).isoformat(),
         "selected_cost_sensitive_variant": winner, "xgboost_parameters": PARAMS,
-        "selection_note": "Variant, calibration, thresholds and rule prices use validation only.",
+        "selection_note": "Trees are set on the tuning window. Variant, calibration, thresholds and rule prices use validation only.",
         "cost_note": "PaySim simulation estimates. Differences are cost-sensitive minus baseline, with a 95% bootstrap interval.",
         "models": models, "paired_cost_differences": comparisons,
     }
     plot_differences(comparisons, root / "reports/figures/m5_12_cost_sensitive_differences.png")
-    (root / "reports/cost_sensitive_v2.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    (root / "reports/cost_sensitive_v3.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
 
 
@@ -350,7 +358,7 @@ def main() -> None:
     parser.add_argument("--processed-dir", type=Path)
     parser.add_argument("--jobs", type=int, default=4)
     args = parser.parse_args()
-    processed = args.processed_dir or args.root / "data/processed/v2"
+    processed = args.processed_dir or args.root / "data/processed/v3"
     report = run(args.root, processed, args.root / "data/cost_sensitive", args.jobs)
     for scenario in CATCH_RATES:
         rows = [{"model": name, "test AP": round(m["test"]["average_precision"], 4),

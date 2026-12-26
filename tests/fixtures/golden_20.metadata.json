@@ -1,12 +1,11 @@
 {
-  "data_version": "v2",
-  "created_at": "2026-12-17T15:12:54.316989+00:00",
-  "generator_ref": "9f928c0",
+  "data_version": "v3",
+  "created_at": "2026-12-26T15:39:08.987000+00:00",
   "model": "gbdt_dl_blend",
   "offline_reference": "Independent PyTorch and XGBoost replay on held-out features",
   "rows": 20,
   "sampling_seed": 42,
-  "stored_scores_test_ap": 0.9046997922327351,
-  "stored_scores_vs_replay_mismatches_at_1e_6": 5,
-  "stored_scores_vs_replay_max_delta": 0.20612938540893966
+  "stored_scores_test_ap": 0.9395557945376325,
+  "stored_scores_vs_replay_mismatches_at_1e_6": 0,
+  "stored_scores_vs_replay_max_delta": 2.541098841762901e-20
 }

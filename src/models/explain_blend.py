@@ -21,6 +21,7 @@ from src.models.serving_replay import request_frame
 
 LABELS = {
     "type": "Transaction type", "balance": "Sender balance", "amount": "Amount", "device": "Device history",
+    "customer": "Customer history",
     "device_ship": "New device + address mismatch", "age": "Account age", "ip_young": "Foreign IP, young account",
     "geo_ip": "IP location", "geo_ship": "Shipping / billing country", "failed": "Failed payment attempts",
     "velocity": "Transaction pace", "hour": "Time of day", "channel": "Channel / browser",
@@ -59,7 +60,7 @@ def report(processed: Path, root: Path, per_class: int) -> dict:
     model = FraudPredictor(root / "artifacts")
     champion = json.loads((root / "artifacts/champion.json").read_text(encoding="utf-8"))
     frame = pd.read_parquet(processed / "test_in_regime_features.parquet")
-    scores = np.load(root / "artifacts/preds/serving_calibrated_v2.npz")["test"]
+    scores = np.load(root / "artifacts/preds/serving_calibrated_v3.npz")["test"]
     frame["score"] = scores
     review = (scores >= champion["tau_review"]) & (scores < champion["tau_block"])
     fraud = frame["isFraud"] == 1
@@ -123,14 +124,14 @@ def report(processed: Path, root: Path, per_class: int) -> dict:
     plt.close(fig)
 
     output = {
-        "data_version": "v2", "created_at": datetime.now(timezone.utc).isoformat(),
+        "data_version": "v3", "created_at": datetime.now(timezone.utc).isoformat(),
         "model": champion["model_label"], "split": "test_in_regime",
         "scale": "log-odds of the blend before its final monotone calibrator",
         "method": "Permutation-sampling Shapley values on signal groups, antithetic pairs",
         "reference": f"{len(model.shap_reference)} random legitimate validation transactions",
         "samples": summary, "cases": cases,
     }
-    (root / "reports/blend_shap_v2.json").write_text(json.dumps(output, indent=2) + "\n", encoding="utf-8")
+    (root / "reports/blend_shap_v3.json").write_text(json.dumps(output, indent=2) + "\n", encoding="utf-8")
     return output
 
 
@@ -142,7 +143,7 @@ def main() -> None:
     parser.add_argument("--per-class", type=int, default=400)
     parser.add_argument("--reference-only", action="store_true")
     args = parser.parse_args()
-    processed = args.processed_dir or args.root / "data/processed/v2"
+    processed = args.processed_dir or args.root / "data/processed/v3"
     build_reference(processed, args.root / "artifacts", args.reference_rows)
     if not args.reference_only:
         report(processed, args.root, args.per_class)

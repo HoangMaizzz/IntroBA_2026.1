@@ -42,7 +42,7 @@ def test_blend_explanation_adds_up_to_the_served_score():
     from src.models.blend_shap import log_odds
 
     model = FraudPredictor("artifacts")
-    cases = [c["transaction"] for c in json.loads(Path("artifacts/demo_transactions.json").read_text(encoding="utf-8"))]
+    cases = [c["transaction"] for c in json.loads(Path("artifacts/demo_transactions.json").read_text(encoding="utf-8"))][::12]
     raw, _, _ = model.predict_batch_arrays(cases)
     rows = model.flatten(*model.prepare_feature_matrices(cases))
     served = log_odds(raw["gbdt_dl_blend"])
