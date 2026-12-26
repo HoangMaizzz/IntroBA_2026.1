@@ -197,14 +197,14 @@ def evaluate(arrays: dict, contract: dict, deployed: dict, params: OpsConfig) ->
                           "queue_plus_otp_usd": float(ref["rows_with_otp"].sum()) + ref["payroll"],
                           "routed_usd": float(rows.sum()) + pay})
     policy = {
-        "data_version": "v2", "tau_review": tau_review, "tau_block": tau_block,
+        "data_version": "v3", "tau_review": tau_review, "tau_block": tau_block,
         "n_analysts": best["n_analysts"], "shadow_price_usd": best["mean_shadow_price_usd"],
         "otp_from_usd_at_risk": params.otp_friction_usd / params.otp_fraud_stop_rate,
         "review_from_usd_at_risk": review_cutoff(best["mean_shadow_price_usd"], params),
         "chosen_on": "validation scores and amounts, without labels",
     }
     return {
-        "data_version": "v2", "assumptions": asdict(params), "policy": policy,
+        "data_version": "v3", "assumptions": asdict(params), "policy": policy,
         "wage_per_review_slot_usd": params.analyst_hour_cost_usd / params.cases_per_analyst_hour,
         "staffing_curve_validation": curve, "policies": policies, "follow_up_otp_sensitivity": sweep,
         "test_cost_by_headcount": headcount,
@@ -249,7 +249,7 @@ def save_figure(report: dict, path: Path) -> None:
         ax.spines[["top", "right"]].set_visible(False)
         ax.grid(axis="y", color="#e6e6e6", lw=0.8)
         ax.set_axisbelow(True)
-    fig.text(0.01, 0.01, "Source: reports/optimal_routing_v2.json (PaySim simulation, assumed review and OTP rates)",
+    fig.text(0.01, 0.01, "Source: reports/optimal_routing_v3.json (PaySim simulation, assumed review and OTP rates)",
              fontsize=8, color=muted)
     fig.tight_layout(rect=(0, 0.04, 1, 1))
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -264,10 +264,10 @@ def main() -> None:
     parser.add_argument("--root", type=Path, default=Path(os.getenv("FRAUD_OUT_ROOT", ".")))
     parser.add_argument("--processed-dir", type=Path)
     args = parser.parse_args()
-    arrays, contract, _, _ = _load_inputs(args.root, "v2", args.processed_dir)
+    arrays, contract, _, _ = _load_inputs(args.root, "v3", args.processed_dir)
     deployed = json.loads((args.root / "artifacts/ops_policy.json").read_text(encoding="utf-8"))
     report = evaluate(arrays, contract, deployed, OpsConfig())
-    _write_json(args.root / "reports/optimal_routing_v2.json", report)
+    _write_json(args.root / "reports/optimal_routing_v3.json", report)
     _write_json(args.root / "artifacts/routing_policy.json", report["policy"])
     save_figure(report, args.root / "reports/figures/m6_13_optimal_routing.png")
     print(json.dumps(report["policy"], indent=1))

@@ -1,4 +1,4 @@
-"""Replay chronological OOT monitoring for the deployed v2 fraud policy."""
+"""Replay chronological OOT monitoring for the deployed v3 fraud policy."""
 
 import argparse
 import html
@@ -87,6 +87,17 @@ def trailing_volume(steps, history=24):
     total = np.concatenate([[0], np.cumsum(count)])
     index = np.arange(len(count))
     return total[index] - total[np.maximum(0, index - history)]
+
+
+def fit_traffic_line(steps, prior_counts, volume):
+    """Straight line from platform traffic to a customer's mean payment count in 24 hours.
+
+    The intercept is needed: payments made together in one session are counted even when the
+    platform is quiet. The first day is left out because it has no full 24-hour history."""
+    hourly = pd.DataFrame({"step": steps, "count": prior_counts}).query("step > 24").groupby("step")["count"]
+    mean, size = hourly.mean(), hourly.size()
+    slope, intercept = np.polyfit(volume[mean.index.to_numpy()], mean, 1, w=np.sqrt(size))
+    return float(intercept), float(slope)
 
 
 def _label_metrics(y, p, review, block, prevalence):
@@ -187,7 +198,7 @@ def _performance_replay(windows, y, p, review, block, prevalence, baseline_ap):
     }
 
 
-def adaptive_fraud_drill(model, frame, windows, y, p, review, block, prevalence, baseline_ap):
+def adaptive_fraud_drill(model, model_name, frame, windows, y, p, review, block, prevalence, baseline_ap):
     """Rescore real OOT frauds after fraudsters shrink each payment, and replay the rule."""
     changed = (y == 1) & (frame["step"].to_numpy() >= DRILL_START_STEP)
     base = _performance_replay(windows, y, p, review, block, prevalence, baseline_ap)
@@ -197,7 +208,7 @@ def adaptive_fraud_drill(model, frame, windows, y, p, review, block, prevalence,
         rows["amount"] = rows["amount"] * share
         _, calibrated, _ = model.predict_batch_arrays(request_frame(rows))
         scores = p.copy()
-        scores[changed] = calibrated["gbdt_dl_blend"]
+        scores[changed] = calibrated[model_name]
         scenarios[f"{share:g}"] = _performance_replay(windows, y, scores, review, block, prevalence, baseline_ap)
     return {
         "description": "Simulated. From the start step each fraud moves this share of its original amount; "
@@ -208,7 +219,7 @@ def adaptive_fraud_drill(model, frame, windows, y, p, review, block, prevalence,
 
 
 def evaluate(root, processed):
-    arrays, champion, _, _ = _load_inputs(root, "v2", processed)
+    arrays, champion, _, _ = _load_inputs(root, "v3", processed)
     audit = json.loads((root / "reports/score_source_check.json").read_text(encoding="utf-8"))
     staffing = json.loads((root / "artifacts/ops_policy.json").read_text(encoding="utf-8"))
     review, block = champion["tau_review"], champion["tau_block"]
@@ -224,9 +235,7 @@ def evaluate(root, processed):
     train = pd.read_parquet(processed / SPLITS["train"], columns=["step", "prior_tx_count_24h"])
     all_steps = np.concatenate([train["step"], *(arrays[split][0] for split in ("val", "test", "oot"))])
     volume = trailing_volume(all_steps)
-    warm = train["step"].to_numpy() > 24  # the first day has no full 24-hour history
-    per_transaction = (train.loc[warm, "prior_tx_count_24h"].mean()
-                       / volume[train.loc[warm, "step"].to_numpy()].mean())
+    intercept, slope = fit_traffic_line(train["step"], train["prior_tx_count_24h"], volume)
     options = {}
     for name, value in staffing["staffing_options"].items():
         policy = QueuePolicy(**{k: value[k] for k in ("tau_review", "tau_block", "priority_rule", "n_analysts", "fallback")})
@@ -246,7 +255,7 @@ def evaluate(root, processed):
             for feature in MONITORED_FEATURES
         }
         observed = float(features.loc[mask, "prior_tx_count_24h"].mean())
-        expected = float(per_transaction * volume[steps[mask]].mean())
+        expected = float(intercept + slope * volume[steps[mask]].mean())
         explained = bool(
             mask.sum() >= MIN_ROWS
             and abs(observed / expected - 1) <= VOLUME_TOLERANCE
@@ -278,12 +287,12 @@ def evaluate(root, processed):
 
     frame = pd.read_parquet(processed / SPLITS["oot"])
     # The last window has only seven hours and 80 rows.
-    drill = adaptive_fraud_drill(model, frame, masks[:-1], y, p, review, block, prevalence, baseline_ap)
+    drill = adaptive_fraud_drill(model, champion["model_name"], frame, masks[:-1], y, p, review, block, prevalence, baseline_ap)
     current = frame.sample(20000, random_state=42)
     write_drift_report(
         reference.sample(20000, random_state=42), current,
         root / "reports/monitoring/evidently_oot_report.html",
-        numerical=MONITORED_FEATURES, categorical=["type", "channel", "browser_family", "is_new_device"],
+        numerical=MONITORED_FEATURES, categorical=["type", "channel", "browser_family"],
     )
 
     last_start = rows[max(0, len(rows) - 3)]["start_step"]
@@ -303,10 +312,12 @@ def evaluate(root, processed):
         "rules": {
             "min_rows": MIN_ROWS, "min_frauds": MIN_FRAUDS, "ap_floor": AP_FLOOR,
             "rolling_windows": ROLLING_WINDOWS, "bootstrap_draws": BOOTSTRAP_DRAWS,
-            "volume_tolerance": VOLUME_TOLERANCE, "prior_tx_per_trailing_transaction": float(per_transaction),
+            "volume_tolerance": VOLUME_TOLERANCE,
+            "prior_tx_from_traffic": {"intercept": intercept, "per_trailing_transaction": slope},
             "levels": LEVELS,
         },
         "level_counts": {level: sum(row["level"] == level for row in rows) for level in LEVEL_ORDER},
+        "staffing": {name: value["n_analysts"] for name, value in staffing["staffing_options"].items()},
         "label_delay_windows": 1, "windows": rows, "adaptive_fraud_drill": drill,
         "last_three_windows_staffing_scenario": {
             "start_step": last_start, "selection": "Retrospective only. Deployment staffing is fixed on validation.",
@@ -362,9 +373,11 @@ def write_dashboard(result, reports):
     fig = Figure(figsize=(9, 4), layout="constrained")
     ax = fig.subplots()
     for option in rows[0]["queue"]:
-        ax.plot(x, [r["queue"][option]["breach_rate"] or 0 for r in rows], marker="o", label=f"Option {option}")
+        ax.plot(x, [r["queue"][option]["breach_rate"] or 0 for r in rows], marker="o",
+                label=f"{result["staffing"][option]} analysts (option {option})")
     ax.axhline(.10, color="gray", linestyle=":", label="10% of resolved cases")
-    ax.set(xlabel="Window start step", ylabel="SLA breach rate")
+    ax.set(xlabel="Window start step", ylabel="Share of cases past the 4-hour limit",
+           title="Review queue by staffing option")
     ax.legend()
     fig.savefig(figures / "m7_04_oot_sla.png", dpi=150)
     write_drill_figure(result, figures)
@@ -406,7 +419,7 @@ def main():
     parser.add_argument("--root", type=Path, default=Path(os.getenv("FRAUD_OUT_ROOT", ".")))
     parser.add_argument("--processed-dir", type=Path)
     args = parser.parse_args()
-    report = evaluate(args.root, args.processed_dir or args.root / "data/processed/v2")
+    report = evaluate(args.root, args.processed_dir or args.root / "data/processed/v3")
     reports = args.root / "reports"
     _write_json(reports / "monitoring/oot_windows.json", report)
     write_dashboard(report, reports)

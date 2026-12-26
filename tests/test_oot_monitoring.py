@@ -4,7 +4,8 @@ from sklearn.metrics import average_precision_score
 
 from src.models.benchmark_replay import weighted_ap
 from src.monitoring.run_oot_monitoring import (
-    _level, _performance_replay, _rolling_performance, _window_flags, adjusted_ap, adjusted_ap_upper, trailing_volume,
+    _level, _performance_replay, _rolling_performance, _window_flags, adjusted_ap, adjusted_ap_upper,
+    fit_traffic_line, trailing_volume,
 )
 
 PREVALENCE = 0.01
@@ -77,3 +78,13 @@ def test_traffic_shift_is_information_and_other_signals_escalate():
     assert _level(flags(window(rolling_performance={"status": "watch"}))) == "investigate"
     assert _level(flags(window(rolling_performance={"status": "confirmed_drop"}, volume_explained=True))) == "retrain"
     assert "score_drift" not in flags(window(rows=80, score_psi=8.0))
+
+
+def test_traffic_line_recovers_the_session_share_and_skips_the_first_day():
+    steps = np.repeat(np.arange(1, 61), 5)
+    volume = np.arange(61) * 100.0
+    counts = 0.2 + 0.001 * volume[steps]
+    counts[steps <= 24] = 99.0
+    intercept, slope = fit_traffic_line(steps, counts, volume)
+    assert intercept == pytest.approx(0.2)
+    assert slope == pytest.approx(0.001)

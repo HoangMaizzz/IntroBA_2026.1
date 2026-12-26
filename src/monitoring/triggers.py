@@ -6,6 +6,7 @@ from typing import List
 
 import numpy as np
 
+# History columns such as device_age_hours are left out: they grow with the calendar even when nobody changes.
 MONITORED_FEATURES: List[str] = [
     "amount",
     "oldbalanceOrg",
@@ -15,8 +16,7 @@ MONITORED_FEATURES: List[str] = [
     "prior_tx_count_24h",
     "velocity_burst_score",
     "is_new_device",
-    "device_age_hours",
-    "cust_amount_ratio_to_hist",
+    "dev_other_customers",
 ]
 
 
