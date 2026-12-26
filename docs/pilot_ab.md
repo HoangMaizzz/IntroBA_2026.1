@@ -5,7 +5,7 @@
 ## Thiết kế và thời gian
 
 1. **Shadow trong 4 tuần.** Chạy song song hai chính sách, giữ quyết định vận hành theo luật hiện hành. Ghi nhóm tài khoản, điểm, ngưỡng, quyết định giả lập, thời điểm vào/ra hàng đợi, phí xử lý và khiếu nại. Chờ nhãn chargeback đủ 30 ngày để ước tính chi phí nền, phương sai và cỡ mẫu.
-2. **A/B 50/50 theo tài khoản.** Cố định nhóm bằng mã tài khoản ổn định và seed đã lưu. Mọi giao dịch tiếp theo của tài khoản vào cùng nhóm. A dùng luật cũ, B dùng ngưỡng B24. Phân bổ số analyst và giờ trực bằng nhau. Ghi cả giao dịch bị chặn, chuyển OTP và các lần analyst can thiệp. Lấy mẫu kiểm tra ngẫu nhiên ở cả hai nhóm để đánh giá nhãn fraud bị bỏ sót và các giao dịch chặn nhầm.
+2. **A/B 50/50 theo tài khoản.** Cố định nhóm bằng mã tài khoản ổn định và seed đã lưu. Mọi giao dịch tiếp theo của tài khoản vào cùng nhóm. A dùng luật cũ, B dùng hai ngưỡng trong `artifacts/champion.json`. Phân bổ số analyst và giờ trực bằng nhau. Ghi cả giao dịch bị chặn, chuyển OTP và các lần analyst can thiệp. Lấy mẫu kiểm tra ngẫu nhiên ở cả hai nhóm để đánh giá nhãn fraud bị bỏ sót và các giao dịch chặn nhầm.
 3. **Thời gian đo.** Dự kiến tuyển tối thiểu 4 tuần, tiếp tục đến khi đủ cỡ mẫu đã chốt sau shadow. Khóa dữ liệu sau khi giao dịch cuối cùng đủ 30 ngày. So sánh theo nhóm đã phân ban đầu. Gộp theo tài khoản khi ước lượng sai số và khoảng tin cậy.
 
 ## Chỉ số và quy tắc quyết định

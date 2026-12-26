@@ -7,7 +7,7 @@ This page checks each task in the [brief](project_brief.md) against the reposito
 | Requirement | Status | Evidence |
 | --- | --- | --- |
 | Kaggle dataset as the base | Done | 6,362,620 PaySim payments, checksums in `reports/data_manifest.json` |
-| Synthetic context generated in Python | Done | 15 columns from `src/data/generate_synthetic.py` |
+| Synthetic context generated in Python | Done | 19 columns from `src/data/generate_synthetic.py` |
 | Realism justified and documented | Done | [Design document](synthetic_data_design.md), every parameter in `reports/synthetic_parameters.csv`, leakage check in `reports/leakage_multivariate.json` |
 | Data dictionary: name, type, unit, range, logic | Done | [Markdown](data_dictionary.md) and [Excel](data_dictionary.xlsx). The text reads its rates from the generator, and a test keeps it up to date. |
 
@@ -41,16 +41,15 @@ This page checks each task in the [brief](project_brief.md) against the reposito
 ## Beyond the brief
 
 - **Optimised action policy.** A small optimisation decides each hour who gets an OTP and who also gets an analyst. See the [routing document](optimal_routing.md).
-- **Cost-sensitive learning and SHAP for the blend.** See sections 8 and 9 of the modeling report. Cost-sensitive learning did not improve the deployed blend, and the report says so.
+- **Cost-sensitive learning and SHAP for the blend.** See sections 8 and 9 of the modeling report. Weighting frauds by amount helped on test and hurt on out-of-time data, so it was not deployed. The report says so.
 - **Drill with adaptive fraudsters.** See the monitoring report.
 
 ## Limits
 
 - Amounts and frauds come from a simulator. All savings are simulated.
-- The synthetic columns add almost nothing to ranking quality while balances are available.
-- The model depends on amount and balance. Smaller fraudulent payments are much harder to block.
+- Part of the ranking quality comes from our own synthetic history. In a like-for-like test, AP is 0.909 with those columns and 0.840 without them.
+- The model depends on amount and balance. When fraudsters halve their payments, automatic blocking falls from 79% to 57%, although 99% are still flagged.
 - Analyst accuracy, OTP effectiveness and costs are team assumptions.
-- The deployed XGBoost and network were trained on the first v2 build. They are evaluated on the current build.
 
 ## Still to do
 

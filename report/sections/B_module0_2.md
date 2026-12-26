@@ -1,5 +1,7 @@
 # Section B — Business Framing (Module 0) and Exploratory Data Analysis (Module 2)
 
+> **Older draft.** Written for data v2 and not updated for v3. Take numbers from the [modeling report](../../docs/modeling_report.md) and the other files in `docs/` when the final report is written.
+
 *Author: P2 (Data Analyst). Data generation, data quality and cleaning are covered in Section A (P1). Every number below gives its source file in brackets.*
 
 ## B.1 The business problem in numbers

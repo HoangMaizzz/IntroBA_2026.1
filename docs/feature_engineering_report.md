@@ -1,82 +1,88 @@
-# Module 4 — Feature Engineering, Dual Preprocessing & Imbalance Strategy Report (`v2`)
+# Feature engineering and class imbalance
 
-## 1. Executive Summary
-- **Engineered Feature Space:** **43 candidate pre-authorization features** evaluated -> **42 active features** (36 numeric/binary + 6 categorical; see [Feature Leakage Checklist](feature_leakage_checklist.md)).
-- **Imbalance Benchmark Winner (Val AUC-PR):** **`SMOTE Hybrid (RUS 1:40 -> SMOTE 1:10)`** achieved the highest Validation **AUC-PR = 0.87251** (`Controlled Undersampling (1:20)` = `0.85838`).
-- **Why Brier Score vs. Mean Predicted Probability Differ (Resolving Calibration Nuance):** Actual Validation fraud prevalence is **0.00063 (`0.0631%`)**. **`Unweighted (Baseline)`** matches this empirical prior most closely (`mean_pred_prob = 0.00150`), whereas **`Unweighted (Baseline)`** achieves the lowest raw Brier score (`0.000457`) partly because Brier decomposes into *Calibration + Refinement* (a slightly stronger ranker with small refinement gain can post a marginally lower MSE even when `mean_pred_prob` shifts away from `0.00063`, while heavy class weights / oversampling strongly inflate `mean_pred_prob`). Therefore, Module 5 applies **5-fold OOF Probability Calibration on Val** across *every* candidate model before thresholding.
-- **Zero-Gain Pruning Audit (`Việc 18`):** Zero/non-positive candidates = `['is_zero_amount']`; Val AUC-PR before = `0.87251`, after = `0.87251` (`delta = +0.00000`, `keep_pruned = True`, pruned = `['is_zero_amount']`).
+## 1. Summary
 
----
+- We built 49 candidate features and kept 49. Each one is known before the payment is approved. The [leakage checklist](feature_leakage_checklist.md) gives the reason for each.
+- Best way to handle the imbalance: **Unweighted (Baseline)**, with an average precision (AP) of 0.9450.
+- These choices use the training period only. Models are fitted on steps 1 to 240 and compared on steps 241 to 280. Validation is not read here, so it stays clean for calibration and thresholds.
 
-## 2. Causal Feature Engineering Architecture
+## 2. Features by group
 
-### 2.1 Strictly Past-Only Entity Velocity (`step <= t - 1`)
-Because PaySim sender IDs (`nameOrig`) repeat in only **`0.29%`** of rows, sender-based velocity is nearly non-existent (`99.7%` cold-start). We therefore anchor historical aggregations on **`device_id` (`92.83%` repeat in `v2`)** and **`nameDest` (`64.44%` repeat)** using cumulative `(entity, step)` summaries minus the current step (`cum_incl - step_curr`) so no same-hour or future step leaks (`customer_id` is dropped after cleaning):
-- `dev_hist_tx_count`, `dev_hist_amount_mean`, `dev_amount_ratio_to_hist`, `dev_tx_prev_step`
-- `dest_hist_tx_count`, `dest_hist_amount_mean`, `dest_is_new_counterparty`, `is_merchant_dest`
+| Group | Features | Question they answer |
+| --- | --- | --- |
+| Customer history | `cust_hist_tx_count`, `cust_hist_amount_mean`, `cust_amount_ratio_to_hist`, `is_first_customer_tx`, `account_age_days` | Is this payment normal for this customer? |
+| Device | `is_new_device`, `device_age_hours`, `dev_other_customers`, `dev_hist_tx_count`, `dev_hist_amount_mean`, `dev_amount_ratio_to_hist`, `dev_tx_prev_step` | Is the device new, and do other customers use it? |
+| Recipient | `dest_hist_tx_count`, `dest_hist_amount_mean`, `dest_is_new_counterparty`, `is_merchant_dest` | Has the recipient been paid before? |
+| Address and location | `ip_billing_mismatch`, `shipping_country_mismatch`, `new_device_x_shipping_mismatch`, `ip_mismatch_div_account_age` | Do the countries agree? |
+| Payment | `amount`, `type`, `is_high_risk_type`, `is_extreme_amount`, `oldbalanceOrg`, `oldbalanceDest` and their zero flags | How large is the payment, and of what kind? |
+| Time and pace | `hour_sin`, `hour_cos`, `prior_tx_count_1h`, `prior_tx_count_24h`, `time_since_last_tx_hours`, `failed_payment_attempts_24h`, `velocity_burst_score` | Is the customer paying at an unusual pace or hour? |
 
-### 2.2 Pre-Authorization Financial, Missingness & Context Signals
-- **Pre-Auth Financial & Missingness Flags:** `is_zero_oldbalance_org`, `is_zero_oldbalance_dest`, `is_zero_amount`, `is_extreme_amount` (`> Train p99 = $1,273,169.51`), `is_high_risk_type`, `is_missing_geoip`, `is_missing_browser`, `is_missing_age_sentinel`, `is_first_customer_tx` (`7.75%` first customer transactions).
-- **High-Lift 2D Interactions & Cyclic Time:** `ip_billing_mismatch`, `shipping_country_mismatch`, `new_device_x_shipping_mismatch`, `failed_attempts_x_log_amount`, `ip_mismatch_div_account_age`, `velocity_burst_score`, `hour_sin`, `hour_cos`.
+**History uses the past only.** Totals for a customer, device or recipient stop at the hour before the payment. `prior_tx_count_1h` also counts earlier payments in the same session. A ratio to past spending is 1 when there is no history, because there is nothing to compare with.
 
-### 2.3 PaySim Exact-Drain Simulator Artifact Exclusion
-We explicitly exclude `is_exact_balance_drain_attempt`, `amount_to_oldbalance_org_ratio`, and `is_amount_gt_oldbalance_org` because PaySim hard-codes `amount == oldbalanceOrg` on 99.04% of frauds vs. 0.0008% of legit rows (`AUC-PR = 0.99999` shortcut). All remaining features are audited in [docs/feature_leakage_checklist.md](feature_leakage_checklist.md).
+**One PaySim shortcut is left out.** In PaySim, 99% of frauds move exactly the whole balance, against 0.0008% of legitimate payments. A flag for that rule alone reaches an AP of 0.9999. It describes how the simulator was written, not how fraud works, so we excluded it and the two ratios that encode it.
 
----
+## 3. Encoding and scaling
 
-## 3. Dual Preprocessing Pipelines (Fit Strictly on `Train`)
-- **Tree Pipeline (XGBoost / LightGBM / Random Forest / Shallow DT):** Native integer/category encoding (`categorical_vocabs`).
-- **Linear & Deep Learning (`TabularResNet`) Pipeline:** `log1p` compression on 15 right-skewed continuous features -> `RobustScaler` (`artifacts/dl_scaler.joblib`) clipped to `[-10, 10]`; `OneHotEncoder` (`artifacts/linear_ohe.joblib`, 97 dense dims); and **Entity Embeddings** for `TabularResNet`:
+- **Tree models** read integer-coded categories and unscaled numbers.
+- **Logistic regression and the network** use `log1p` on 21 skewed features, then robust scaling fitted on train and clipped to -10 to 10.
+- **Categories** are one-hot encoded for logistic regression. The network learns an embedding for each one:
 
-| Categorical Column | Train Cardinality | Vocab Size (`+UNK`) | PyTorch `emb_dim` |
-| --- | ---: | ---: | ---: |
-| `type` | 5 | 6 | 4 |
-| `channel` | 3 | 4 | 4 |
-| `browser_family` | 7 | 8 | 5 |
-| `billing_country` | 15 | 16 | 7 |
-| `shipping_country` | 15 | 16 | 7 |
-| `ip_country` | 16 | 17 | 8 |
+| Category | Values in train | Embedding size |
+| --- | ---: | ---: |
+| `type` | 5 | 4 |
+| `channel` | 3 | 4 |
+| `browser_family` | 7 | 5 |
+| `billing_country` | 15 | 7 |
+| `shipping_country` | 15 | 7 |
+| `ip_country` | 16 | 8 |
 
----
+## 4. Handling the imbalance
 
-## 4. Class-Imbalance Strategy Benchmark (Train -> Untouched Val, Prevalence = 0.0631%)
+The fraud rate in the tuning window is 0.0757%. All four strategies use the same LightGBM settings, the same early-stopping rule and the same tuning window.
 
-| Imbalance Strategy | Train Rows Used | Fraud Rows Used | Val AUC-PR | Val ROC-AUC | Recall @ FPR<=1% | Best F1 | Brier Score | Mean Pred Prob | Fit Time |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Unweighted (Baseline) | 3,792,821 | 3,175 | **0.57827** | 0.86921 | 0.7157 | 0.6251 | 0.000457 | 0.00150 | 14.01s |
-| Class Weights (scale_pos_weight) | 3,792,821 | 3,175 | **0.01984** | 0.98160 | 0.0000 | 0.0392 | 0.033519 | 0.03572 | 15.56s |
-| Controlled Undersampling (1:20) | 66,675 | 3,175 | **0.85838** | 0.99930 | 0.9760 | 0.4778 | 0.001249 | 0.00498 | 19.07s |
-| SMOTE Hybrid (RUS 1:40 -> SMOTE 1:10) | 139,700 | 12,700 | **0.87251** | 0.99943 | 0.9872 | 0.4811 | 0.000595 | 0.00195 | 60.52s |
+| Strategy | Training rows | AP | Recall at 1% FPR | Brier score | Mean score | Seconds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Unweighted (Baseline) | 3,190,681 | 0.9450 | 0.9934 | 0.000143 | 0.00062 | 638 |
+| Class Weights (scale_pos_weight) | 3,190,681 | 0.9406 | 0.9912 | 0.000153 | 0.00085 | 118 |
+| Controlled Undersampling (1:20) | 57,099 | 0.9245 | 0.9890 | 0.000550 | 0.00217 | 15 |
+| SMOTE Hybrid (RUS 1:40 -> SMOTE 1:10) | 119,636 | 0.9270 | 0.9912 | 0.000368 | 0.00159 | 22 |
 
-The baseline and class-weight rows are not proof that those settings always fail. LightGBM is unstable on all 3.8 million rows with so few frauds, and early stopping can keep almost no trees. Undersampling and SMOTE avoid this. The feature-group test in the [modeling report](modeling_report.md) repeats undersampling over five draws and varies by less than 0.01 AP for the main groups.
+![Comparison of imbalance strategies](../reports/figures/m4_imbalance_comparison.png)
 
-![Module 4 Imbalance Comparison](../reports/figures/m4_imbalance_comparison.png)
+Weights and resampling change the mean score, so raw scores are not probabilities. Every model is calibrated on validation before a threshold is chosen.
 
----
+An earlier version of this table gave wrong conclusions because of two training defects. Early stopping followed log-loss instead of AP, and leaves with only legitimate rows received extreme values. Both are fixed for every strategy.
 
-## 5. Feature Importance & Permutation Selection Audit (Top 20)
+## 5. Feature selection
 
-| Feature | LightGBM Split Gain | Split Count | Val Perm AUC-PR Drop |
-| --- | ---: | ---: | ---: |
-| `oldbalanceOrg` | 161,519.8 | 2,780 | 0.826001 |
-| `amount` | 131,129.0 | 2,722 | 0.597356 |
-| `is_high_risk_type` | 125,276.1 | 167 | 0.594220 |
-| `oldbalanceDest` | 50,323.5 | 1,382 | 0.061380 |
-| `type` | 40,120.6 | 281 | 0.164074 |
-| `tx_hour_of_day` | 38,447.3 | 588 | 0.012498 |
-| `hour_cos` | 31,179.1 | 1,267 | 0.095037 |
-| `is_zero_oldbalance_org` | 26,914.7 | 74 | 0.005011 |
-| `hour_sin` | 23,265.3 | 1,154 | 0.094342 |
-| `is_extreme_amount` | 18,990.3 | 31 | -0.000001 |
-| `dest_hist_tx_count` | 9,904.8 | 791 | 0.031189 |
-| `dev_amount_ratio_to_hist` | 8,883.2 | 1,313 | 0.000973 |
-| `failed_attempts_x_log_amount` | 7,952.8 | 659 | 0.035931 |
-| `account_age_days` | 6,976.4 | 1,797 | 0.013864 |
-| `failed_payment_attempts_24h` | 6,591.2 | 185 | 0.021907 |
-| `dest_hist_amount_mean` | 6,063.7 | 1,021 | 0.003170 |
-| `ip_mismatch_div_account_age` | 4,488.1 | 274 | 0.006940 |
-| `ip_billing_mismatch` | 3,199.2 | 77 | 0.006698 |
-| `dev_hist_amount_mean` | 3,036.3 | 1,180 | 0.001288 |
-| `time_since_last_tx_hours` | 2,936.0 | 970 | 0.005379 |
+A feature is a candidate for removal only if the model never gains from it and shuffling it does not lower AP. We then retrain without the candidates and accept the change if AP falls by less than 0.002.
 
-![Module 4 Feature Importance](../reports/figures/m4_feature_importance_selection.png)
+- Removed: none.
+- AP before 0.9450, after 0.9425.
+
+| Feature | Split gain | AP lost when shuffled |
+| --- | ---: | ---: |
+| `oldbalanceOrg` | 83,516 | 0.5275 |
+| `is_high_risk_type` | 58,158 | 0.1728 |
+| `amount` | 49,489 | 0.3210 |
+| `tx_hour_of_day` | 26,471 | 0.0068 |
+| `type` | 22,036 | 0.0685 |
+| `device_age_hours` | 19,355 | 0.0182 |
+| `time_since_last_tx_hours` | 16,133 | 0.0436 |
+| `oldbalanceDest` | 10,732 | 0.0388 |
+| `cust_amount_ratio_to_hist` | 9,559 | 0.0010 |
+| `dev_other_customers` | 9,220 | 0.0026 |
+| `is_zero_oldbalance_org` | 8,861 | 0.0010 |
+| `cust_hist_tx_count` | 8,393 | 0.0071 |
+| `account_age_days` | 5,654 | 0.0044 |
+| `dest_hist_tx_count` | 5,432 | 0.0192 |
+| `failed_attempts_x_log_amount` | 4,115 | 0.0010 |
+| `hour_sin` | 4,014 | 0.0027 |
+| `cust_hist_amount_mean` | 3,615 | 0.0010 |
+| `ip_to_billing_distance_km` | 3,486 | -0.0004 |
+| `velocity_burst_score` | 2,772 | 0.0059 |
+| `dest_hist_amount_mean` | 2,535 | 0.0035 |
+
+![Feature importance](../reports/figures/m4_feature_importance_selection.png)
+
+Importance describes this model on simulated data. It does not show what causes fraud.

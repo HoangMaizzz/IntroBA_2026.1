@@ -1,6 +1,6 @@
 {
   "data_version": "v3",
-  "created_at": "2026-12-26T15:39:08.987000+00:00",
+  "created_at": "2026-12-26T16:20:19.294609+00:00",
   "model": "gbdt_dl_blend",
   "offline_reference": "Independent PyTorch and XGBoost replay on held-out features",
   "rows": 20,

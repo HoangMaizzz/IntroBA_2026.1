@@ -4,23 +4,25 @@ This report follows the deployed blend through the out-of-time (OOT) stream: 15 
 
 ## Summary
 
-- **The rule asks for retraining.** Ranking quality fell below the floor at steps 641, 665, 689. The drop is modest, and later windows partly recover.
-- **Raw AP hides this.** It rises from 0.886 on validation to about 0.95 on OOT, only because fraud is ten times more frequent there. At equal fraud rates it falls from 0.886 to 0.826.
-- **Drift alerts were mostly false.** The old rule raised a drift alert in 13 of 15 windows. The two features behind it count a customer's recent payments, so they fall when total traffic falls. The new rule corrects for this.
-- **The alarm works.** In a drill where fraudsters shrink their payments, the retraining rule fires one window after the change.
+- **No retraining is needed yet.** Ranking quality dips below the floor at steps 641 and 665, but the drop is not confirmed and it recovers. The level is "investigate".
+- **Raw AP hides the small decline.** It stays between 0.945 and 0.997 on OOT, because fraud is ten times more frequent there. At equal fraud rates AP falls from 0.952 on validation to 0.937 on test and 0.928 on OOT.
+- **Traffic explains the drift.** Two features count a customer's recent payments, so they fall when the platform is quieter. After correcting for traffic, no window with enough data has two drifted features.
+- **The alarm works.** In a drill where fraudsters halve their payments, the retraining rule fires two windows after the change. For larger changes it needs one window.
 
 ## What we track
 
 | Area | Measure | Available |
 | --- | --- | --- |
-| Data drift | PSI of seven features against training, and an [Evidently report](../reports/monitoring/evidently_oot_report.html) | At once |
+| Data drift | PSI of nine features against training, and an [Evidently report](../reports/monitoring/evidently_oot_report.html) | At once |
 | Score drift | PSI of the fraud score | At once |
 | Operations | Review rate, waiting time, backlog | At once |
 | Performance | Precision, recall and false-block rate per window. AP over a rolling three windows | One window late |
 
+Columns that grow with the calendar, such as `cust_hist_tx_count`, are left out. They always drift, because every customer has a longer history later in the data.
+
 ### Correcting drift for traffic
 
-`prior_tx_count_24h` and `velocity_burst_score` depend on how many payments the platform handles. On training data, the average prior count is 3.10 per million payments in the previous 24 hours. That single ratio predicts the OOT averages closely. When the observed average is within 25% of the prediction, both features are reported as a traffic change and do not count as drift.
+`prior_tx_count_24h` and `velocity_burst_score` depend on how many payments the platform handles. On training data we fit a straight line: a customer's average prior count is 0.21, plus 3.58 for each million payments in the previous 24 hours. The constant comes from payments made together in one session. When the observed average is within 25% of the line, both features are reported as a traffic change and do not count as drift. This holds in every OOT window with enough data.
 
 ### Comparing AP between windows
 
@@ -30,12 +32,12 @@ AP rises with the fraud rate. We reweight legitimate payments so that each windo
 
 | Level | Rule | Action |
 | --- | --- | --- |
-| **Retrain** | The 95% upper bound of rolling AP is below 95% of the validation AP (0.842) | Retrain on confirmed labels. Compare in shadow mode before promotion. |
-| **Investigate** | Rolling AP is below 0.842 but not confirmed, or two features drift for two windows, or score PSI is above 0.20, or the false-block rate is above 1% | Check inputs and missed frauds. Prepare a candidate model. |
+| **Retrain** | The 95% upper bound of rolling AP is below 95% of the validation AP (0.905) | Retrain on confirmed labels. Compare in shadow mode before promotion. |
+| **Investigate** | Rolling AP is below 0.905 but not confirmed, or two features drift for two windows, or score PSI is above 0.20, or the false-block rate is above 1% | Check inputs and missed frauds. Prepare a candidate model. |
 | **Operate** | Review rate above 5%, over 10% of cases past four hours, or a backlog that grows for three windows | Change staffing or thresholds. The model is not the problem. |
 | **Info** | Counter features moved as traffic predicts | None. |
 
-Drift and score rules need at least 1,000 payments in the window. The performance rule needs at least 20 confirmed frauds. The rules were revised after seeing the OOT stream, so OOT cannot prove how they behave on new data. The rule also looks at 14 overlapping windows, so an occasional false alert is possible.
+Drift and score rules need at least 1,000 payments in the window. The performance rule needs at least 20 confirmed frauds. The rules were revised after seeing the OOT stream, so OOT cannot prove how they behave on new data.
 
 ## Results by window
 
@@ -43,23 +45,23 @@ The performance columns show what is known at the start of the window, so they d
 
 | Steps | Payments | Highest PSI, other features | Score PSI | Review rate | Precision / recall, flagged | Raw AP | Rolling AP at equal fraud rate (upper bound) | Level |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| 401–424 | 209,359 | 0.02 | 0.002 | 2.06% | pending / pending | pending | pending (pending) | operate |
-| 425–448 | 17,118 | 0.02 | 0.027 | 2.82% | 0.068 / 0.997 | 0.891 | 0.845 (0.883) | info |
-| 449–472 | 16,601 | 0.02 | 0.006 | 2.87% | 0.379 / 1.000 | 0.972 | 0.853 (0.881) | info |
-| 473–496 | 25,549 | 0.02 | 0.010 | 2.39% | 0.383 / 1.000 | 0.972 | 0.846 (0.875) | info |
-| 497–520 | 26,350 | 0.03 | 0.012 | 2.06% | 0.302 / 1.000 | 0.954 | 0.800 (0.860) | investigate |
-| 521–544 | 59,283 | 0.03 | 0.010 | 1.79% | 0.364 / 1.000 | 0.968 | 0.808 (0.866) | investigate |
-| 545–568 | 45,497 | 0.03 | 0.015 | 2.04% | 0.200 / 0.996 | 0.929 | 0.834 (0.860) | investigate |
-| 569–592 | 45,713 | 0.04 | 0.015 | 2.31% | 0.234 / 0.989 | 0.952 | 0.853 (0.880) | info |
-| 593–616 | 33,795 | 0.04 | 0.024 | 2.78% | 0.210 / 1.000 | 0.948 | 0.842 (0.870) | info |
-| 617–640 | 11,729 | 0.04 | 0.011 | 2.96% | 0.231 / 0.992 | 0.928 | 0.830 (0.858) | investigate |
-| 641–664 | 14,324 | 0.06 | 0.013 | 3.31% | 0.530 / 0.996 | 0.974 | 0.799 (0.833) | retrain |
-| 665–688 | 36,519 | 0.06 | 0.014 | 2.08% | 0.417 / 1.000 | 0.950 | 0.776 (0.810) | retrain |
-| 689–712 | 29,199 | 0.06 | 0.028 | 2.29% | 0.255 / 0.991 | 0.946 | 0.809 (0.839) | retrain |
-| 713–736 | 4,474 | 0.64 | 0.074 | 5.23% | 0.326 / 1.000 | 0.967 | 0.832 (0.855) | investigate |
-| 737–743 | 80 | 3.22 | 8.368 | 50.00% | 0.677 / 0.989 | 0.982 | 0.858 (0.878) | operate |
+| 401–424 | 209,359 | 0.02 | 0.043 | 1.16% | pending / pending | pending | pending (pending) | operate |
+| 425–448 | 17,118 | 0.02 | 0.047 | 2.58% | 0.114 / 0.990 | 0.945 | 0.920 (0.937) | info |
+| 449–472 | 16,601 | 0.01 | 0.094 | 1.32% | 0.387 / 1.000 | 0.992 | 0.933 (0.948) | info |
+| 473–496 | 25,549 | 0.01 | 0.066 | 1.89% | 0.582 / 1.000 | 0.993 | 0.940 (0.953) | info |
+| 497–520 | 26,350 | 0.01 | 0.095 | 1.28% | 0.348 / 0.996 | 0.982 | 0.937 (0.953) | info |
+| 521–544 | 59,283 | 0.01 | 0.103 | 1.20% | 0.485 / 1.000 | 0.992 | 0.942 (0.954) | info |
+| 545–568 | 45,497 | 0.01 | 0.129 | 1.11% | 0.270 / 1.000 | 0.975 | 0.932 (0.946) | info |
+| 569–592 | 45,713 | 0.02 | 0.103 | 1.50% | 0.371 / 1.000 | 0.990 | 0.943 (0.957) | info |
+| 593–616 | 33,795 | 0.03 | 0.101 | 1.47% | 0.288 / 1.000 | 0.983 | 0.936 (0.949) | info |
+| 617–640 | 11,729 | 0.02 | 0.118 | 1.48% | 0.362 / 1.000 | 0.979 | 0.918 (0.944) | info |
+| 641–664 | 14,324 | 0.02 | 0.049 | 2.82% | 0.702 / 1.000 | 0.996 | 0.901 (0.936) | investigate |
+| 665–688 | 36,519 | 0.02 | 0.128 | 1.10% | 0.430 / 1.000 | 0.985 | 0.876 (0.928) | investigate |
+| 689–712 | 29,199 | 0.03 | 0.148 | 1.21% | 0.397 / 1.000 | 0.980 | 0.919 (0.937) | info |
+| 713–736 | 4,474 | 0.64 | 0.233 | 2.64% | 0.492 / 0.996 | 0.987 | 0.917 (0.934) | investigate |
+| 737–743 | 80 | 3.22 | 12.750 | 28.75% | 0.843 / 1.000 | 0.997 | 0.929 (0.945) | operate |
 
-Levels: 3 retrain, 5 investigate, 2 operate, 5 info. The last window has 80 payments, so its drift values mean nothing.
+Levels: 0 retrain, 3 investigate, 2 operate, 10 info. Step 713 is marked for score drift in a window of 4,474 payments. The first window asks for more analysts because traffic is still high. The last window has 80 payments, so its drift values mean nothing.
 
 ![Performance over time](../reports/figures/m7_03_oot_performance.png)
 ![Share of cases past the time limit](../reports/figures/m7_04_oot_sla.png)
@@ -70,15 +72,15 @@ The model relies on amount and balance. We simulated the obvious response. From 
 
 | Fraud moves | Frauds flagged | Frauds blocked automatically | Lowest rolling AP | First retraining alert at step |
 | --- | ---: | ---: | ---: | ---: |
-| No change | 99.6% | 63.2% | 0.776 | 641 |
-| 50% of the amount | 84.3% | 15.1% | 0.256 | 593 |
-| 25% of the amount | 71.0% | 2.0% | 0.065 | 593 |
-| 10% of the amount | 49.8% | 0.3% | 0.018 | 593 |
+| No change | 99.9% | 79.0% | 0.876 | none |
+| 50% of the amount | 99.0% | 57.0% | 0.724 | 617 |
+| 25% of the amount | 95.4% | 31.9% | 0.498 | 593 |
+| 10% of the amount | 87.2% | 14.4% | 0.288 | 593 |
 
 ![Drill](../reports/figures/m7_05_adaptive_fraud_drill.png)
 
-- The rule fires at step 593, as soon as the first changed labels arrive.
-- **This is the model's main weakness.** With payments at half size, automatic blocking nearly stops working. Analysts still see most of these frauds.
+- **Most of these frauds still reach an analyst.** The device and customer history does not depend on the amount, so it keeps pointing at them.
+- **Automatic blocking weakens fast.** Analysts would carry more of the work, so staffing has to follow.
 - Each fraud also steals less money, so the loss does not rise in the same proportion.
 - A retrained model should include such cases, and should be tested on them before promotion.
 
@@ -88,4 +90,4 @@ The model relies on amount and balance. We simulated the obvious response. From 
 python -m src.monitoring.run_oot_monitoring   # about 45 seconds
 ```
 
-Outputs: `reports/monitoring/oot_windows.json`, the [dashboard](../reports/monitoring/oot_dashboard.html) and the Evidently report. The app shows the same windows in the **OOT Monitoring** tab. An earlier [simulation with XGBoost](monitoring_simulation_v1.md) is kept for reference.
+Outputs: `reports/monitoring/oot_windows.json`, the [dashboard](../reports/monitoring/oot_dashboard.html) and the Evidently report. The app shows the same windows in the **Monitoring** tab.

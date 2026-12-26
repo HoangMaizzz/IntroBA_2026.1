@@ -17,10 +17,7 @@ Both the FastAPI scoring API (`:8000`) and the Streamlit Fraud Analyst Console (
 # 1. Build the shared serving image
 docker compose build
 
-# 2. (Optional) Regenerate the simulated drift scenarios
-docker compose run --rm api python -m src.monitoring.run_monitoring
-
-# 3. Launch API + Streamlit UI
+# 2. Launch API + Streamlit UI
 docker compose up -d
 ```
 
@@ -28,7 +25,7 @@ docker compose up -d
 - FastAPI Swagger Docs: `http://localhost:8000/docs`
 - Health Check: `http://localhost:8000/health`
 - Local API benchmark: p50 86.2 ms, p95 343.1 ms across 500 sequential champion requests on the development machine ([latency run](reports/latency.json)). Re-run from the checkout with `python -m scripts.measure_latency`.
-- The deployed model replay achieved test AP **0.8667**. See the [technical handoff](docs/technical_handoff.md), [decision memo](docs/decision_memo.md) and [score audit](reports/score_source_check.json). Benchmark AP **0.9047** belongs to the earlier prediction archive.
+- The deployed model reaches test AP **0.940**, scored by the API code itself. See the [technical handoff](docs/technical_handoff.md), [decision memo](docs/decision_memo.md) and [score audit](reports/score_source_check.json).
 - Coverage of every requirement in the brief: [checklist](docs/requirements_coverage.md).
 
 ## 3. Retrain from Scratch
@@ -37,7 +34,7 @@ Runs on a normal machine, CPU only. No GPU and no Kaggle account are required.
 
 **Requirements:** Python 3.12 for training and analysis (the app itself runs on Python 3.11), [uv](https://docs.astral.sh/uv/) (or pip).
 **Seed:** 42 (`RANDOM_SEED` in `src/config.py`).
-**Time and RAM:** on 4 CPU cores with 16 GB RAM, stage 1 takes about 1 minute, stage 2 about 4 minutes, stage 3 about 1 minute and stages 11 and 12 under 1 minute each. Stage 2 needs about 7 GB of RAM. Training stages 6 and 7 have not been timed on CPU.
+**Time and RAM:** about 2.5 hours for all 18 stages on 4 CPU cores with 16 GB RAM. The slowest are the imbalance comparison (15 minutes), the tree models (25 minutes), the networks (40 minutes), the ablation (7 minutes) and the cost-sensitive runs (40 minutes). The EDA needs about 7.5 GB of RAM, so do not run it next to another stage.
 
 ### Setup
 
@@ -52,7 +49,7 @@ uv sync                          # recommended
 ### Run
 
 ```bash
-python run_pipeline.py --list                 # show the 12 stages
+python run_pipeline.py --list                 # show the 18 stages
 python run_pipeline.py                        # run all stages
 python run_pipeline.py --to-step 4            # stop after feature building
 python run_pipeline.py --from-step 6          # resume from model training
@@ -70,12 +67,18 @@ If a stage fails, the runner prints the stage number and the exact `--from-step`
 | 6 | train_classical_models | `src/models/train_classical.py` |
 | 7 | train_dl_models | `src/models/train_dl.py` |
 | 8 | evaluate_and_explain | `src/models/evaluate_and_explain.py` |
-| 9 | Replay deployed model on v2 holdouts | src/models/serving_replay.py |
-| 10 | Optimize staffing and simulate the queue | src/ops/run_capacity.py |
-| 11 | Optimise OTP and analyst cases per hour | src/ops/optimal_routing.py |
-| 12 | Replay chronological OOT monitoring | src/monitoring/run_oot_monitoring.py |
+| 9 | shap_reference | `src/models/explain_blend.py --reference-only` |
+| 10 | serving_replay: score the holdouts with the deployed code | `src/models/serving_replay.py` |
+| 11 | explain_blend | `src/models/explain_blend.py` |
+| 12 | serving_evidence | `src/models/run_serving_evidence.py` |
+| 13 | benchmark_replay: compare all saved models | `src/models/benchmark_replay.py` |
+| 14 | ops_capacity: queue and staffing | `src/ops/run_capacity.py` |
+| 15 | optimal_routing: OTP and analysts per hour | `src/ops/optimal_routing.py` |
+| 16 | run_oot_monitoring | `src/monitoring/run_oot_monitoring.py` |
+| 17 | ablation: value of each feature group | `src/models/ablation.py` |
+| 18 | cost_sensitive: weighting by amount | `src/models/cost_sensitive.py` |
 
-The [analyst capacity analysis](docs/ops_capacity.md) evaluates the v2 champion
+The [analyst capacity analysis](docs/ops_capacity.md) evaluates the deployed model
 after confirming that its scores align with the corresponding feature rows.
 
 ### Configuration (environment variables)
@@ -84,10 +87,8 @@ after confirming that its scores align with the corresponding feature rows.
 | --- | --- | --- |
 | `FRAUD_OUT_ROOT` | `.` | Root folder for `data/`, `reports/`, `docs/`, `artifacts/` |
 | `RAW_DATA_PATH` | `data/raw/PS_20174392719_1491204439457_log.csv` | PaySim CSV location |
-| `DATA_VERSION` | `v2` | `v1` writes to `data/processed/`; any other value (e.g. `v2`) writes to `data/processed/<version>/` |
+| `DATA_VERSION` | `v3` | Data goes to `data/processed/<version>/` |
 | `XGB_DEVICE` | `cpu` | Set to `cuda` for GPU training |
-
-Example (data version 2): `DATA_VERSION=v2 python run_pipeline.py --from-step 3`
 
 ### Running on Kaggle (GPU)
 
@@ -96,17 +97,6 @@ export FRAUD_OUT_ROOT=/kaggle/working
 export XGB_DEVICE=cuda
 export RAW_DATA_PATH=/kaggle/input/datasets/rupakroy/online-payments-fraud-detection-dataset/PS_20174392719_1491204439457_log.csv
 python run_pipeline.py --from-step 6
-```
-
-### Extra experiments
-
-These read `data/processed/v2/` and run outside the numbered pipeline. Results are in sections 2, 7, 8 and 9 of the [modeling report](docs/modeling_report.md).
-
-```bash
-python -m src.models.explain_blend     # about 1 minute; also rebuilds artifacts/shap_reference.npz
-python -m src.models.cost_sensitive    # about 25 minutes on 4 CPU cores
-python -m src.models.ablation          # about 4 minutes; feature groups, 5 draws each
-python -m src.models.benchmark_replay  # a few minutes; needs Python 3.11 and deploy/requirements.txt, lightgbm, pyarrow
 ```
 
 `scripts/kaggle_runner.py` uploads files, runs code and downloads results on a Kaggle notebook (needs `KAGGLE_PROXY_URL` in the environment or `.env`).
@@ -147,7 +137,7 @@ See the [data architecture](docs/data_architecture.md) for the Bronze, Silver, G
 │   │   ├── schemas.py                # Pydantic v2 pre-authorization schemas
 │   │   └── store.py                  # SQLite analyst review-queue store
 │   └── ui/
-│       ├── streamlit_app.py          # Analyst Console: Review Queue (default), Try a Transaction, Model Health & Policy
+│       ├── streamlit_app.py          # Analyst Console: Review Queue, Try a Transaction, Model Benchmark, Staffing, Monitoring
 │       └── explain.py                # SHAP → plain-English reasons, priority bands, SLA/age helpers (unit-tested)
 ├── docs/
 │   ├── data_dictionary.{md,xlsx}     # Module 1
@@ -161,14 +151,10 @@ See the [data architecture](docs/data_architecture.md) for the Bronze, Silver, G
 │   ├── final_report.tex              # Module 8 (LaTeX final technical & business report)
 │   └── presentation_slide_outline.md # Module 8 (12-slide presentation blueprint)
 ├── notebooks/
-│   ├── 01_business_and_synthetic_data.ipynb
-│   ├── 02_exploratory_data_analysis.ipynb
-│   ├── 03_cleaning_and_feature_engineering.ipynb
-│   ├── 04_modeling_ml_vs_dl.ipynb
-│   └── 05_monitoring_and_drift_evidently.ipynb
+│   └── 01_eda.ipynb                  # EDA of the original PaySim columns, with outputs
 ├── reports/
-│   ├── monitoring/                   # Evidently HTML reports & monitoring_summary.json
-│   └── figures/                      # eda_01..08, m3, m4, m5_01..05, m7_01..02
+│   ├── monitoring/                   # OOT windows, dashboard and Evidently report
+│   └── figures/                      # eda_*, m2 to m7
 ├── artifacts/                        # Preprocessors, calibrators, thresholds, xgb.joblib, tabular_resnet.onnx
 └── src/
     ├── config.py
@@ -194,11 +180,11 @@ See the [data architecture](docs/data_architecture.md) for the Bronze, Silver, G
 | 8. Final report | `docs/final_report.tex`, `docs/presentation_slide_outline.md` |
 
 ## Module Progress
-- **Module 1 (Business Understanding, Synthetic Data & Data Dictionary):** Complete — 6,362,620 rows enriched to 26 columns, per-column checks plus a synthetic-only combination check on test steps 341–400 with ROC-AUC 0.6921 ([leakage report](reports/leakage_multivariate.json)).
-- **Module 2 (Exploratory Data Analysis):** Complete — 8-stage audit, Conditional EDA (`TRANSFER+CASH_OUT`), Two-Regime split specification.
-- **Module 3 (Data Cleaning & Split):** Complete — zero NaNs, exact row/fraud preservation, Train-fit median imputers, leakage/post-settlement drop.
-- **Module 4 (Causal Feature Engineering & Imbalance):** Complete — 42 pre-auth features (PaySim exact-drain shortcuts audited & excluded), dual preprocessors, 4-strategy imbalance benchmark.
-- **Module 5 (Modeling):** Complete — seven saved models scored on the same v2 test split. The deployed blend reaches AP 0.867, against 0.856 for the network, 0.824 for LightGBM, 0.808 for XGBoost, 0.711 for Random Forest and 0.288 for Logistic Regression. Includes calibration, cost thresholds, SHAP, cost-sensitive learning and an [optimised action policy](docs/optimal_routing.md) that lowers simulated operating cost by about 31% on test under our OTP assumption.
+- **Module 1 (Business Understanding, Synthetic Data & Data Dictionary):** Complete. 6,362,620 payments with 19 synthetic columns for 472,067 customers. The label is read only when attacks are placed. The synthetic columns alone reach ROC-AUC 0.906 on test ([design](docs/synthetic_data_design.md), [leakage report](reports/leakage_multivariate.json)).
+- **Module 2 (Exploratory Data Analysis):** Complete. Fraud by type, channel, device, location and time, hypothesis tests, RFM, and a log of 12 findings.
+- **Module 3 (Data Cleaning & Split):** Complete. No missing values left, no fraud row lost, time-based split.
+- **Module 4 (Feature Engineering & Imbalance):** Complete. 49 features known before approval, four imbalance strategies compared.
+- **Module 5 (Modeling):** Complete. Test AP is 0.940 for the deployed blend, 0.939 for LightGBM, 0.930 for XGBoost, 0.891 for the network, 0.845 for Random Forest and 0.626 for Logistic Regression. Includes calibration, cost thresholds, SHAP, cost-sensitive learning and an [optimised action policy](docs/optimal_routing.md) that lowers simulated operating cost by about 33% on test under our OTP assumption.
 - **Module 6 (Containerized Deployment — FastAPI + Streamlit):** Complete — local Docker Compose serving `XGBoost` + `TabularResNet ONNX` + SQLite review queue.
 - **Module 7 (Model Monitoring):** Complete — 15 out-of-time windows with the deployed model, drift corrected for traffic, AP compared at equal fraud rates, a tested retraining rule and an Evidently report ([monitoring report](docs/monitoring_report.md)).
 - **Module 8 (Risk Policy & Final Report):** In progress — [decision memo](docs/decision_memo.md) and [pilot plan](docs/pilot_ab.md) are ready. The LaTeX report and the slide outline still carry older numbers and need an update before submission.

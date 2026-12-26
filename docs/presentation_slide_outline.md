@@ -1,5 +1,7 @@
 # Module 8 — Executive Presentation Slide Deck Outline (12 Slides · 12–15 Minutes)
 
+> **Older draft.** Written for data v2 and not updated for v3. Take numbers from the [modeling report](./modeling_report.md) and the other files in `docs/` when the final report is written.
+
 > **Purpose:** Blueprint to build the final PPTX/Google Slides deck without clutter. Every slide is structured as **Title → Core Takeaway → On-Slide Content → Visual/Chart → Speaker Notes**. Live demo walkthrough is intentionally omitted per current scope.
 
 ---

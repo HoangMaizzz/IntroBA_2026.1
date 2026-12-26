@@ -7,11 +7,11 @@ The pipeline turns raw PaySim transactions into features and scores. Academic an
 | Layer | Content | Repository paths | Producer |
 | --- | --- | --- | --- |
 | Bronze | Original PaySim data | `data/raw/PS_20174392719_1491204439457_log.csv` | Kaggle download configured by `RAW_DATA_PATH` |
-| Silver | Transactions enriched with synthetic context, then cleaned and split by PaySim step | `data/synthetic/v2/paysim_enriched.parquet`, `data/processed/v2/*_clean.parquet` | `src/data/generate_synthetic.py`, `src/data/clean.py` |
-| Gold | Features by split, saved scores and model evaluation | `data/processed/v2/*_features.parquet`, `artifacts/preds/serving_calibrated_v2.npz`, `reports/score_source_check.json`, `reports/benchmark_replay_v2.json` | `src/features/build_features.py`, `src/models/serving_replay.py`, `src/models/benchmark_replay.py` |
+| Silver | Transactions enriched with synthetic context, then cleaned and split by PaySim step | `data/synthetic/v3/paysim_enriched.parquet`, `data/processed/v3/*_clean.parquet` | `src/data/generate_synthetic.py`, `src/data/clean.py` |
+| Gold | Features by split, saved scores and model evaluation | `data/processed/v3/*_features.parquet`, `artifacts/preds/serving_calibrated_v3.npz`, `reports/score_source_check.json`, `reports/benchmark_replay_v3.json` | `src/features/build_features.py`, `src/models/serving_replay.py`, `src/models/benchmark_replay.py` |
 | Serving | SQLite prediction log and analyst review queue backed by the `transactions` table | `data/runtime/fraud_ops.db` | `app/api/store.py`, called by the FastAPI service |
 
-`DATA_VERSION=v2` gives the versioned Silver and Gold paths above. With v1, those paths omit the `v2/` directory. `FRAUD_OUT_ROOT` relocates the offline data, artifact and report paths. `RAW_DATA_PATH` and `FRAUD_DB_PATH` configure the raw input and serving database independently.
+`DATA_VERSION` (default `v3`) names the folder for the Silver and Gold files. `FRAUD_OUT_ROOT` relocates the offline data, artifact and report paths. `RAW_DATA_PATH` and `FRAUD_DB_PATH` configure the raw input and serving database independently.
 
 ## Data flow
 
@@ -107,7 +107,7 @@ erDiagram
   }
 ```
 
-The current SQLite store records `created_at`, `calibrated_prob`, `expected_dollar_risk`, `decision` and review updates. The warehouse load would map `created_at` to the time dimension for serving records and `step` for PaySim records. Optional device and counterparty IDs are available in the serving payload. The current API does not accept a sender account ID, so serving rows leave `account_key` empty. The API supplies expected loss, and queue history supplies waiting time. In production the finalized fraud label would arrive later from a settlement or chargeback feed and join on the transaction ID.
+The current SQLite store records `created_at`, `calibrated_prob`, `expected_dollar_risk`, `decision` and review updates. The warehouse load would map `created_at` to the time dimension for serving records and `step` for PaySim records. Optional device and counterparty IDs, and the customer and device history that a feature store would supply, are part of the serving payload. The current API does not accept a sender account ID, so serving rows leave `account_key` empty. The API supplies expected loss, and queue history supplies waiting time. In production the finalized fraud label would arrive later from a settlement or chargeback feed and join on the transaction ID.
 
 ## Deployment proposal
 

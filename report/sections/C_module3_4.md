@@ -1,5 +1,7 @@
 # Section C — Causal Feature Engineering (Module 3–4) and ML/DL Modeling (Module 5)
 
+> **Older draft.** Written for data v2 and not updated for v3. Take numbers from the [modeling report](../../docs/modeling_report.md) and the other files in `docs/` when the final report is written.
+
 *Author: P3 (ML Modeling). Covers deliverables `B16` (Leakage Checklist & Feature Selection), `B17` (Shallow & Cost Decision Trees), `B19` (Classical ML & PyTorch TabularResNet retraining on data `v2`), and `B20` (TreeSHAP vs. Integrated Gradients explainability). Every number below cites its backing artifact or report file in brackets.*
 
 ---
