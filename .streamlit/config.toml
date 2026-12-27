@@ -1,0 +1,25 @@
+[theme]
+base = "light"
+primaryColor = "#17212b"
+backgroundColor = "#f4f6f7"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#17212b"
+linkColor = "#2370cd"
+borderColor = "#d9dfe3"
+showWidgetBorder = true
+baseRadius = "8px"
+buttonRadius = "8px"
+baseFontSize = 15
+font = "Archivo:https://fonts.googleapis.com/css2?family=Archivo:wght@400..800&display=swap, sans-serif"
+headingFont = "Archivo:https://fonts.googleapis.com/css2?family=Archivo:wght@400..800&display=swap, sans-serif"
+headingFontSizes = ["2.15rem", "1.32rem", "1.2rem", "1.1rem", "1rem", "1rem"]
+headingFontWeights = [700, 700, 700, 600, 600, 600]
+greenColor = "#12a05c"
+orangeColor = "#f0a30a"
+redColor = "#dc3c3d"
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false

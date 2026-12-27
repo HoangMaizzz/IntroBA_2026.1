@@ -1,0 +1,12 @@
+.root{font-family:var(--st-font);color:#17212b;font-variant-numeric:tabular-nums}
+.wrap{padding:36px 0 22px;position:relative}
+.scale{display:flex;gap:2px;height:26px}
+.scale i{font-style:normal;font-size:13px;font-weight:650;display:grid;place-items:center;overflow:hidden;transition:width .5s}
+.scale .approve{background:#cdebdb;border-radius:6px 0 0 6px}.scale .review{background:#fbe0a4}.scale .block{background:#f6c3c2;border-radius:0 6px 6px 0}
+.pin{position:absolute;top:0;height:64px;width:0;transition:left .8s cubic-bezier(.3,.9,.3,1)}
+.pin:after{content:"";position:absolute;left:-1.5px;top:27px;height:37px;width:3px;border-radius:2px;background:#17212b}
+.pin b{position:absolute;transform:translateX(-50%);background:#17212b;color:#fff;font-size:14.5px;font-weight:680;padding:3px 9px;border-radius:6px;white-space:nowrap}
+.pin.left b{transform:translateX(-10px)}.pin.right b{transform:translateX(calc(-100% + 10px))}
+.ticks span{position:absolute;bottom:0;transform:translateX(-50%);font-size:12.5px;color:#5a6772}
+.ticks span:first-child{transform:none}.ticks span:last-child{transform:translateX(-100%)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

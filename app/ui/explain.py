@@ -32,6 +32,14 @@ def usd(v: float) -> str:
     return f"${v:,.0f}"
 
 
+def usd_short(v: float) -> str:
+    """$5.39M rather than $5,387,214, for headline numbers."""
+    for size, unit in ((1e9, "B"), (1e6, "M"), (1e3, "K")):
+        if abs(v) >= size:
+            return f"${v / size:,.2f}{unit}" if unit != "K" else f"${v / size:,.0f}K"
+    return usd(v)
+
+
 def fmt_prob(p: float) -> str:
     """Human-readable probability (analysts do not read 0.00034 – they read 0.03%)."""
     if p >= 0.995:
@@ -96,6 +104,7 @@ def _num(payload: Dict[str, Any], key: str, default: float = 0.0) -> float:
 def _describe(group: str, payload: Dict[str, Any], up: bool) -> Tuple[str, str]:
     """Return (long sentence, short tag) for one reasoning group, using the transaction's own values."""
     tx_type = str(payload.get("type", "?"))
+    type_name = tx_type.replace("_", " ").capitalize()
     amount = _num(payload, "amount")
     old_org = _num(payload, "oldbalanceOrg")
     old_dest = _num(payload, "oldbalanceDest")
@@ -116,20 +125,22 @@ def _describe(group: str, payload: Dict[str, Any], up: bool) -> Tuple[str, str]:
     # because tree models are non-monotonic and a SHAP sign alone does not prove a value is "high" or "low".
     def generic(label: str) -> Tuple[str, str]:
         return (
-            (f"{label} raises the score for this profile", label)
+            (f"{label} raises the score here", label)
             if up else (f"{label} is not a risk driver here", label)
         )
 
     if group == "type":
         if tx_type in ("TRANSFER", "CASH_OUT") and up:
-            return (f"{tx_type} is a transaction type that carries most historical fraud", "High-fraud type")
+            return (f"{type_name} is one of the two payment types with most of the past fraud", "High-fraud type")
         if tx_type in ("PAYMENT", "CASH_IN", "DEBIT") and not up:
-            return (f"{tx_type} is a low-fraud transaction type", "Low-fraud type")
-        return generic(f"Transaction type ({tx_type})")
+            return (f"{type_name} is a payment type with little past fraud", "Low-fraud type")
+        return generic(f"Payment type ({type_name})")
     if group == "balance":
         ratio = amount / old_org if old_org > 0 else 0.0
+        if up and ratio > 1.005:
+            return (f"Amount is {ratio:,.1f} times the sender's balance ({usd(amount)} against {usd(old_org)})", "Above balance")
         if up and ratio >= 0.9:
-            return (f"Moves {min(ratio, 9.99):.0%} of the sender's balance ({usd(amount)} of {usd(old_org)}) — account-drain pattern", "Balance drain")
+            return (f"Moves {min(ratio, 9.99):.0%} of the sender's balance ({usd(amount)} of {usd(old_org)}), as when an account is drained", "Balance drain")
         if up and old_org == 0:
             return ("Sender balance is reported as zero", "Zero sender balance")
         if not up and old_org >= 1.5 * amount > 0:
@@ -184,7 +195,7 @@ def _describe(group: str, payload: Dict[str, Any], up: bool) -> Tuple[str, str]:
             return (f"Shipping country ({ship}) differs from billing ({bill})", "Ship ≠ bill country")
         if not up and ship == bill:
             return ("Shipping and billing addresses match", "Addresses match")
-        return generic("Shipping / billing countries")
+        return generic("Shipping against billing country")
     if group == "failed":
         if up and failed >= 1:
             return (f"{failed} failed payment attempt(s) in the last 24h", "Failed attempts")
@@ -193,7 +204,7 @@ def _describe(group: str, payload: Dict[str, Any], up: bool) -> Tuple[str, str]:
         return generic("Failed attempts")
     if group == "velocity":
         if up and (prior >= 2 or tsl < 2.0):
-            return (f"{prior} other transaction(s) in 24h, the last one {tsl:.1f}h ago — burst pattern", "Velocity burst")
+            return (f"{prior} other transaction(s) in 24h, the last one {tsl:.1f}h ago: a burst of payments", "Velocity burst")
         if not up and prior <= 1 and tsl >= 6.0:
             return ("Normal transaction pace for this account", "Normal pace")
         return generic("Transaction velocity")
@@ -204,7 +215,7 @@ def _describe(group: str, payload: Dict[str, Any], up: bool) -> Tuple[str, str]:
             return (f"Initiated at {hour:02d}:00, within usual hours", "Usual hours")
         return generic(f"Time of day ({hour:02d}:00)")
     if group == "channel":
-        return generic(f"Channel/browser ({channel}, {browser})")
+        return generic(f"Channel and browser ({channel}, {browser})".replace("_", " "))
     if group == "dest":
         if up and old_dest == 0:
             return ("Recipient account was empty before this transfer", "Empty recipient")
