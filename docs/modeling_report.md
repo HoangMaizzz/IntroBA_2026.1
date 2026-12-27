@@ -378,3 +378,55 @@ The deployed queue uses an OTP only when a case has waited too long. We tested t
 - **The lower block threshold is the larger gain.** With the old one, the deployed queue cost USD 4.01 million on test.
 
 Both changes need an OTP that stops some of the frauds analysts miss. We assume 35%. Method, results and limits are in [the routing document](optimal_routing.md).
+
+## 11. Threshold optimisation, measured on the data
+
+Section 3 chose the 2% block threshold with assumed costs and assumed analyst accuracy. This section checks the choice with labels and amounts only.
+
+**Method.** Lowering the threshold blocks more fraud automatically and wrongly blocks more customers. Both can be counted. All the assumptions combine into one number, the exchange rate R = cost of a wrong block / share of reviewed fraud that analysts miss. Example: USD 15 and 10% give R = 150. We do two things with it.
+
+1. **Break-even.** We compute the R at which two thresholds are equally good, so nobody has to guess it.
+2. **Robust choice.** On validation, we take the threshold whose loss is never far from the best one for any R from 100 to 10,000. This rule gives 3%, and 2% is practically the same (2.26 times the best loss in the worst case, against 2.26). The threshold with the highest F1 has 21 times, 50% has 28 and 70% has 43.
+
+**Result on test and the later period**, 17 days, 1,576,976 payments, 4,412 frauds worth USD 6.93 billion:
+
+| Block threshold | Fraud not blocked automatically, million USD | Frauds not blocked automatically | Customers wrongly blocked | Worst loss against the best threshold |
+| --- | ---: | ---: | ---: | ---: |
+| 70%, old threshold | 205.0 | 937 | 28 (0.002%) | 100x |
+| 50%, common default | 150.7 | 747 | 68 (0.004%) | 73x |
+| 31%, highest F1 on validation | 113.4 | 596 | 104 (0.007%) | 55x |
+| **2%, deployed** | 24.6 | 185 | 979 (0.062%) | 12x |
+| Chosen again each day | 11.2 | 88 | 1,785 (0.114%) | 6x |
+
+Fraud that is not blocked automatically is not lost. Nearly all of it goes to an analyst, and the system then depends on that person.
+
+| 2% compared with | More frauds blocked | Million USD | More wrong blocks | Break-even, USD of fraud per wrong block (95% interval) |
+| --- | ---: | ---: | ---: | ---: |
+| 70% | 752 | 180 | 951 | 189,757 (165,336 to 219,072) |
+| 50% | 562 | 126 | 911 | 138,394 (117,532 to 161,881) |
+| 31%, highest F1 | 411 | 89 | 875 | 101,488 (83,908 to 120,707) |
+
+- **The gain is large.** Against 70%, fraud that depends on analysts falls by 88%. For every 100 more customers wrongly blocked, 79 more frauds are stopped.
+- **It holds every day.** On each of the 17 days, 2% stops more fraud than 70%.
+- **When 70% would be better.** If analysts catch 90% of fraud, a wrong block must cost more than USD 18,976. At 99% it is USD 1,898, and at 99.9% USD 190.
+
+![Threshold optimisation](../reports/figures/m5_13_threshold_exchange.png)
+
+**Choosing the threshold again each day.** The same rule can run daily on all payments with a known label. With labels known after 24 hours, it blocks another USD 13.4 million of fraud and 806 more legitimate payments. This depends on fast labels:
+
+| Labels known after | Fraud not blocked, million USD | Wrong blocks | Break-even against fixed 2%, USD |
+| --- | ---: | ---: | ---: |
+| 24 h | 11.2 | 1,785 | 16,632 |
+| 72 h | 13.3 | 3,340 | 4,784 |
+| 168 h | 7.5 | 6,615 | 3,027 |
+
+Card disputes can take weeks, so we keep the fixed 2% and list the daily version as a next step.
+
+**What did not help.** We also tried two other ideas on development days only. Training XGBoost again each day on newer data gave almost the same ranking on three days (AP 0.928, 0.955 and 0.927, against 0.928, 0.956 and 0.923). Using the amount together with the score to decide who to block did not stop more fraud at the same number of wrong blocks. The ranking is already good, so the gain is in the threshold.
+
+**Limits.**
+- The rule was fixed on validation before this comparison ran. However, we had already seen on test that a lower threshold costs less, so test is not fully independent evidence. The split by day is new.
+- PaySim amounts are very large (USD 1.6 million per fraud on average). Break-even values shrink with the amounts. With amounts 1,000 times smaller and 90% analyst accuracy, the break-even cost of a wrong block is about USD 19, close to our assumed USD 15. A real shop must choose the threshold again on its own data.
+- The amounts and labels are simulated, so this is evidence on the project data, not on a real company.
+
+Reproduce with `python -m src.models.threshold_exchange`. Results are in `reports/threshold_exchange_v3.json`.
