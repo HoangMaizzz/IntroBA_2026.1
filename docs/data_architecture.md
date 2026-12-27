@@ -26,7 +26,7 @@ flowchart LR
   E --> F["Artifacts and calibrated scores"]
   F --> H["FastAPI scoring"]
   F --> G["Queue simulation and staffing"]
-  G --> R["Optimal routing: OTP and analyst per hour"]
+  G --> R["Routing advice (experimental)"]
   R -.->|"routing_policy.json"| H
   H --> I["SQLite prediction log and review queue"]
   I --> J["Streamlit analyst console"]
@@ -36,7 +36,7 @@ flowchart LR
   K -->|"operate level"| G
 ```
 
-The capacity analysis uses the same transactions and score order as model evaluation to estimate how many analysts are needed by hour. The deployed policy orders the review queue by expected loss and applies a step-up OTP when a case expires. The [optimised policy](optimal_routing.md) uses both at once. Net USD saved per analyst-hour is the main operating KPI. Analyst speed, costs and response to OTP are assumptions of the group.
+The capacity analysis uses the same transactions and score order as model evaluation to estimate how many analysts are needed by hour. The deployed policy orders the review queue by expected loss and applies a step-up OTP when a case expires. Net USD saved per analyst-hour is the main operating KPI. Analyst speed, costs and response to OTP are assumptions of the group.
 
 ## Components
 
@@ -44,7 +44,7 @@ The capacity analysis uses the same transactions and score order as model evalua
 | --- | --- | --- | --- |
 | Scoring | One payment, known before approval | Calibrated probability, decision, reasons, suggested route | `app/api/` |
 | Decision policy | Probability and two thresholds | Approve, review or block | `artifacts/champion.json` |
-| Routing optimiser | Probabilities, amounts, analysts per hour | OTP and analyst cases, staffing | `src/ops/optimal_routing.py` |
+| Routing advice (experimental, does not change decisions) | Probabilities, amounts, analysts per hour | OTP and analyst cases, staffing | `src/ops/optimal_routing.py` |
 | Analyst console | Review queue | Dispositions, with SHAP reasons | `app/ui/` |
 | Monitoring | Scores, features, delayed labels, queue history | Level per window: info, operate, investigate, retrain | `src/monitoring/` |
 

@@ -24,7 +24,7 @@ The rows below are team assumptions from `OpsConfig` in `src/config.py`.
 | Staffing cost | 25 USD per analyst-hour | Hourly cost includes idle scheduled time | fixed |
 | Analyst probability of catching a fraud in review | 0.9 | Represents errors in manual review | 0.8, 0.9, 1.0 |
 | Review SLA | 4 hours | A queued case goes to fallback once its wait exceeds this duration | 2, 4, 8 |
-| OTP probability of stopping a fraud | 0.7 | Represents how many frauds are stopped by fallback | 0.5, 0.7, 0.9 |
+| One-time password (OTP) probability of stopping a fraud | 0.7 | Represents how many frauds are stopped by fallback | 0.5, 0.7, 0.9 |
 | Friction of OTP for a legitimate customer | 1 USD per challenge | Charges for customer friction | fixed |
 
 Each PaySim step is one hour. Reaching the block threshold takes precedence over review. In an hour, arrivals enter the queue, cases past their SLA leave for fallback, and analysts draw at most their staffed capacity. Ties follow arrival order. The four priorities are FIFO, calibrated probability, expected loss `p × (amount + chargeback fee)`, and expected net value `p × (amount + chargeback fee) × analyst catch rate − manual review cost`. Catch rate and review cost are constant across cases here, so expected net value and expected loss yield the same ordering at a positive catch rate.
@@ -63,7 +63,3 @@ The replay uses 992,823 validation, 1,001,386 test and 575,590 OOT payments. Pri
 Reproduce with `python -m src.ops.run_capacity`, then `python -m src.business.kpi_tree`. Outputs are `reports/ops_capacity_v3.json`, `artifacts/ops_policy.json` and the figures above. The JSON also holds scenario results and a range over 20 random seeds.
 
 See the [decision memo](decision_memo.md) and the [score audit](../reports/score_source_check.json).
-
-## Proposal for later: OTP and analysts together
-
-This report describes the deployed queue, where an OTP is only a fallback. The [optimised action policy](optimal_routing.md) compares two ways to send the OTP at once. Sending it to every reviewed customer lowers simulated operating cost by 31% on test with the same 13 analysts, if the OTP stops 35% of the frauds analysts miss. That rate is assumed, so a pilot has to measure it first.

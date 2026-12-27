@@ -7,13 +7,12 @@ flowchart TD
     Outcome["Net USD saved per analyst-hour"]
     Outcome --> Loss["Missed fraud loss"]
     Outcome --> Review["Review and staffing cost"]
-    Outcome --> Customer["False-block and OTP friction"]
+    Outcome --> Customer["Customer friction"]
     Loss --> Count["Fraud recall and value recall at k"]
     Review --> Queue["Review rate, p95 wait, SLA breaches"]
     Customer --> Guard["Auto-block FPR"]
     Priority["Lever: priority rule"] --> Loss
     Staffing["Lever: analyst headcount and review threshold"] --> Review
-    OTP["Lever: OTP fallback"] --> Customer
     Block["Main optimised lever: block threshold"] --> Guard
     Block --> Loss
 ```
@@ -35,4 +34,4 @@ The model-only KPI results use the replay of the deployed model and its approve-
 
 The validation-selected policy produces a simulated queue wait p95 of **5 hours** and **USD 2,254 of extra net savings per analyst-hour against no analysts** on test. Read the KPI alongside the SLA breach rate and assumptions before applying it to staffing (reports/kpi_tree.json, reports/ops_capacity_v3.json).
 
-The block threshold is the lever we optimised. Compared with 70% on the 17 days after validation, fraud that depends on an analyst falls by 88%, from USD 205 million to USD 24.6 million. The price is 951 more legitimate payments blocked, 0.06% of the total. See [section 11 of the modeling report](../modeling_report.md#11-threshold-optimisation-measured-on-the-data). Sending an [OTP to reviewed customers](../optimal_routing.md) is a proposal that needs a pilot.
+The block threshold is the lever we optimised. Compared with 70% on the 17 days after validation, fraud that depends on an analyst falls by 88%, from USD 205 million to USD 24.6 million. The price is 951 more legitimate payments blocked, 0.06% of the total. See [section 10 of the modeling report](../modeling_report.md#10-threshold-optimisation-measured-on-the-data). The [adaptive version](../modeling_report.md#11-extension-an-adaptive-threshold) chooses it again each day and is the next extension.

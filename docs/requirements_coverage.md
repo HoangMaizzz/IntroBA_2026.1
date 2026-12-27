@@ -40,17 +40,17 @@ This page checks each task in the [brief](project_brief.md) against the reposito
 
 ## Beyond the brief
 
-- **Robust block threshold.** Minimax regret on validation chooses the threshold that stays close to the best cost under 16 combinations of analyst accuracy and false-block cost. It moved from 70% to 2%. This is the main optimisation of the project, and labels and amounts alone support it. Compared with 70% on the 17 days after validation, fraud that depends on an analyst falls by 88%, from USD 205 million to USD 24.6 million. The price is 951 more legitimate payments blocked, 0.06% of the total. See sections 3 and 11 of the [modeling report](modeling_report.md).
+- **Robust block threshold.** Minimax regret on validation chooses the threshold that stays close to the best cost under 16 combinations of analyst accuracy and false-block cost. It moved from 70% to 2%. This is the main optimisation of the project, and labels and amounts alone support it. Compared with 70% on the 17 days after validation, fraud that depends on an analyst falls by 88%, from USD 205 million to USD 24.6 million. The price is 951 more legitimate payments blocked, 0.06% of the total. See sections 3 and 10 of the [modeling report](modeling_report.md).
 - **Cost-sensitive learning and SHAP for the blend.** See sections 8 and 9 of the modeling report. Weighting frauds by amount helped on test and hurt on out-of-time data, so it was not deployed. The report says so.
 - **Drill with adaptive fraudsters.** See the monitoring report.
-- **Two proposals for later.** Choosing the block threshold again each day was tested and works best with labels known within a day. An OTP for reviewed customers looks useful in simulation, but its gain rests on an assumed rate, so it needs a pilot. See the [routing document](optimal_routing.md).
+- **Adaptive block threshold.** The same rule can choose the threshold again each day. In a replay over 17 days it leaves USD 11.2 million of fraud to analysts instead of USD 24.6 million, for 806 more wrong blocks. It needs labels within about a day, so the deployed threshold stays fixed. See section 11 of the modeling report.
 
 ## Limits
 
 - Amounts and frauds come from a simulator. All savings are simulated.
 - Part of the ranking quality comes from our own synthetic history. In a like-for-like test, AP is 0.909 with those columns and 0.840 without them.
 - The model depends on amount and balance. When fraudsters halve their payments, automatic blocking falls from 96% to 86%, although 99% are still flagged.
-- Analyst accuracy, OTP effectiveness and costs are team assumptions. Section 3 of the modeling report gives sources for the costs and limits, and shows how thresholds and cost change with each one. The block threshold is 2%, so that the result holds when analysts miss some frauds. About half of the blocks hit legitimate customers (521 on test, 0.05%).
+- Analyst accuracy and costs are team assumptions, and so is the one-time code that the queue simulation sends after four hours. Section 3 of the modeling report gives sources for the costs and limits, and shows how thresholds and cost change with each one. The block threshold is 2%, so that the result holds when analysts miss some frauds. About half of the blocks hit legitimate customers (521 on test, 0.05%).
 
 ## Still to do
 
