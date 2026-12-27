@@ -407,7 +407,7 @@ Fraud that is not blocked automatically is not lost. Nearly all of it goes to an
 | 31%, highest F1 | 411 | 89 | 875 | 101,488 (83,908 to 120,707) |
 
 - **The gain is large.** Against 70%, fraud that depends on analysts falls by 88%. For every 100 more customers wrongly blocked, 79 more frauds are stopped.
-- **It holds every day.** On each of the 17 days, 2% stops more fraud than 70%.
+- **It holds every day.** A lower threshold always stops at least as much fraud, so the test is the exchange rate. On the weakest of the 17 days, each extra wrong block still stops USD 56,577 of fraud.
 - **When 70% would be better.** If analysts catch 90% of fraud, a wrong block must cost more than USD 18,976. At 99% it is USD 1,898, and at 99.9% USD 190.
 
 ![Threshold optimisation](../reports/figures/m5_13_threshold_exchange.png)
