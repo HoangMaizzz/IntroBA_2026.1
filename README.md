@@ -49,7 +49,7 @@ uv sync                          # recommended
 ### Run
 
 ```bash
-python run_pipeline.py --list                 # show the 18 stages
+python run_pipeline.py --list                 # show the 19 stages
 python run_pipeline.py                        # run all stages
 python run_pipeline.py --to-step 4            # stop after feature building
 python run_pipeline.py --from-step 6          # resume from model training
@@ -77,6 +77,7 @@ If a stage fails, the runner prints the stage number and the exact `--from-step`
 | 16 | run_oot_monitoring | `src/monitoring/run_oot_monitoring.py` |
 | 17 | ablation: value of each feature group | `src/models/ablation.py` |
 | 18 | cost_sensitive: weighting by amount | `src/models/cost_sensitive.py` |
+| 19 | threshold_exchange: block threshold measured with labels and amounts | `src/models/threshold_exchange.py` |
 
 The [analyst capacity analysis](docs/ops_capacity.md) evaluates the deployed model
 after confirming that its scores align with the corresponding feature rows.
@@ -149,7 +150,7 @@ See the [data architecture](docs/data_architecture.md) for the Bronze, Silver, G
 │   ├── cleaning_report.md            # Module 3
 │   ├── feature_engineering_report.md # Module 4
 │   ├── modeling_report.md            # Module 5
-│   ├── optimal_routing.md            # Optimised use of OTP and analysts
+│   ├── optimal_routing.md            # Proposal: OTP and analysts together
 │   ├── monitoring_report.md          # Module 7
 │   ├── requirements_coverage.md      # Brief, requirement by requirement
 │   ├── final_report.tex              # Module 8 (LaTeX final technical & business report)
@@ -178,7 +179,7 @@ See the [data architecture](docs/data_architecture.md) for the Bronze, Silver, G
 | 2. EDA | `src/eda/run_eda.py`, `docs/eda_report.md` |
 | 3. Cleaning and split | `src/data/clean.py`, `docs/cleaning_report.md` |
 | 4. Feature engineering and imbalance | `src/features/build_features.py`, `src/features/imbalance_benchmark.py`, `docs/feature_engineering_report.md` |
-| 5. Modeling | `src/models/train_classical.py`, `train_dl.py`, `evaluate_and_explain.py`, `benchmark_replay.py`, `docs/modeling_report.md`, `src/ops/optimal_routing.py`, `docs/optimal_routing.md` |
+| 5. Modeling | `src/models/train_classical.py`, `train_dl.py`, `evaluate_and_explain.py`, `benchmark_replay.py`, `threshold_exchange.py`, `docs/modeling_report.md`, `src/ops/optimal_routing.py`, `docs/optimal_routing.md` |
 | 6. Deployment | `app/`, `Dockerfile`, `docker-compose.yml` |
 | 7. Monitoring | `src/monitoring/run_oot_monitoring.py`, `docs/monitoring_report.md` |
 | 8. Final report | `docs/final_report.tex`, `docs/presentation_slide_outline.md` |
@@ -188,7 +189,9 @@ See the [data architecture](docs/data_architecture.md) for the Bronze, Silver, G
 - **Module 2 (Exploratory Data Analysis):** Complete. Fraud by type, channel, device, location and time, hypothesis tests, RFM, and a log of 12 findings.
 - **Module 3 (Data Cleaning & Split):** Complete. No missing values left, no fraud row lost, time-based split.
 - **Module 4 (Feature Engineering & Imbalance):** Complete. 49 features known before approval, four imbalance strategies compared.
-- **Module 5 (Modeling):** Complete. Test AP is 0.940 for the deployed blend, 0.939 for LightGBM, 0.930 for XGBoost, 0.891 for the network, 0.845 for Random Forest and 0.626 for Logistic Regression. Includes calibration, cost thresholds, SHAP, cost-sensitive learning and an ablation of the cost assumptions that moved the block threshold from 70% to 2%, and a [study of OTP and analyst use](docs/optimal_routing.md): an OTP for every reviewed customer lowers simulated operating cost by 31% on test under our OTP assumption.
+- **Module 5 (Modeling):** Complete. Test AP is 0.940 for the deployed blend, 0.939 for LightGBM, 0.930 for XGBoost, 0.891 for the network, 0.845 for Random Forest and 0.626 for Logistic Regression. Includes calibration, cost thresholds, SHAP, cost-sensitive learning and an ablation of the cost assumptions.
+  - **Main optimisation:** the block threshold moved from 70% to 2%. Compared with 70% on the 17 days after validation, fraud that depends on an analyst falls by 88%, from USD 205 million to USD 24.6 million. The price is 951 more legitimate payments blocked, 0.06% of the total. It is [measured with labels and amounts only](docs/modeling_report.md#11-threshold-optimisation-measured-on-the-data).
+  - **Proposals for later:** choosing the threshold again each day, and an [OTP for reviewed customers](docs/optimal_routing.md), which needs a pilot first.
 - **Module 6 (Containerized Deployment — FastAPI + Streamlit):** Complete — local Docker Compose serving `XGBoost` + `TabularResNet ONNX` + SQLite review queue.
 - **Module 7 (Model Monitoring):** Complete — 15 out-of-time windows with the deployed model, drift corrected for traffic, AP compared at equal fraud rates, a tested retraining rule and an Evidently report ([monitoring report](docs/monitoring_report.md)).
 - **Module 8 (Risk Policy & Final Report):** In progress — [decision memo](docs/decision_memo.md) and [pilot plan](docs/pilot_ab.md) are ready. The LaTeX report and the slide outline still carry older numbers and need an update before submission.

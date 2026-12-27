@@ -19,7 +19,7 @@ Use Python 3.12 and the project requirements for the training and analytics pipe
 
 ```powershell
 $env:RAW_DATA_PATH = "data/raw/PS_20174392719_1491204439457_log.csv"
-python run_pipeline.py --list          # 18 stages
+python run_pipeline.py --list          # 19 stages
 python run_pipeline.py                 # all stages, about 2.5 hours on 4 CPU cores
 python -m src.eda.hypothesis_tests
 python -m src.eda.run_rfm
@@ -40,8 +40,8 @@ Run stages 9 to 12 and `python -m scripts.make_serving_examples` in the serving 
 | Comparison of the seven saved models | [Benchmark replay](../reports/benchmark_replay_v3.json) |
 | Other blends, with LightGBM | [Section 2 of the modeling report](modeling_report.md#why-not-blend-xgboost-with-lightgbm), [results](../reports/blend_candidates_v3.json) |
 | Training run | [Training summary](../reports/modeling_summary.json) |
-| Threshold optimisation, measured on the data | [Section 11 of the modeling report](modeling_report.md#11-threshold-optimisation-measured-on-the-data), [results](../reports/threshold_exchange_v3.json) |
-| Optimised use of OTP and analysts | [Routing document](optimal_routing.md), [results](../reports/optimal_routing_v3.json) |
+| **Main optimisation:** block threshold, measured on the data | [Section 11 of the modeling report](modeling_report.md#11-threshold-optimisation-measured-on-the-data), [results](../reports/threshold_exchange_v3.json) |
+| Proposal for later: OTP and analysts together | [Routing document](optimal_routing.md), [results](../reports/optimal_routing_v3.json) |
 | Coverage of the project brief | [Checklist](requirements_coverage.md) |
 | Serving score provenance, guardrails and policy costs | [Serving evaluation](../reports/score_source_check.json) |
 | Precision and recall, confusion matrices, cumulative gain | [Operating evidence](../reports/decision_evidence_v3.json) |

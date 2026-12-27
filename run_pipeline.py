@@ -34,6 +34,7 @@ STAGES = [
     (16, "run_oot_monitoring", "src.monitoring.run_oot_monitoring"),
     (17, "ablation", "src.models.ablation"),
     (18, "cost_sensitive", "src.models.cost_sensitive"),
+    (19, "threshold_exchange", "src.models.threshold_exchange"),
 ]
 
 

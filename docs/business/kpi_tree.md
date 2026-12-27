@@ -14,8 +14,8 @@ flowchart TD
     Priority["Lever: priority rule"] --> Loss
     Staffing["Lever: analyst headcount and review threshold"] --> Review
     OTP["Lever: OTP fallback"] --> Customer
-    Routing["Lever: hourly choice of OTP and analyst"] --> Loss
-    Block["Lever: block threshold"] --> Guard
+    Block["Main optimised lever: block threshold"] --> Guard
+    Block --> Loss
 ```
 
 ## KPI definitions
@@ -35,4 +35,4 @@ The model-only KPI results use the replay of the deployed model and its approve-
 
 The validation-selected policy produces a simulated queue wait p95 of **5 hours** and **USD 2,254 of extra net savings per analyst-hour against no analysts** on test. Read the KPI alongside the SLA breach rate and assumptions before applying it to staffing (reports/kpi_tree.json, reports/ops_capacity_v3.json).
 
-The [optimised action policy](../optimal_routing.md) works on the same outcome. It chooses OTP and analyst cases each hour to maximise expected USD saved. Sending an OTP to every reviewed customer turned out to be cheaper.
+The block threshold is the lever we optimised. Compared with 70% on the 17 days after validation, fraud that depends on an analyst falls by 88%, from USD 205 million to USD 24.6 million. The price is 951 more legitimate payments blocked, 0.06% of the total. See [section 11 of the modeling report](../modeling_report.md#11-threshold-optimisation-measured-on-the-data). Sending an [OTP to reviewed customers](../optimal_routing.md) is a proposal that needs a pilot.

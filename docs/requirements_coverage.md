@@ -40,10 +40,10 @@ This page checks each task in the [brief](project_brief.md) against the reposito
 
 ## Beyond the brief
 
-- **Robust block threshold.** Minimax regret on validation chooses the threshold that stays close to the best cost under 16 combinations of analyst accuracy and false-block cost. It moved from 70% to 2%. See section 3 of the [modeling report](modeling_report.md).
-- **Optimised action policy.** A small optimisation decides each hour who gets an OTP and who also gets an analyst. With the new block threshold, a simpler rule (an OTP for every reviewed customer) is cheaper, and the report says so. See the [routing document](optimal_routing.md).
+- **Robust block threshold.** Minimax regret on validation chooses the threshold that stays close to the best cost under 16 combinations of analyst accuracy and false-block cost. It moved from 70% to 2%. This is the main optimisation of the project, and labels and amounts alone support it. Compared with 70% on the 17 days after validation, fraud that depends on an analyst falls by 88%, from USD 205 million to USD 24.6 million. The price is 951 more legitimate payments blocked, 0.06% of the total. See sections 3 and 11 of the [modeling report](modeling_report.md).
 - **Cost-sensitive learning and SHAP for the blend.** See sections 8 and 9 of the modeling report. Weighting frauds by amount helped on test and hurt on out-of-time data, so it was not deployed. The report says so.
 - **Drill with adaptive fraudsters.** See the monitoring report.
+- **Two proposals for later.** Choosing the block threshold again each day was tested and works best with labels known within a day. An OTP for reviewed customers looks useful in simulation, but its gain rests on an assumed rate, so it needs a pilot. See the [routing document](optimal_routing.md).
 
 ## Limits
 

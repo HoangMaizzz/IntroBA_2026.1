@@ -4,9 +4,9 @@
 
 - **Deployed model:** a blend of 80% XGBoost and 20% TabularResNet, a small neural network. It has the lowest validation cost of the seven saved models, within the limits of 5% reviews and 1% false blocks.
 - **Test result:** average precision (AP) **0.940** at a fraud rate of 0.0675%. It flags all 676 frauds and blocks 643 of them automatically. It sends 0.97% of payments to review and wrongly blocks 521 of 1,000,710 legitimate payments (0.05%).
-- **Block threshold:** 2%, chosen on validation to stay close to the best cost whether or not analysts are perfect. The first choice, 70%, assumed that they never miss a fraud. See section 3.
+- **Main optimisation, the block threshold:** 2%, chosen on validation to stay close to the best cost whether or not analysts are perfect. Compared with 70% on the 17 days after validation, fraud that depends on an analyst falls by 88%, from USD 205 million to USD 24.6 million. The price is 951 more legitimate payments blocked, 0.06% of the total. See sections 3 and 11.
 - **What the synthetic history adds:** in a like-for-like test, AP is 0.909 with it and 0.840 without it. This part of the result rests on our own assumptions. See section 7.
-- **Best next improvement:** send an OTP to every reviewed customer. It lowers simulated operating cost by 31% on test, if an OTP stops 35% of the frauds an analyst misses. See section 10.
+- **Proposals for later:** choose the threshold again each day, tested in section 11, if fraud labels arrive within a day. Send an OTP to reviewed customers, if a pilot shows that it stops frauds that analysts miss. That gain rests on an assumed rate, see section 10.
 - **Main weakness:** the model leans on amount and balance. When fraudsters halve their payments, automatic blocking falls from 96% to 86%. See the [monitoring report](monitoring_report.md).
 
 **How the data is used**
@@ -363,7 +363,9 @@ This comparison uses the 70% block threshold for the 100% rows, and thresholds t
 
 Reproduce with `python -m src.models.cost_sensitive`. Training takes about 40 minutes on 4 CPU cores and caches scores in `data/cost_sensitive/`.
 
-## 10. Optimised use of analysts and OTP
+## 10. Proposal: analysts and OTP together
+
+This is a proposal and not a proven gain. Our data has no OTP outcomes, so the result depends on an assumed rate.
 
 The deployed queue uses an OTP only when a case has waited too long. We tested two changes with the same 13 analysts, who catch 90% of the frauds they review. Simulated operating cost, with the block threshold at 2%:
 

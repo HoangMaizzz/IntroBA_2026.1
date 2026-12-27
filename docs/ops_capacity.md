@@ -64,6 +64,6 @@ Reproduce with `python -m src.ops.run_capacity`, then `python -m src.business.kp
 
 See the [decision memo](decision_memo.md) and the [score audit](../reports/score_source_check.json).
 
-## Next step: use OTP and analysts together
+## Proposal for later: OTP and analysts together
 
-This report describes the deployed queue, where an OTP is only a fallback. The [optimised action policy](optimal_routing.md) compares two ways to send the OTP at once. Sending it to every reviewed customer lowers simulated operating cost by 31% on test with the same 13 analysts, if the OTP stops 35% of the frauds analysts miss.
+This report describes the deployed queue, where an OTP is only a fallback. The [optimised action policy](optimal_routing.md) compares two ways to send the OTP at once. Sending it to every reviewed customer lowers simulated operating cost by 31% on test with the same 13 analysts, if the OTP stops 35% of the frauds analysts miss. That rate is assumed, so a pilot has to measure it first.

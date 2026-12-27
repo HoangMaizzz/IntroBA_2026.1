@@ -2,6 +2,8 @@
 
 **Decision.** Use the calibrated blend of XGBoost and TabularResNet. Review a payment from a fraud probability of **0.0245%** and block it from **2%**. Both thresholds were chosen on validation. The block threshold was 70% at first. We lowered it after a study of the cost assumptions showed that 70% is right only if analysts never miss a fraud. By then the test and OOT results had been seen, so the pilot has to confirm it. See section 3 of the [modeling report](modeling_report.md#decision-block-from-2-instead-of-70).
 
+**Why 2%.** Compared with 70% on the 17 days after validation, fraud that depends on an analyst falls by 88%, from USD 205 million to USD 24.6 million. The price is 951 more legitimate payments blocked, 0.06% of the total. If analysts catch 90% of the frauds they see, 70% is better only when one wrong block costs more than about USD 19,000. That figure shrinks with the size of the payments, so a real shop must check it on its own data. See [section 11](modeling_report.md#11-threshold-optimisation-measured-on-the-data).
+
 | | Validation | Test | OOT |
 | --- | ---: | ---: | ---: |
 | Payments sent to review (limit 5%) | 1.09% | 0.97% | 1.17% |
@@ -21,9 +23,10 @@ OOT has ten times more fraud per payment, so its average precision cannot be com
 
 Values are for validation. B costs only about **USD 18,171** more than A over the 60 validation hours, so choose **B** if the 4-hour limit is a promise to customers. Test ended with **747** open cases for A and **44** for B.
 
-## Recommended next policy
+## Proposals to test later
 
-Send an OTP to every customer whose payment is reviewed. With the same 13 analysts, simulated operating cost falls from USD 0.62 million to USD 0.43 million on test, and it also falls on validation and OOT. The gain disappears if an OTP never stops a fraud that an analyst missed, so the pilot must measure that rate first. An hourly optimiser that also decides who sees an analyst does not beat this simpler rule. The demo keeps the current policy and shows the optimiser's advice as `suggested_route` in the API. Details are in the [routing document](optimal_routing.md).
+- **Choose the block threshold again each day.** In a replay with labels known after 24 hours, it left USD 11.2 million of fraud to analysts instead of USD 24.6 million, and blocked 806 more legitimate payments. With slower labels it blocks many more. Card disputes can take weeks, so the threshold stays fixed for now.
+- **Send an OTP to every reviewed customer.** Simulated operating cost falls by 31% on test, but only if an OTP stops 35% of the frauds an analyst misses. That rate is assumed and the gain disappears at 0%, so the pilot must measure it first. The API already returns this kind of advice as `suggested_route`, and the demo keeps the current policy. See the [routing document](optimal_routing.md).
 
 ## Assumptions and limits
 

@@ -1,8 +1,10 @@
-# Optimised action policy
+# Proposal: analysts and OTP together
+
+> **Status: a proposal, not part of the main result.** The data has no OTP outcomes, so every saving here depends on assumed rates. The main optimisation of the project is the block threshold, in [section 11 of the modeling report](modeling_report.md#11-threshold-optimisation-measured-on-the-data).
 
 **Question.** Each hour we have a limited number of analysts. Which payments should get an OTP, and which should also get an analyst, to save the most money?
 
-**Answer.** Send an OTP to every reviewed customer. With the same 13 analysts, this cuts simulated operating cost by 31% on test, 17% on validation and 27% on OOT. An hourly optimiser that also chooses who sees an analyst does **not** beat this simpler rule. Both assume that an OTP stops 35% of the frauds that an analyst misses. If it stops none, there is no gain.
+**Answer, under our assumptions.** Send an OTP to every reviewed customer. With the same 13 analysts, this cuts simulated operating cost by 31% on test, 17% on validation and 27% on OOT. An hourly optimiser that also chooses who sees an analyst does **not** beat this simpler rule. Both assume that an OTP stops 35% of the frauds that an analyst misses. If it stops none, there is no gain.
 
 **What changed.** An earlier version blocked payments from 70%, and the optimiser then cut test cost by 33%. The block threshold is now 2% (see section 3 of the [modeling report](modeling_report.md#decision-block-from-2-instead-of-70)). Fewer large frauds reach analysts, so there is less left for the optimiser to save. The total is still much lower: on test the deployed queue costs USD 0.62 million instead of USD 4.01 million.
 
