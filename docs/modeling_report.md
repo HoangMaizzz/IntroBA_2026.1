@@ -39,11 +39,33 @@ Thresholds are chosen on validation and then fixed. To compare models fairly, ev
 
 - **Boosted trees win.** XGBoost, LightGBM and the blend are close, and their intervals overlap. The linear model and the single tree are far behind.
 - **The network adds little.** Its AP alone is 0.891. The blend has a higher AP than calibrated XGBoost (0.940 against 0.930), but XGBoost before calibration already reaches 0.943. Calibration gives many payments the same score, and the network mainly breaks those ties. The practical gain is fewer reviews: 1.04% of payments on test against 1.43%.
-- **LightGBM is not a candidate for deployment.** The API runs XGBoost and the network only, to stay light enough for the free hosting plan. LightGBM would not win on cost either.
+- **LightGBM is not deployed.** Its validation cost is higher than that of XGBoost. We also tested it inside the blend, see below.
 - **Focal loss beats weighted cross-entropy** for the network: test AP 0.891 against 0.873 in the training run. The second network was not saved, so it is not in the table.
 
 ![Precision-recall curves](../reports/figures/m5_01_pr_curves_and_auc_pr.png)
 ![Network training and calibration](../reports/figures/m5_02_dl_training_and_calibration.png)
+
+### Why not blend XGBoost with LightGBM?
+
+They have the highest AP of the single models, so we tested the pair, and all three models together. Every candidate follows the same steps as the current blend: calibration out of fold, weights with the highest validation AP, and thresholds chosen on validation. We repeated this with five different calibration folds. The table shows the median. Costs are in USD, for analysts who catch 100% or 90% of the frauds they review.
+
+| Candidate | Val AP | Val cost, 100% | Val cost, 90% | Test AP | Test cost, 100% | Test cost, 90% | OOT cost, 90% |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| XGBoost | 0.9428 | 92,654 | 252,042 | 0.9304 | 57,548 | 653,969 | 2,349,303 |
+| LightGBM | 0.9447 | 154,348 | 316,178 | 0.9391 | 67,526 | 600,229 | 2,419,661 |
+| **XGBoost + network (current)** | 0.9472 | 81,777 | 239,717 | 0.9396 | 36,220 | 605,578 | 2,336,596 |
+| LightGBM + network | 0.9494 | 100,277 | 251,283 | 0.9445 | 41,396 | 566,041 | 2,382,883 |
+| XGBoost + LightGBM | 0.9504 | 106,478 | 258,043 | 0.9442 | 74,658 | 629,916 | 1,935,574 |
+| All three | 0.9510 | 90,360 | 237,395 | 0.9458 | 38,455 | 584,339 | 2,149,527 |
+
+- **XGBoost + LightGBM is not cheaper.** Its validation AP is slightly higher (+0.0025, 95% interval 0.0000 to 0.0050), but its validation cost is higher in all five repeats with perfect analysts and in four of five at 90%. It sends about twice as many payments to review (2.1% against 1.0%).
+- **The two are too alike.** Their scores on validation frauds have a rank correlation of 0.97. For XGBoost and the network it is 0.90, so the network adds more that is new.
+- **All three together is a tie.** It has the best validation AP (+0.0034, 0.0015 to 0.0056). On validation cost the current blend is ahead with perfect analysts (USD 81,777 against 90,360), and the three-model blend is ahead by about 1% at 90%. That difference is well inside the sampling error.
+- **What test and OOT show.** They were not used to choose. All three together has a higher AP on test and a lower one on OOT. XGBoost + LightGBM costs more on test and less on OOT, where it misses 1 fraud instead of 8.
+
+**Decision: keep the current blend.** No candidate is clearly better on validation, and LightGBM would add a third model and one more library to the API. The blend of all three is the first one to try if more validation data becomes available.
+
+These costs come from the training-run scores with out-of-fold calibration, so they differ from the deployed values in section 3. Reproduce with `python -m src.models.blend_candidates` (about 5 minutes, needs the scores of stages 6 and 7). Results are in `reports/blend_candidates_v3.json`.
 
 ## 3. Choice by business cost
 

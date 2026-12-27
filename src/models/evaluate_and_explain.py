@@ -190,7 +190,7 @@ def evaluate_and_explain(
         npz = np.load(pred_p / f"{key}.npz")
         raw_preds[key] = {"val": npz["val"], "test": npz["test"], "oot": npz["oot"]}
 
-    best_gbdt_key = "xgb"  # the boosted model the API can load, used in the blend
+    best_gbdt_key = "xgb"  # used in the blend. blend_candidates.py tests the alternatives
 
     # Calibrate individual models via 5-fold OOF on Val
     calibrators: Dict[str, Any] = {}

@@ -38,6 +38,7 @@ Run stages 9 to 12 and `python -m scripts.make_serving_examples` in the serving 
 | Topic | Source |
 | --- | --- |
 | Comparison of the seven saved models | [Benchmark replay](../reports/benchmark_replay_v3.json) |
+| Other blends, with LightGBM | [Section 2 of the modeling report](modeling_report.md#why-not-blend-xgboost-with-lightgbm), [results](../reports/blend_candidates_v3.json) |
 | Training run | [Training summary](../reports/modeling_summary.json) |
 | Optimised use of OTP and analysts | [Routing document](optimal_routing.md), [results](../reports/optimal_routing_v3.json) |
 | Coverage of the project brief | [Checklist](requirements_coverage.md) |
