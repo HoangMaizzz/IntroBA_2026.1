@@ -1,34 +1,34 @@
 {
   "logreg": {
-    "tau_review": 0.000694,
-    "tau_block": 0.008414
+    "tau_review": 0.000528434748434877,
+    "tau_block": 0.7
   },
   "dt_shallow": {
-    "tau_review": 0.004553,
-    "tau_block": 0.018002
+    "tau_review": 0.0037766544651676253,
+    "tau_block": 0.018004258076460243
   },
   "rf": {
-    "tau_review": 0.000228,
-    "tau_block": 0.005202
+    "tau_review": 0.00015794418760877327,
+    "tau_block": 0.7
   },
   "xgb": {
-    "tau_review": 0.000375,
-    "tau_block": 0.7333
+    "tau_review": 9.082652134423252e-05,
+    "tau_block": 0.7
   },
   "lgbm": {
-    "tau_review": 0.000202,
-    "tau_block": 0.85
+    "tau_review": 5.795085767269355e-05,
+    "tau_block": 0.7
   },
   "dl_tabular_resnet_focal": {
-    "tau_review": 0.0005,
-    "tau_block": 0.65
+    "tau_review": 0.0001392757660167131,
+    "tau_block": 0.85
   },
   "dl_tabular_resnet_bce": {
-    "tau_review": 0.000154,
-    "tau_block": 0.7333
+    "tau_review": 0.00012439358129120537,
+    "tau_block": 0.85
   },
   "gbdt_dl_blend": {
-    "tau_review": 7.5e-05,
-    "tau_block": 0.65
+    "tau_review": 0.00032938380918199153,
+    "tau_block": 0.7
   }
 }

@@ -4,3 +4,8 @@ __pycache__/
 data/
 out_v2/
 .venv/
+
+# Per-model prediction dumps from training (large, rebuilt by stages 6 and 7)
+artifacts/preds/*
+!artifacts/preds/champion_calibrated.npz
+!artifacts/preds/serving_calibrated_v3.npz

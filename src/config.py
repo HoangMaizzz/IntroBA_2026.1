@@ -10,13 +10,13 @@ RANDOM_SEED: int = 42
 # On Kaggle set: FRAUD_OUT_ROOT=/kaggle/working, XGB_DEVICE=cuda,
 # RAW_DATA_PATH=/kaggle/input/datasets/rupakroy/online-payments-fraud-detection-dataset/PS_20174392719_1491204439457_log.csv
 OUT_ROOT: str = os.environ.get("FRAUD_OUT_ROOT", ".")
-DATA_VERSION: str = os.environ.get("DATA_VERSION", "v1")
+DATA_VERSION: str = os.environ.get("DATA_VERSION", "v3")
 XGB_DEVICE: str = os.environ.get("XGB_DEVICE", "cpu")
 RAW_DATA_PATH: str = os.environ.get(
     "RAW_DATA_PATH", "data/raw/PS_20174392719_1491204439457_log.csv"
 )
 
-# v1 keeps the current folders; v2+ go in a subfolder (data/processed/v2/)
+# v1 keeps the current folders; v3+ go in a subfolder (data/processed/v3/)
 _V: str = "" if DATA_VERSION == "v1" else f"/{DATA_VERSION}"
 
 ENRICHED_DATA_PATH: str = f"{OUT_ROOT}/data/synthetic{_V}/paysim_enriched.parquet"
@@ -33,6 +33,9 @@ DATA_QUALITY_REPORT_PATH: str = f"{OUT_ROOT}/docs/data_quality_report.md"
 
 # Module 3–5 Option B Two-Regime Chronological Split boundaries (from EDA Stage 7)
 TRAIN_MAX_STEP: int = 280
+# Last 40 hours of train. Early stopping, imbalance strategy and feature selection use this window,
+# so validation is read only for calibration, thresholds and the choice of the deployed model.
+TUNE_MIN_STEP: int = 241
 VAL_MAX_STEP: int = 340
 TEST_IN_REGIME_MAX_STEP: int = 400
 SPLIT_NAMES: Tuple[str, ...] = ("train", "val", "test_in_regime", "oot_drift_stream")
@@ -77,6 +80,9 @@ class OpsConfig:
     sla_hours: int = 4
     otp_fraud_stop_rate: float = 0.7
     otp_friction_usd: float = 1.0
+    # Share of the frauds an analyst misses that an extra OTP still stops. Half the
+    # stand-alone rate, because fraud that fools an analyst may also pass an OTP.
+    otp_after_review_stop_rate: float = 0.35
 
 
 # E-commerce country lookup: ISO-2 -> (country_name, market_weight, lat, lon)
@@ -96,23 +102,4 @@ COUNTRY_METADATA: Dict[str, Tuple[str, float, float, float]] = {
     "NG": ("Nigeria", 0.02, 9.0820, 8.6753),
     "RU": ("Russia", 0.02, 61.5240, 105.3188),
     "ID": ("Indonesia", 0.02, -0.7893, 113.9213),
-}
-
-# Fraud cross-border destination tilt weights (still allows legit cross-border orders)
-FRAUD_COUNTRY_TILT: Dict[str, float] = {
-    "US": 0.16,
-    "GB": 0.08,
-    "DE": 0.05,
-    "FR": 0.04,
-    "CA": 0.04,
-    "AU": 0.03,
-    "VN": 0.05,
-    "SG": 0.04,
-    "JP": 0.03,
-    "BR": 0.09,
-    "MX": 0.07,
-    "IN": 0.07,
-    "NG": 0.11,
-    "RU": 0.09,
-    "ID": 0.05,
 }

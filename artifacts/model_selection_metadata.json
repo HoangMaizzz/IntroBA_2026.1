@@ -1,22 +1,34 @@
 {
-  "data_version": "v2",
+  "data_version": "v3",
   "champion_model_key": "gbdt_dl_blend",
+  "champion_label": "Blend (80% XGBoost + 20% TabularResNet)",
+  "blend_weight_search_val_ap": {
+    "0.1": 0.92578,
+    "0.2": 0.93238,
+    "0.3": 0.93732,
+    "0.4": 0.94129,
+    "0.5": 0.9438,
+    "0.6": 0.94535,
+    "0.7": 0.94673,
+    "0.8": 0.9479,
+    "0.9": 0.94775
+  },
   "best_gbdt_key": "xgb",
   "dl_primary_key": "dl_tabular_resnet_focal",
   "blend_weights": {
-    "xgb": 0.2,
-    "dl_tabular_resnet_focal": 0.8
+    "xgb": 0.8,
+    "dl_tabular_resnet_focal": 0.2
   },
   "champion_thresholds": {
-    "tau_review": 7.5e-05,
-    "tau_block": 0.65
+    "tau_review": 0.00032938380918199153,
+    "tau_block": 0.7
   },
   "best_gbdt_thresholds": {
-    "tau_review": 0.000375,
-    "tau_block": 0.7333
+    "tau_review": 9.082652134423252e-05,
+    "tau_block": 0.7
   },
   "dl_thresholds": {
-    "tau_review": 0.0005,
-    "tau_block": 0.65
+    "tau_review": 0.0001392757660167131,
+    "tau_block": 0.85
   }
 }

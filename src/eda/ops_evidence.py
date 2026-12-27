@@ -62,7 +62,7 @@ def collect_eda_evidence(processed_dir: Path, figures_dir: Path) -> dict:
         ):
             ax.legend()
             ax.grid(alpha=0.2)
-            fig.text(0.11, 0.02, "Source: validation and in-regime test cleaned PaySim splits (v2)", fontsize=8)
+            fig.text(0.11, 0.02, "Source: validation and in-regime test cleaned PaySim splits (v3)", fontsize=8)
             fig.tight_layout(rect=(0, 0.05, 1, 1))
             fig.savefig(figures_dir / filename, dpi=160)
     finally:

@@ -14,7 +14,7 @@ flowchart LR
 
 ## Inputs and business assumptions
 
-The v2 champion contract in `reports/modeling_summary.json` specifies the thresholds. The simulation joins the saved calibrated scores in `artifacts/preds/champion_calibrated.npz` to the step, amount and fraud label in the same feature Parquet order that the model used. It stops before writing results if the split lengths or the test AP rounding to three decimals disagree with the contract. When the original targets archive is present, matching vectors provide an additional check on order.
+The simulation reads the saved scores of the deployed model (`artifacts/preds/serving_calibrated_v3.npz`) and the thresholds in `artifacts/champion.json`. It joins them to the step, amount and fraud label in the same row order. It stops before writing results if the rows or the test AP do not match the scoring run.
 
 The rows below are team assumptions from `OpsConfig` in `src/config.py`.
 
@@ -37,22 +37,33 @@ The baseline approves every payment below the auto-block threshold and uses no s
 
 For each priority, sweep staffed headcount from zero to enough to review the busiest candidate hour immediately. Take the largest measured headcount where marginal **net** savings over the previous measured point exceed the analyst-hour cost. This threshold is conservative because net savings already includes payroll. Compare each candidate priority at its chosen headcount using validation net savings. Freeze priority and headcount for test and OOT. Test tables compare the four priorities at the same val-selected headcount. At zero analyst-hours, the ratio per analyst-hour is undefined and is emitted as JSON null.
 
-## Evidence and reproduction
+## Results
 
-From the repository root, generate the corresponding v2 features and run:
+The replay uses 992,823 validation, 1,001,386 test and 575,590 OOT payments. Priority and headcount are chosen on validation. The block threshold is 2%. It was 70% in an earlier version, when analysts received more of the large frauds and saved about 20 times as much on validation.
 
-```bash
-python -m src.ops.run_capacity --data-version v2
-python -m src.business.kpi_tree
-```
+| | A. Highest net savings | B. Meets the 4-hour limit |
+| --- | ---: | ---: |
+| Order of the queue | Highest probability first | First in, first out |
+| Analysts per hour | 13 | 27 |
+| Cases past four hours, validation / test / OOT | 47% / 36% / 10% | 0% / 0% / 0% |
+| 95th percentile wait, validation | 5 h | 3 h |
+| Net savings on validation, USD million | 1.134 | 1.116 |
+| Extra savings per analyst-hour against no analysts, validation / test | USD 271 / 2,254 | USD 119 / 1,092 |
+| Cases still open at the end of test | 747 | 44 |
 
-The capacity command generates `reports/ops_capacity_v2.json`, `artifacts/ops_policy.json`, and the three capacity and queue figures under `reports/figures/`. Use the report's test rows for the case count and USD comparison, the validation curve for marginal benefit above the recommended staffing, and its timeline for backlog and SLA breaches.
+![Net savings by staffing](../reports/figures/m6_10_capacity_curve.png)
+![Priority rules on test](../reports/figures/m6_11_priority_rules.png)
+![Queue by hour on test](../reports/figures/m6_12_queue_backlog_test.png)
 
-The release replay uses 992,823 validation, 1,001,386 test and 575,590 OOT rows. Test AP was 0.8667 for the deployed scoring path. The previous archive remains available for historical benchmarking.
+- **Order matters more than headcount.** With the riskiest cases first, 8 analysts already reach 98.7% of the best net savings. First in, first out needs 19 analysts to pass 98%.
+- **Probability and expected loss are equivalent here.** They differ by 3.6% on validation and 1.8% on test, with probability ahead on both. The demo queue sorts by expected loss, because a dollar value is easier for an analyst to read.
+- **Meeting the time limit is cheap.** Option B costs about USD 18,171 more over the 60 validation hours.
+- **Analyst accuracy matters most.** Net savings on validation move from USD 1.01 million at an 80% catch rate to USD 1.26 million at 100%. Speed, time limit and OTP rate change them by less than 2%.
 
-- A maximizes expected net savings. Validation selects expected-loss priority and 28 analysts. The validation SLA breach rate is 41.21% and P95 wait is five hours.
-- B maximizes expected net savings while requiring validation P95 wait at or below four hours, no terminal backlog and at most 10% SLA breaches. Validation selects FIFO and 50 analysts with 0% breaches and P95 wait of three hours.
-- Incremental savings subtract the zero-analyst OTP policy. Validation incremental savings per staffed hour are USD 7,058 for A and USD 3,939 for B. Estimated validation cost of meeting the SLA is USD 39,288.
-- The simulation preserves end-of-period backlog. Compare unresolved reviews alongside observed breaches. Catch rates and costs are assumptions. Scenario sensitivity and the 20-seed P5–P95 range quantify selected assumptions.
+Reproduce with `python -m src.ops.run_capacity`, then `python -m src.business.kpi_tree`. Outputs are `reports/ops_capacity_v3.json`, `artifacts/ops_policy.json` and the figures above. The JSON also holds scenario results and a range over 20 random seeds.
 
-See the [decision memo](decision_memo.md), [scenario outputs](../reports/ops_capacity_v2.json) and [score audit](../reports/score_source_check.json).
+See the [decision memo](decision_memo.md) and the [score audit](../reports/score_source_check.json).
+
+## Next step: use OTP and analysts together
+
+This report describes the deployed queue, where an OTP is only a fallback. The [optimised action policy](optimal_routing.md) compares two ways to send the OTP at once. Sending it to every reviewed customer lowers simulated operating cost by 31% on test with the same 13 analysts, if the OTP stops 35% of the frauds analysts miss.

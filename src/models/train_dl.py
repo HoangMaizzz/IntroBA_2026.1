@@ -23,6 +23,7 @@ from src.config import (
     PREDS_DIR,
     PROCESSED_DATA_DIR,
     RANDOM_SEED,
+    TUNE_MIN_STEP,
 )
 from src.features.build_features import encode_categorical_indices, transform_for_dl_continuous
 from src.models.metrics_and_cost import compute_classification_metrics
@@ -97,7 +98,14 @@ def _train_one_dl_run(
     max_epochs: int = 16,
     patience: int = 4,
     batch_size: int = 4096,
+    legit_per_epoch: int = 1_000_000,
+    fixed_epochs: int | None = None,
 ) -> Tuple[TabularResNet, Dict[str, Any]]:
+    """Train one network. Each epoch sees every fraud and a new random draw of legitimate rows.
+
+    With `fixed_epochs` the run stops there and keeps the last weights. That is how the final
+    model is refitted on all of train after the tuning window has chosen the number of epochs.
+    """
     _set_seed(seed)
     model = TabularResNet(
         num_continuous=x_tr_cont.shape[1],
@@ -115,7 +123,9 @@ def _train_one_dl_run(
     x_tr_cont_t = torch.from_numpy(x_tr_cont).to(device)
     x_tr_cat_t = torch.from_numpy(x_tr_cat).to(device)
     y_tr_t = torch.from_numpy(y_tr.astype(np.float32)).to(device)
-    n_train = len(y_tr_t)
+    fraud_rows = torch.nonzero(y_tr_t == 1).squeeze(1)
+    legit_rows = torch.nonzero(y_tr_t == 0).squeeze(1)
+    n_train = len(fraud_rows) + min(legit_per_epoch, len(legit_rows))
 
     best_auc_pr = -1.0
     best_epoch = 0
@@ -124,12 +134,13 @@ def _train_one_dl_run(
     history_epochs: List[Dict[str, Any]] = []
     t_start = time.time()
 
-    for epoch in range(1, max_epochs + 1):
+    for epoch in range(1, (fixed_epochs or max_epochs) + 1):
         t_ep = time.time()
         model.train()
         running_loss = 0.0
         n_seen = 0
-        perm = torch.randperm(n_train, device=device)
+        drawn = legit_rows[torch.randperm(len(legit_rows), device=device)[:legit_per_epoch]]
+        perm = torch.cat([fraud_rows, drawn])[torch.randperm(n_train, device=device)]
         for start in range(0, n_train, batch_size):
             idx = perm[start : start + batch_size]
             xc = x_tr_cont_t[idx]
@@ -156,20 +167,20 @@ def _train_one_dl_run(
         ep_rec = {
             "epoch": epoch,
             "train_loss": round(train_loss, 6),
-            "val_auc_pr": val_met["auc_pr"],
-            "val_roc_auc": val_met["roc_auc"],
-            "val_brier": val_met["brier_score"],
+            "tuning_auc_pr": val_met["auc_pr"],
+            "tuning_roc_auc": val_met["roc_auc"],
+            "tuning_brier": val_met["brier_score"],
             "lr": round(float(optimizer.param_groups[0]["lr"]), 6),
             "epoch_seconds": ep_sec,
         }
         history_epochs.append(ep_rec)
         print(
             f"  [{run_name}] Epoch {epoch:02d}/{max_epochs} | "
-            f"loss={train_loss:.5f} | val_AUC_PR={val_met['auc_pr']:.5f} | "
-            f"val_ROC={val_met['roc_auc']:.5f} ({ep_sec}s)"
+            f"loss={train_loss:.5f} | tuning_AUC_PR={val_met['auc_pr']:.5f} | "
+            f"tuning_ROC={val_met['roc_auc']:.5f} ({ep_sec}s)"
         )
 
-        if val_met["auc_pr"] > best_auc_pr + 1e-5:
+        if fixed_epochs or val_met["auc_pr"] > best_auc_pr + 1e-5:
             best_auc_pr = val_met["auc_pr"]
             best_epoch = epoch
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
@@ -189,12 +200,26 @@ def _train_one_dl_run(
     run_info = {
         "run_name": run_name,
         "best_epoch": best_epoch,
-        "best_val_auc_pr": round(float(best_auc_pr), 5),
+        "best_tuning_auc_pr": round(float(best_auc_pr), 5),
         "total_train_seconds": round(time.time() - t_start, 2),
         "num_parameters": int(sum(p.numel() for p in model.parameters())),
         "epochs": history_epochs,
     }
     return model, run_info
+
+
+def _refit(tuned: TabularResNet, history: Dict[str, Any], criterion: nn.Module, x_cont, x_cat, y, tune,
+           cat_cardinalities, device: torch.device, seed: int) -> TabularResNet:
+    """Refit on all of train for the number of epochs that was best on the tuning window."""
+    del tuned
+    model, info = _train_one_dl_run(
+        run_name=history["run_name"] + "_refit", criterion=criterion, x_tr_cont=x_cont, x_tr_cat=x_cat, y_tr=y,
+        x_va_cont=x_cont[tune], x_va_cat=x_cat[tune], y_va=y[tune], cat_cardinalities=cat_cardinalities,
+        device=device, seed=seed, fixed_epochs=history["best_epoch"],
+    )
+    history["refit_seconds"] = info["total_train_seconds"]
+    history["total_train_seconds"] = round(history["total_train_seconds"] + info["total_train_seconds"], 2)
+    return model
 
 
 def train_dl_models(
@@ -232,6 +257,7 @@ def train_dl_models(
     x_tr_cont = transform_for_dl_continuous(train_df, scaler, feature_spec)
     x_tr_cat = encode_categorical_indices(train_df, feature_spec)
     y_tr = train_df["isFraud"].to_numpy(dtype=np.int8)
+    tune = (train_df["step"] >= TUNE_MIN_STEP).to_numpy()  # early stopping reads this window, not validation
 
     x_va_cont = transform_for_dl_continuous(val_df, scaler, feature_spec)
     x_va_cat = encode_categorical_indices(val_df, feature_spec)
@@ -254,16 +280,18 @@ def train_dl_models(
     model_focal, hist_focal = _train_one_dl_run(
         run_name="dl_tabular_resnet_focal",
         criterion=BinaryFocalLoss(alpha=0.75, gamma=2.0),
-        x_tr_cont=x_tr_cont,
-        x_tr_cat=x_tr_cat,
-        y_tr=y_tr,
-        x_va_cont=x_va_cont,
-        x_va_cat=x_va_cat,
-        y_va=y_va,
+        x_tr_cont=x_tr_cont[~tune],
+        x_tr_cat=x_tr_cat[~tune],
+        y_tr=y_tr[~tune],
+        x_va_cont=x_tr_cont[tune],
+        x_va_cat=x_tr_cat[tune],
+        y_va=y_tr[tune],
         cat_cardinalities=cat_cardinalities,
         device=device,
         seed=seed,
     )
+    model_focal = _refit(model_focal, hist_focal, BinaryFocalLoss(alpha=0.75, gamma=2.0), x_tr_cont, x_tr_cat, y_tr,
+                         tune, cat_cardinalities, device, seed)
     p_va_f = _predict_probs(model_focal, x_va_cont, x_va_cat, device)
     p_te_f = _predict_probs(model_focal, x_te_cont, x_te_cat, device)
     p_oo_f = _predict_probs(model_focal, x_oo_cont, x_oo_cat, device)
@@ -321,16 +349,17 @@ def train_dl_models(
     model_bce, hist_bce = _train_one_dl_run(
         run_name="dl_tabular_resnet_bce",
         criterion=bce_crit,
-        x_tr_cont=x_tr_cont,
-        x_tr_cat=x_tr_cat,
-        y_tr=y_tr,
-        x_va_cont=x_va_cont,
-        x_va_cat=x_va_cat,
-        y_va=y_va,
+        x_tr_cont=x_tr_cont[~tune],
+        x_tr_cat=x_tr_cat[~tune],
+        y_tr=y_tr[~tune],
+        x_va_cont=x_tr_cont[tune],
+        x_va_cat=x_tr_cat[tune],
+        y_va=y_tr[tune],
         cat_cardinalities=cat_cardinalities,
         device=device,
         seed=seed + 1,
     )
+    model_bce = _refit(model_bce, hist_bce, bce_crit, x_tr_cont, x_tr_cat, y_tr, tune, cat_cardinalities, device, seed + 1)
     p_va_b = _predict_probs(model_bce, x_va_cont, x_va_cat, device)
     p_te_b = _predict_probs(model_bce, x_te_cont, x_te_cat, device)
     p_oo_b = _predict_probs(model_bce, x_oo_cont, x_oo_cat, device)

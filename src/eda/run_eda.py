@@ -1,9 +1,9 @@
-"""Module 2: Standard, Downstream-Oriented Exploratory Data Analysis (EDA).
+"""Module 2: exploratory data analysis.
 
-Executes an 8-stage audit on the full enriched PaySim Parquet dataset and exports:
-  - 8 publication-quality figures in reports/figures/eda_01_*.png .. eda_08_*.png
-  - Structured quantitative summary in reports/eda_summary.json
-  - Downstream handoff report in docs/eda_report.md (serving Modules 3 through 8)
+Reads the full enriched data and writes:
+  - 9 figures in reports/figures/eda_01_*.png to eda_09_*.png
+  - Summary numbers in reports/eda_summary.json
+  - docs/eda_report.md, written by src/eda/eda_report.py
 """
 
 from __future__ import annotations
@@ -31,6 +31,10 @@ from src.config import (
     ENRICHED_DATA_PATH,
     RANDOM_SEED,
 )
+from src.data.generate_synthetic import P
+from src.eda.eda_report import write_eda_report
+
+MAX_SINGLE_AUC = P["max_single_auc"][0]
 
 sns.set_theme(style="whitegrid", context="notebook")
 plt.rcParams["figure.dpi"] = 140
@@ -233,7 +237,7 @@ def run_eda(
     axes[0].set_yticklabels(dq_labels)
     axes[0].invert_yaxis()
     axes[0].set_xlabel("Share of Dataset (%)")
-    axes[0].set_title("Stage 1: Data Quality Issues (Missing, Sentinels, Drift)")
+    axes[0].set_title("Rows with a data quality problem")
     for b, cnt, pct in zip(bars, dq_counts, dq_pcts):
         axes[0].text(
             b.get_width() + 0.03,
@@ -263,7 +267,7 @@ def run_eda(
     axes[1].set_yticklabels(c_names)
     axes[1].invert_yaxis()
     axes[1].set_xlabel("Unique Values (Log Scale)")
-    axes[1].set_title("Stage 1: Entity & Categorical Cardinality")
+    axes[1].set_title("Number of different values")
     for b, val in zip(bars2, c_vals):
         axes[1].text(
             b.get_width() * 1.15,
@@ -327,14 +331,14 @@ def run_eda(
     }
 
     # Chart 02: Imbalance & Type Exposure
-    fig, axes = plt.subplots(1, 2, figsize=(13, 4.8))
+    fig, axes = plt.subplots(1, 3, figsize=(16, 4.8))
     x = np.arange(len(type_grp))
     bars_cnt = axes[0].bar(x, type_grp["tx_count"], color="#4A5568", alpha=0.85, label="Total Tx")
     axes[0].set_yscale("log")
     axes[0].set_xticks(x)
     axes[0].set_xticklabels(type_grp["type"])
-    axes[0].set_ylabel("Transaction Count (Log Scale)")
-    axes[0].set_title("Stage 2: Volume & Fraud Rate by Transaction Type")
+    axes[0].set_ylabel("Payments (log scale)")
+    axes[0].set_title("Payments, frauds and fraud rate by type")
     for b, fr, fc in zip(bars_cnt, type_grp["fraud_rate_pct"], type_grp["fraud_count"]):
         axes[0].text(
             b.get_x() + b.get_width() / 2,
@@ -365,37 +369,14 @@ def run_eda(
         .sum()
         .reindex(amt_labels, fill_value=0.0)
     )
-    ax2_twin = axes[1].twinx()
-    b_dol = axes[1].bar(
-        np.arange(len(amt_labels)),
-        fraud_dollar_bracket.to_numpy() / 1e9,
-        color="#DD6B20",
-        alpha=0.8,
-        label="Fraud Exposure ($B)",
-    )
-    ax2_twin.plot(
-        np.arange(len(amt_labels)),
-        amt_grp["fraud_rate_pct"].to_numpy(),
-        color="#9B2C2C",
-        marker="o",
-        linewidth=2,
-        label="Fraud Rate (%)",
-    )
-    axes[1].set_xticks(np.arange(len(amt_labels)))
-    axes[1].set_xticklabels(amt_labels)
-    axes[1].set_ylabel("Total Fraud Loss Exposure ($ Billions)", color="#C05621")
-    ax2_twin.set_ylabel("Fraud Rate (%)", color="#9B2C2C")
-    axes[1].set_title("Stage 2: Fraud Rate & Dollar Exposure by Amount Bracket")
-    for idx_b, (bar_v, fr_v) in enumerate(zip(b_dol, amt_grp["fraud_rate_pct"])):
-        ax2_twin.text(
-            idx_b,
-            fr_v + max(amt_grp["fraud_rate_pct"]) * 0.04,
-            f"{fr_v:.2f}%",
-            ha="center",
-            fontsize=8,
-            color="#9B2C2C",
-        )
-    ax2_twin.set_ylim(0, max(amt_grp["fraud_rate_pct"]) * 1.22)
+    for ax, values, color, title, fmt in (
+        (axes[1], fraud_dollar_bracket.to_numpy() / 1e9, "#DD6B20", "Fraud amount by payment size (USD billion)", "{:.2f}"),
+        (axes[2], amt_grp["fraud_rate_pct"].to_numpy(), "#9B2C2C", "Fraud rate by payment size (%)", "{:.2f}%"),
+    ):
+        bars = ax.bar(amt_labels, values, color=color, width=0.65)
+        ax.bar_label(bars, labels=[fmt.format(v) for v in values], fontsize=8, padding=2)
+        ax.set_xlabel("Amount, USD")
+        ax.set_title(title)
     plt.tight_layout()
     plt.savefig(fig_dir / "eda_02_imbalance_and_type_exposure.png", bbox_inches="tight")
     plt.close(fig)
@@ -413,7 +394,9 @@ def run_eda(
         "account_age_days",
         "ip_to_billing_distance_km",
         "failed_payment_attempts_24h",
+        "prior_tx_count_1h",
         "prior_tx_count_24h",
+        "device_age_hours",
         "time_since_last_tx_hours",
         "tx_hour_of_day",
     ]
@@ -501,12 +484,12 @@ def run_eda(
 
     # Chart 03: Univariate Distributions (Fraud vs Legit on stratified sample)
     plot_cols = [
-        ("amount", True, "Transaction Amount (log1p)"),
-        ("account_age_days", True, "Account Age Days (log1p)"),
-        ("ip_to_billing_distance_km", True, "IP-to-Billing Distance km (log1p)"),
-        ("time_since_last_tx_hours", True, "Time Since Last Tx Hours (log1p)"),
-        ("failed_payment_attempts_24h", False, "Failed Payment Attempts (24h)"),
-        ("prior_tx_count_24h", False, "Prior Tx Count (24h)"),
+        ("amount", True, "Amount (log)"),
+        ("account_age_days", True, "Account age in days (log)"),
+        ("ip_to_billing_distance_km", True, "IP distance in km (log)"),
+        ("time_since_last_tx_hours", True, "Hours since last payment (log)"),
+        ("failed_payment_attempts_24h", False, "Failed attempts in 24 hours"),
+        ("prior_tx_count_24h", False, "Payments in the last 24 hours"),
     ]
     fig, axes = plt.subplots(2, 3, figsize=(15, 8.5))
     axes_flat = axes.ravel()
@@ -528,7 +511,7 @@ def run_eda(
         ax.set_title(title)
         ax.set_ylabel("Density")
         ax.legend(fontsize=8)
-    plt.suptitle("Stage 3: Univariate Feature Distributions — Legit vs. Fraud (Valid Values)", y=1.01, fontsize=13)
+    plt.suptitle("Fraud and legitimate payments, valid values only", y=1.01, fontsize=13)
     plt.tight_layout()
     plt.savefig(fig_dir / "eda_03_univariate_distributions_skew.png", bbox_inches="tight")
     plt.close(fig)
@@ -598,6 +581,7 @@ def run_eda(
         include_lowest=True,
     )
     _add_group_lift("ip_distance_bucket", dist_bucket)
+    _add_group_lift("prior_tx_1h_bucket", pd.cut(df["prior_tx_count_1h"], [-1, 0, 1, 100], labels=["0", "1", ">=2"]))
     _add_group_lift("billing_country", df["billing_country"])
     _add_group_lift("ip_country", df["ip_country"].fillna("MISSING"))
 
@@ -620,7 +604,9 @@ def run_eda(
         "ip_billing_mismatch",
         "ip_to_billing_distance_km",
         "failed_payment_attempts_24h",
+        "prior_tx_count_1h",
         "prior_tx_count_24h",
+        "device_age_hours",
         "time_since_last_tx_hours",
         "is_night_tx",
         "is_merchant_dest",
@@ -782,9 +768,9 @@ def run_eda(
     fig, ax = plt.subplots(figsize=(10.5, 6.2))
     colors = ["#C53030" if v >= 1.5 else ("#DD6B20" if v >= 1.0 else "#3182CE") for v in lift_df["lift"]]
     bars = ax.barh(lift_df["label"], lift_df["lift"], color=colors)
-    ax.axvline(1.0, color="black", linestyle="--", linewidth=1, label="Global Baseline (1.0x)")
-    ax.set_xlabel("Risk Lift vs. Global Fraud Rate (x)")
-    ax.set_title("Stage 4: Contextual Signal Risk Lift & Fraud Rates")
+    ax.axvline(1.0, color="black", linestyle="--", linewidth=1, label="Average fraud rate")
+    ax.set_xlabel("Fraud rate divided by the average")
+    ax.set_title("Lift of single synthetic signals")
     for b, fr in zip(bars, lift_df["fraud_rate_pct"]):
         ax.text(
             b.get_width() + 0.08,
@@ -801,27 +787,31 @@ def run_eda(
 
     # Chart 05: 2D Feature Interaction Heatmaps
     fig, axes = plt.subplots(1, 3, figsize=(17, 5.0))
-    sns.heatmap(piv1, annot=True, fmt=".2f", cmap="YlOrRd", ax=axes[0], cbar_kws={"label": "Risk Lift (x)"})
+    sns.heatmap(piv1, annot=True, fmt=".2f", cmap="YlOrRd", ax=axes[0], cbar_kws={"label": "Lift"})
     axes[0].set_title("New Device x Shipping Mismatch")
     axes[0].set_xlabel("shipping_billing_mismatch")
     axes[0].set_ylabel("is_new_device")
     axes[0].set_yticklabels(axes[0].get_yticklabels(), rotation=0)
 
-    sns.heatmap(piv2, annot=True, fmt=".2f", cmap="YlOrRd", ax=axes[1], cbar_kws={"label": "Risk Lift (x)"})
+    sns.heatmap(piv2, annot=True, fmt=".2f", cmap="YlOrRd", ax=axes[1], cbar_kws={"label": "Lift"})
     axes[1].set_title("Amount Bracket x Failed Attempts")
     axes[1].set_xlabel("failed_payment_attempts_24h")
     axes[1].set_ylabel("amount")
     axes[1].set_yticklabels(axes[1].get_yticklabels(), rotation=0)
 
-    sns.heatmap(piv3, annot=True, fmt=".2f", cmap="YlOrRd", ax=axes[2], cbar_kws={"label": "Risk Lift (x)"})
+    sns.heatmap(piv3, annot=True, fmt=".2f", cmap="YlOrRd", ax=axes[2], cbar_kws={"label": "Lift"})
     axes[2].set_title("IP Mismatch x Account Age")
     axes[2].set_xlabel("account_age_days")
     axes[2].set_ylabel("ip_billing_mismatch")
     axes[2].set_yticklabels(axes[2].get_yticklabels(), rotation=0)
-    plt.suptitle("Stage 4: 2D Feature Interaction Risk Lift Heatmaps (x Global Rate)", y=1.02, fontsize=13)
+    plt.suptitle("Fraud rate divided by the average, two signals at a time", y=1.02, fontsize=13)
     plt.subplots_adjust(wspace=0.36)
     plt.savefig(fig_dir / "eda_05_feature_interactions_heatmap.png", bbox_inches="tight")
     plt.close(fig)
+
+    # Attack structure: frauds in one hour with one amount, and devices used by several customers
+    attacks = _attack_structure(df, y, global_fraud_rate)
+    _plot_attack_structure(attacks, fig_dir / "eda_09_attack_structure.png")
 
     # =========================================================================
     # STAGE 5: Leakage & PaySim Artifact Audit
@@ -892,9 +882,9 @@ def run_eda(
     audit_plot_rows = []
     for r in feature_predictive_audit:
         grp_lbl = (
-            "Base Pre-Auth"
-            if r["feature"] in ("amount", "oldbalanceOrg", "oldbalanceDest", "is_merchant_dest")
-            else "Synthetic Contextual"
+            "PaySim, known before payment"
+            if r["feature"] in ("amount", "oldbalanceOrg", "oldbalanceDest", "is_merchant_dest", "is_night_tx")
+            else "Synthetic"
         )
         audit_plot_rows.append(
             {
@@ -910,22 +900,22 @@ def run_eda(
                 "feature": r["feature"],
                 "auc": r["roc_auc_directional"],
                 "iv": r["information_value"],
-                "group": "Post-Settlement (Exclude)",
+                "group": "Known only after payment (excluded)",
             }
         )
     adf = pd.DataFrame(audit_plot_rows).sort_values("auc", ascending=True)
     fig, ax = plt.subplots(figsize=(11, 6.5))
     palette = {
-        "Base Pre-Auth": "#2B6CB0",
-        "Synthetic Contextual": "#2F855A",
-        "Post-Settlement (Exclude)": "#C53030",
+        "PaySim, known before payment": "#2B6CB0",
+        "Synthetic": "#2F855A",
+        "Known only after payment (excluded)": "#C53030",
     }
     bars = ax.barh(adf["feature"], adf["auc"], color=[palette[g] for g in adf["group"]])
     ax.axvline(0.50, color="gray", linestyle=":", linewidth=1)
-    ax.axvline(0.85, color="#C53030", linestyle="--", linewidth=1.2, label="Anti-Leakage Ceiling (0.85)")
+    ax.axvline(MAX_SINGLE_AUC, color="#C53030", linestyle="--", linewidth=1.2)
     ax.set_xlim(0.48, 1.02)
-    ax.set_xlabel("Directional Single-Feature ROC-AUC")
-    ax.set_title("Stage 5: Signal Strength vs. Post-Settlement Leakage Audit")
+    ax.set_xlabel("ROC-AUC of the column alone")
+    ax.set_title("How well each column alone separates fraud")
     for b, iv_v in zip(bars, adf["iv"]):
         ax.text(
             b.get_width() + 0.005,
@@ -937,7 +927,7 @@ def run_eda(
     # Custom legend
     from matplotlib.patches import Patch
     legend_handles = [Patch(facecolor=c, label=lbl) for lbl, c in palette.items()]
-    legend_handles.append(plt.Line2D([0], [0], color="#C53030", linestyle="--", label="Anti-Leakage Ceiling (0.85)"))
+    legend_handles.append(plt.Line2D([0], [0], color="#C53030", linestyle="--", label=f"Limit for a synthetic column ({MAX_SINGLE_AUC})"))
     ax.legend(handles=legend_handles, loc="lower right", fontsize=8.5)
     plt.tight_layout()
     plt.savefig(fig_dir / "eda_06_leakage_and_signal_audit.png", bbox_inches="tight")
@@ -959,7 +949,9 @@ def run_eda(
         "ip_billing_mismatch",
         "ip_to_billing_distance_km",
         "failed_payment_attempts_24h",
+        "prior_tx_count_1h",
         "prior_tx_count_24h",
+        "device_age_hours",
         "time_since_last_tx_hours",
         "tx_hour_of_day",
         "isFraud",
@@ -1009,7 +1001,9 @@ def run_eda(
         "account_age_days",
         "ip_to_billing_distance_km",
         "failed_payment_attempts_24h",
+        "prior_tx_count_1h",
         "prior_tx_count_24h",
+        "device_age_hours",
         "time_since_last_tx_hours",
         "tx_hour_of_day",
     ]:
@@ -1047,7 +1041,7 @@ def run_eda(
         annot_kws={"size": 7.5},
         ax=ax,
     )
-    ax.set_title("Stage 6: Spearman Rank Correlation Matrix (Clean Stratified Sample)")
+    ax.set_title("Spearman rank correlation, sample of 500,000 rows")
     plt.tight_layout()
     plt.savefig(fig_dir / "eda_07_correlation_matrix.png", bbox_inches="tight")
     plt.close(fig)
@@ -1140,7 +1134,8 @@ def run_eda(
     }
 
     # Baseline PSI for both Option A and Option B
-    psi_features = ["amount", "oldbalanceOrg", "ip_to_billing_distance_km", "account_age_days"]
+    psi_features = ["amount", "oldbalanceOrg", "ip_to_billing_distance_km", "account_age_days",
+                    "failed_payment_attempts_24h", "prior_tx_count_24h", "device_age_hours"]
     psi_baseline = {}
     psi_baseline_option_b = {}
     for col in psi_features:
@@ -1179,7 +1174,7 @@ def run_eda(
 
     # Repeat entity feasibility for M4 velocity features
     repeat_audit = {}
-    for ent in ["nameOrig", "nameDest", "device_id"]:
+    for ent in ["nameOrig", "nameDest", "device_id", "customer_id"]:
         vc = df[ent].value_counts(dropna=True)
         repeat_audit[ent] = {
             "unique_entities": int(len(vc)),
@@ -1210,44 +1205,20 @@ def run_eda(
         "circadian_peak_volume_hour": int(hour_grp.loc[hour_grp["tx_count"].idxmax(), "tx_hour_of_day"]),
     }
 
-    # Chart 08: Temporal Dynamics & Recommended Two-Regime Splits
-    fig, axes = plt.subplots(2, 1, figsize=(14, 8.5))
-    ax1 = axes[0]
-    ax1_r = ax1.twinx()
-    ax1.plot(step_grp["step"], step_grp["tx_count"], color="#2B6CB0", linewidth=1.1, label="Hourly Tx Volume")
-    ax1_r.plot(
-        step_grp["step"],
-        step_grp["fraud_count"].rolling(12, min_periods=1).mean(),
-        color="#C53030",
-        linewidth=1.5,
-        label="Fraud Count (12h MA)",
-    )
-    ax1.axvline(281, color="#DD6B20", linestyle="--", linewidth=1.8, label="Val Start (step=281)")
-    ax1.axvline(341, color="#2F855A", linestyle="--", linewidth=1.8, label="Test In-Regime (step=341)")
-    ax1.axvline(401, color="#805AD5", linestyle="-.", linewidth=2.0, label="OOT Drift Stream (step=401)")
-    ax1.axvspan(401, max_step_val, color="#805AD5", alpha=0.08, label="Regime 2: Volume Collapse / M7 Drift")
-    ax1.set_xlabel("Simulation Step (Hours, 1..743)")
-    ax1.set_ylabel("Hourly Transaction Volume", color="#2B6CB0")
-    ax1_r.set_ylabel("Hourly Fraud Count (12h Moving Avg)", color="#C53030")
-    ax1.set_title("Stage 7: Two-Regime Temporal Dynamics & Recommended Chronological Split Protocol")
-    lines1, labels1 = ax1.get_legend_handles_labels()
-    lines2, labels2 = ax1_r.get_legend_handles_labels()
-    ax1.legend(lines1 + lines2, labels1 + labels2, loc="upper right", fontsize=8, ncol=2)
-
-    ax2 = axes[1]
-    ax2_r = ax2.twinx()
-    ax2.bar(hour_grp["tx_hour_of_day"], hour_grp["tx_count"] / 1e3, color="#4A5568", alpha=0.72, label="Tx Volume (k)")
-    ax2_r.plot(hour_grp["tx_hour_of_day"], hour_grp["fraud_rate_pct"], color="#C53030", marker="o", linewidth=2, label="Fraud Rate (%)")
-    ax2.axvspan(-0.5, 5.5, color="#E53E3E", alpha=0.06, label="Late-Night Window (00h–05h)")
-    ax2.set_xticks(range(24))
-    ax2.set_xlabel("Hour of Day (step % 24)")
-    ax2.set_ylabel("Transaction Volume (Thousands)", color="#4A5568")
-    ax2_r.set_ylabel("Fraud Rate (%)", color="#C53030")
-    ax2.set_title("Stage 7: Circadian Volume Collapse Artifact (00h–05h) vs. Fraud Rate")
-    l1, lb1 = ax2.get_legend_handles_labels()
-    l2, lb2 = ax2_r.get_legend_handles_labels()
-    ax2.legend(l1 + l2, lb1 + lb2, loc="upper left", fontsize=8.5)
-
+    # Chart 08: payments and frauds over the month and over the day, on separate axes
+    fig, axes = plt.subplots(2, 2, figsize=(14, 7.5), gridspec_kw={"width_ratios": [2, 1]})
+    smooth = step_grp.set_index("step")[["tx_count", "fraud_count"]].rolling(24, min_periods=1).mean()
+    for row, (col, hour_col, title, color) in enumerate([
+        ("tx_count", "tx_count", "Payments per hour", "#2B6CB0"),
+        ("fraud_count", "fraud_count", "Frauds per hour", "#C53030"),
+    ]):
+        axes[row, 0].plot(smooth.index, smooth[col], color=color, linewidth=1.6)
+        axes[row, 0].set(title=f"{title}, 24-hour average", xlabel="Step (hour of the simulation)", ylim=(0, None))
+        for start, name in ((1, "Train"), (281, "Val"), (341, "Test"), (401, "Out-of-time")):
+            axes[row, 0].axvline(start, color="#718096", linestyle="--", linewidth=0.9)
+            axes[row, 0].annotate(name, (start + 4, 0.93), xycoords=("data", "axes fraction"), fontsize=8.5)
+        axes[row, 1].bar(hour_grp["tx_hour_of_day"], hour_grp[hour_col], color=color)
+        axes[row, 1].set(title=f"{title.split(' per')[0]} by hour of the day", xlabel="Hour of the day")
     plt.tight_layout()
     plt.savefig(fig_dir / "eda_08_temporal_dynamics_and_splits.png", bbox_inches="tight")
     plt.close(fig)
@@ -1278,6 +1249,7 @@ def run_eda(
         "stage2_imbalance_exposure": stage2,
         "stage3_univariate_outliers": stage3,
         "stage4_bivariate_interactions": stage4,
+        "attack_structure": attacks,
         "stage5_leakage_audit": stage5,
         "stage6_correlations_dl_readiness": stage6,
         "stage7_temporal_monitoring": stage7,
@@ -1286,403 +1258,52 @@ def run_eda(
     Path(summary_path).write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(f"[save] Wrote EDA summary JSON to {summary_path}")
 
-    _write_eda_markdown_report(summary, report_path)
+    write_eda_report(summary, report_path)
     print(f"[done] Complete 8-stage EDA finished in {summary['elapsed_seconds']}s")
     return summary
 
 
-def _fmt_cutoff(feature: str, val: float) -> str:
-    """Format quantile cutoff cleanly according to feature unit."""
-    if feature in ("amount", "oldbalanceOrg"):
-        if val >= 1e6:
-            return f"${val / 1e6:.2f}M"
-        if val >= 1e3:
-            return f"${val / 1e3:.1f}k"
-        return f"${val:,.0f}"
-    if feature == "ip_to_billing_distance_km":
-        return f"{val:,.0f} km"
-    return f"{val:,.0f}"
-
-
-def _write_eda_markdown_report(s: Dict[str, Any], report_path: str) -> None:
-    """Generate publication-grade English EDA report with full interpretation and Downstream Handoff Matrix."""
-    s1 = s["stage1_integrity"]
-    s2 = s["stage2_imbalance_exposure"]
-    s3 = s["stage3_univariate_outliers"]
-    s4 = s["stage4_bivariate_interactions"]
-    s5 = s["stage5_leakage_audit"]
-    s6 = s["stage6_correlations_dl_readiness"]
-    s7 = s["stage7_temporal_monitoring"]
-
-    # Section 1: Univariate descriptive stats table
-    uni_rows = "\n".join(
-        f"| `{r['feature']}` | {100.0 - r['missing_or_sentinel_pct']:.2f}% | "
-        f"{r['min']:,.2f} | {r['median']:,.2f} | {r['mean']:,.2f} | "
-        f"{r['p95']:,.2f} | {r['p99']:,.2f} | {r['max']:,.2f} | {r['skewness']:.2f} |"
-        for r in s3["univariate_summary"]
-    )
-
-    # Zero-amount audit details
-    za = s1["amount_le_zero_audit"]
-    za_types = ", ".join(
-        f"{row['type']}: {row['count']} ({row['fraud_count']} fraud)"
-        for row in za["by_type"]
-    )
-
-    # Section 3: Type breakdown
-    type_rows = "\n".join(
-        f"| `{r['type']}` | {r['tx_count']:,} | {100.0 * r['tx_count'] / s1['n_rows']:.2f}% | "
-        f"{r['fraud_count']:,} | {r['fraud_rate_pct']:.4f}% | ${r['fraud_amount']:,.2f} |"
-        for r in s2["by_type"]
-    )
-
-    # Section 4: Quantile-subcolumn HTML table
-    piv_html_rows = "\n".join(
-        f"""    <tr>
-      <td><code>{r['feature']}</code></td>
-      <td>{_fmt_cutoff(r['feature'], r['p95_cutoff'])} / {_fmt_cutoff(r['feature'], r['p99_cutoff'])}</td>
-      <td>{r['lt_p95_fraud_rate_pct']:.4f}%</td><td>{r['lt_p95_lift']:.2f}x</td>
-      <td>{r['p95_p99_fraud_rate_pct']:.4f}%</td><td>{r['p95_p99_lift']:.2f}x</td>
-      <td><b>{r['gt_p99_fraud_rate_pct']:.4f}%</b></td><td><b>{r['gt_p99_lift']:.2f}x</b></td>
-    </tr>"""
-        for r in s3["outlier_vs_fraud_pivoted"]
-    )
-
-    # Section 5: Categorical & bucket risk lift table (exclude high-cardinality countries from main summary; summarize countries separately)
-    cat_feats = [
-        "channel_clean",
-        "browser_family",
-        "is_new_device",
-        "shipping_billing_mismatch",
-        "ip_billing_mismatch",
-        "is_night_tx",
-        "account_age_bucket",
-        "failed_attempts_bucket",
-        "ip_distance_bucket",
-    ]
-    cat_rows = "\n".join(
-        f"| `{r['feature']}` | `{r['subgroup']}` | {r['count']:,} ({r['share_pct']:.2f}%) | "
-        f"{r['fraud_count']:,} | {r['fraud_rate_pct']:.4f}% | **{r['risk_lift']:.2f}x** |"
-        for r in s4["bivariate_risk_lift"]
-        if r["feature"] in cat_feats
-    )
-
-    # Global vs Conditional (TRANSFER + CASH_OUT) side-by-side table
-    cond_lookup = {r["feature"]: r for r in s4["conditional_high_risk_audit"]}
-    hr_sum = s4["conditional_high_risk_summary"]
-    global_vs_cond_rows = []
-    for r in sorted(s4["statistical_predictive_audit"], key=lambda x: x["roc_auc_directional"], reverse=True):
-        c = cond_lookup.get(r["feature"])
-        c_auc = f"{c['cond_roc_auc_directional']:.4f}" if c else "N/A (constant)"
-        c_ap = f"{c['cond_sample_auc_pr']:.4f}" if c else "N/A"
-        c_iv = f"{c['cond_information_value']:.4f}" if c else "N/A"
-        global_vs_cond_rows.append(
-            f"| `{r['feature']}` | {r['roc_auc_directional']:.4f} | {r['sample_auc_pr']:.4f} | "
-            f"{r['information_value']:.4f} | {r['ks_stat']:.4f} | {c_auc} | {c_ap} | {c_iv} |"
-        )
-    stat_comp_rows = "\n".join(global_vs_cond_rows)
-
-    # Extract key interaction lift values for narrative citation
-    piv_dev_ship = s4["interaction_lifts"]["new_device_x_shipping_mismatch"]
-    dev1_ship1_lift = piv_dev_ship.get("1", {}).get("1", piv_dev_ship.get(1, {}).get(1, "N/A"))
-    piv_amt_fail = s4["interaction_lifts"]["amount_x_failed_attempts"]
-    amt_high_fail4_lift = piv_amt_fail.get(">=4", {}).get(">500k", "N/A")
-    piv_ip_age = s4["interaction_lifts"]["ip_mismatch_x_account_age"]
-    ip1_age0_7_lift = piv_ip_age.get("0-7d", {}).get("1", piv_ip_age.get("0-7d", {}).get(1, "N/A"))
-    ip0_age0_7_lift = piv_ip_age.get("0-7d", {}).get("0", piv_ip_age.get("0-7d", {}).get(0, "N/A"))
-
-    # Lookup specific subgroup lifts for Executive Summary
-    lift_map = {(r["feature"], r["subgroup"]): r for r in s4["bivariate_risk_lift"]}
-    age_0_7 = lift_map.get(("account_age_bucket", "0-7d"), {})
-    fail_ge4 = lift_map.get(("failed_attempts_bucket", ">=4"), {})
-    new_dev = lift_map.get(("is_new_device", "1_new_device"), {})
-    ip_mm = lift_map.get(("ip_billing_mismatch", "1_mismatch"), {})
-    amt_gt_p99 = next(
-        r for r in s3["outlier_vs_fraud_pivoted"] if r["feature"] == "amount"
-    )
-    oldbal_piv = next(
-        r for r in s3["outlier_vs_fraud_pivoted"] if r["feature"] == "oldbalanceOrg"
-    )
-
-    # Section 7: Collinear pairs clean table
-    if s6["high_collinearity_pairs_abs_ge_0_80"]:
-        collinear_table = "\n".join(
-            f"| `{p['f1']}` | `{p['f2']}` | {p['spearman_r']:.4f} | Excluded post-settlement (`newbalanceDest`) in real-time API |"
-            for p in s6["high_collinearity_pairs_abs_ge_0_80"]
-        )
-    else:
-        collinear_table = "| None | — | — | No pairs with |r| >= 0.80 |"
-
-    dl_emb_rows = "\n".join(
-        f"| `{r['column']}` | {r['cleaned_cardinality']} | {r['vocab_size_with_unk']} | {r['recommended_emb_dim']} |"
-        for r in s6["dl_tabular_resnet_spec"]["categorical_embeddings"]
-    )
-    dl_cont_rows = "\n".join(
-        f"| `{r['column']}` | {r['skewness']:.2f} | `{r['recommended_transform']}` |"
-        for r in s6["dl_tabular_resnet_spec"]["continuous_preprocessing"]
-    )
-
-    # Section 8: Regimes, Option A vs Option B splits, PSI, repeat entities
-    reg1 = s7["regime_comparison"]["regime_1_high_volume"]
-    reg2 = s7["regime_comparison"]["regime_2_post_collapse"]
-    circ = s7["circadian_summary"]
-
-    opt_a_rows = "\n".join(
-        f"| `Option A` | `{name.upper()}` | {info['step_range']} | {info['tx_count']:,} ({info['tx_share_pct']}%) | "
-        f"{info['fraud_count']:,} ({info['fraud_share_pct']}%) | {info['fraud_rate_pct']:.4f}% |"
-        for name, info in s7["naive_volume_split_option_a"]["splits"].items()
-    )
-    opt_b_rows = "\n".join(
-        f"| `Option B (Recommended)` | `{name.upper()}` | {info['step_range']} | {info['tx_count']:,} ({info['tx_share_pct']}%) | "
-        f"{info['fraud_count']:,} ({info['fraud_share_pct']}%) | {info['fraud_rate_pct']:.4f}% |"
-        for name, info in s7["recommended_two_regime_split_option_b"]["splits"].items()
-    )
-    psi_b_rows = "\n".join(
-        f"| `{col}` | {vals['train_vs_val_psi']:.5f} | {vals['train_vs_test_in_regime_psi']:.5f} | {vals['train_vs_oot_drift_psi']:.5f} |"
-        for col, vals in s7["psi_drift_baseline_option_b"].items()
-    )
-    repeat_rows = "\n".join(
-        f"| `{ent}` | {vals['unique_entities']:,} | {vals['entities_with_ge_2_tx']:,} | {vals['pct_tx_on_repeat_entity']}% | {vals['max_tx_per_entity']:,} |"
-        for ent, vals in s7["repeat_entity_velocity_audit"].items()
-    )
-
-    err_auc_val = next(
-        (r["roc_auc_directional"] for r in s5["post_settlement_audit"] if "errorBalanceOrig" in r["feature"]),
-        0.0,
-    )
-    by_type_map = {r["type"]: r for r in s2["by_type"]}
-    tr_info = by_type_map.get("TRANSFER", {})
-    co_info = by_type_map.get("CASH_OUT", {})
-
-    ip_uni = next(r for r in s3["univariate_summary"] if r["feature"] == "ip_to_billing_distance_km")
-    amt_uni = next(r for r in s3["univariate_summary"] if r["feature"] == "amount")
-    oldbal_dest_uni = next(r for r in s3["univariate_summary"] if r["feature"] == "oldbalanceDest")
-    tsl_uni = next(r for r in s3["univariate_summary"] if r["feature"] == "time_since_last_tx_hours")
-    ip_dist_piv = next(r for r in s3["outlier_vs_fraud_pivoted"] if r["feature"] == "ip_to_billing_distance_km")
-
-    md = f"""# Exploratory Data Analysis (EDA) Report & Downstream Engineering Specification
-
-**Project:** Real-Time Payment Fraud Detection for an E-Commerce Platform  
-**Dataset:** `paysim_enriched.parquet` — **{s1['n_rows']:,} transactions × {s1['n_cols']} columns** ({s1['memory_mb']} MB in RAM) across **743 hourly steps (30 days)**  
-**Global Target Balance:** **{s2['fraud_count']:,} Fraud ({s2['global_fraud_rate_pct']:.4f}%)** vs. **{s2['legit_count']:,} Legitimate** (Imbalance Ratio **1 : {s2['imbalance_ratio']:,.1f}**)  
-**Total Financial Exposure:** **${s2['fraud_volume_usd']:,.2f}** fraudulent volume (**{s2['fraud_volume_share_pct']:.4f}%** of ${s2['total_volume_usd']:,.2f} total platform volume)
-
----
-
-## 0. Executive Summary (Key Findings)
-
-1. **Extreme Class Imbalance Coupled with Asymmetric Dollar Exposure:** Fraud accounts for only **{s2['global_fraud_rate_pct']:.4f}%** of transactions (`1 : {s2['imbalance_ratio']:,.1f}`), yet represents **{s2['fraud_volume_share_pct']:.4f}%** of gross payment value (**${s2['fraud_volume_usd']:,.2f}**), with median fraudulent order size of **${s2['fraud_amount_quantiles']['median']:,.2f}** and mean of **${s2['fraud_amount_quantiles']['mean']:,.2f}**. Consequently, accuracy is uninformative; model selection and thresholding must rely on **AUC-PR**, **Recall @ FPR <= 1%**, and **dollar-weighted expected cost**.
-2. **100% Structural Concentration in Two Transaction Mechanisms:** Every single fraudulent transaction in the dataset occurs in **`TRANSFER`** ({tr_info.get('fraud_count', 0):,} frauds, {tr_info.get('fraud_rate_pct', 0):.4f}% rate) and **`CASH_OUT`** ({co_info.get('fraud_count', 0):,} frauds, {co_info.get('fraud_rate_pct', 0):.4f}% rate). The remaining three types (`PAYMENT`, `CASH_IN`, `DEBIT`) comprise **{hr_sum['zero_fraud_types_tx_count']:,} rows ({hr_sum['zero_fraud_types_share_pct']:.2f}%)** with **zero observed fraud**. Conditional analysis inside the `{hr_sum['tx_count']:,}` high-risk `TRANSFER + CASH_OUT` segment raises the baseline fraud rate to **{hr_sum['conditional_fraud_rate_pct']:.4f}%** (`1 : {hr_sum['conditional_imbalance_ratio']:,.1f}`).
-3. **High-Value Tail Outliers & Zero-Amount Records Are Fraud Signals, Not Noise:** Transactions above the 99th percentile of `amount` carry a **{amt_gt_p99['gt_p99_lift']:.2f}x** fraud risk lift (**{amt_gt_p99['gt_p99_fraud_rate_pct']:.4f}%**), while all **{za['total_count']}** records with `amount <= 0` are confirmed **{za['fraud_rate_pct']:.1f}%** fraudulent (`{za_types}`). Dropping outliers or zero-amount rows during cleaning would directly discard real fraud.
-4. **Two Critical Data Traps Uncovered (Post-Settlement Leakage & Temporal Regime Shift):**
-   - *Post-settlement leakage:* `isFlaggedFraud` catches only **{s5['isFlaggedFraud_confusion_matrix']['tp_flagged_and_fraud']}/{s2['fraud_count']:,}** frauds, whereas `newbalanceOrig`/`newbalanceDest` (and derived `errorBalanceOrig`, AUC **{err_auc_val:.4f}**) encode post-settlement outcomes unavailable at pre-authorization checkout. Both must be excluded from real-time inference.
-   - *Two-regime temporal collapse:* After `step 400`, legitimate hourly volume collapses from **{reg1['mean_tx_per_hour']:,.0f} tx/hr** (`step 1..400`) to **{reg2['mean_tx_per_hour']:,.0f} tx/hr** (`step 401..{s7['max_step']}`), inflating the apparent fraud rate **7.2x** (`{reg1['fraud_rate_pct']:.4f}%` $\\rightarrow$ `{reg2['fraud_rate_pct']:.4f}%`) without feature distribution drift (`PSI < 0.02`). A naive 70/15/15 split therefore introduces severe label-prior shift between Validation and Test.
-5. **Non-Linear & Multiplicative Signals Justify GBDT and Deep Learning (`Tabular ResNet`):** Individual synthetic contextual signals deliver realistic, non-leaking single-feature power (`0.61–0.76` ROC-AUC), while `oldbalanceOrg` exhibits a **non-monotonic** relationship (global AUC `0.81`, yet `{oldbal_piv['gt_p99_lift']:.2f}x` lift above `p99`). Combining risk signals creates strong super-linear lift (`is_new_device=1 × shipping_mismatch=1`: **{dev1_ship1_lift}x**; `amount > 500k × failed_attempts >= 4`: **{amt_high_fail4_lift}x**; `ip_mismatch=1 × account_age 0–7d`: **{ip1_age0_7_lift}x**).
-6. **Velocity & Deep Learning Readiness:** Raw `nameOrig` repeats in only **{s7['repeat_entity_velocity_audit']['nameOrig']['pct_tx_on_repeat_entity']}%** of transactions, whereas `device_id` (**{s7['repeat_entity_velocity_audit']['device_id']['pct_tx_on_repeat_entity']}%**) and `nameDest` (**{s7['repeat_entity_velocity_audit']['nameDest']['pct_tx_on_repeat_entity']}%**) support rich historical velocity engineering in Module 4. Exact embedding dimensions and heavy-tail `log1p + RobustScaler` specifications are established for the Module 5 PyTorch Tabular ResNet branch.
-
----
-
-## 1. Dataset Overview & Descriptive Profile
-
-### 1.1 Business & Structural Taxonomy
-This dataset merges the PaySim mobile/e-commerce payment simulation log (11 base columns across 30 simulated days, `step = 1..743`) with 15 Faker-seeded and domain-engineered behavioral/contextual features (26 columns total). From a real-time production risk perspective, columns partition into four strict operational roles:
-
-| Operational Role | Columns | Real-Time Pre-Auth Availability | Downstream Policy |
-| --- | --- | --- | --- |
-| **Base Pre-Auth Transaction & Balance** | `step`, `type`, `amount`, `oldbalanceOrg`, `oldbalanceDest` | Yes (at checkout) | Core numeric/categorical inputs |
-| **Synthetic Contextual & Behavioral** | `account_age_days`, `device_id`, `is_new_device`, `browser_family`, `channel`, `billing_country`, `shipping_country`, `shipping_billing_mismatch`, `ip_country`, `ip_to_billing_distance_km`, `failed_payment_attempts_24h`, `prior_tx_count_24h`, `time_since_last_tx_hours`, `tx_hour_of_day`, `is_night_tx` | Yes (session & pre-auth history) | Core contextual features + velocity keys |
-| **Entity Identifiers** | `nameOrig`, `nameDest` | Yes (lookup keys) | Drop raw IDs; engineer `is_merchant_dest` & historical `nameDest`/`device_id` velocity |
-| **Post-Settlement & Legacy Target/Rules** | `newbalanceOrig`, `newbalanceDest`, `isFlaggedFraud`, `isFraud` (target) | **No** (post-tx / target) | Exclude `isFlaggedFraud`, `newbalanceOrig`, `newbalanceDest` from real-time API |
-
-### 1.2 Global Univariate Descriptive Statistics (All Numeric Features, Valid Non-Sentinel Values)
-
-| Feature | Valid % | Min | Median | Mean | p95 | p99 | Max | Skewness |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-{uni_rows}
-
-**Interpretation:** Monetary and spatial variables exhibit extreme positive skewness (`amount` skewness = **{amt_uni['skewness']:.2f}**, `oldbalanceDest` = **{oldbal_dest_uni['skewness']:.2f}**, `time_since_last_tx_hours` = **{tsl_uni['skewness']:.2f}**, `ip_to_billing_distance_km` = **{ip_uni['skewness']:.2f}**). Mean `amount` (**${amt_uni['mean']:,.2f}**) is **{amt_uni['mean'] / amt_uni['median']:.1f}x** its median (**${amt_uni['median']:,.2f}**), and mean `ip_to_billing_distance_km` (**{ip_uni['mean']:,.2f} km**) is **{ip_uni['mean'] / ip_uni['median']:.1f}x** its median (**{ip_uni['median']:,.2f} km**) due to domestic vs. cross-border bimodality. Linear and neural models (Logistic Regression and **Tabular ResNet**) therefore require `log1p` compression plus `RobustScaler` in Module 4, whereas tree ensembles remain scale-invariant.
-
----
-
-## 2. Stage 1 — Data Integrity, Telemetry Imperfections & Zero-Amount Audit
-
-- **Exact Duplicates:** **{s1['exact_duplicate_rows']:,}** duplicate rows across all 26 columns.
-- **Controlled Upstream Telemetry Missingness:** `ip_country` and `ip_to_billing_distance_km` share **{s1['missing_values'].get('ip_country', {}).get('count', 0):,} missing values ({s1['missing_values'].get('ip_country', {}).get('pct', 0):.3f}%)** representing GeoIP lookup timeouts; `browser_family` has **{s1['missing_values'].get('browser_family', {}).get('count', 0):,} missing values ({s1['missing_values'].get('browser_family', {}).get('pct', 0):.3f}%)** representing privacy-blocked user agents.
-- **Sentinels & Category Formatting Drift:** `account_age_days < 0` (`-1.0` sentinel) occurs in **{s1['sentinel_and_noise_counts']['account_age_negative']:,}** rows; `ip_to_billing_distance_km < 0` (`-999.0` sentinel) occurs in **{s1['sentinel_and_noise_counts']['ip_distance_negative']:,}** rows; non-canonical `channel` casing/whitespace (`'Web'`, `'MOBILE_APP'`, `'mobile_web '`) affects **{s1['sentinel_and_noise_counts']['channel_noncanonical']:,}** rows (`7` raw unique values collapsing cleanly to `3` canonical channels).
-- **Critical Finding — Zero-Amount Audit (`amount <= 0`):** Exactly **{za['total_count']}** rows have `amount == 0.00` ({za_types}). **100% ({za['fraud_count']}/{za['total_count']}) of zero-amount transactions are confirmed fraudulent `CASH_OUT` records** (a known PaySim artifact of drained/cancelled fraud attempts).
-- **Entity Cardinality (`nameDest`):** Out of **{s1['n_rows']:,}** transactions, **{s1['nameDest_prefix_breakdown']['customer_C']:,}** target `C*` customer accounts and **{s1['nameDest_prefix_breakdown']['merchant_M']:,}** target `M*` merchants, with **0 frauds** targeting `M*` merchants.
-
-![Stage 1 Data Quality](../reports/figures/eda_01_data_quality_missing_invalid.png)
-
-**Downstream Implication (Module 3):** Cleaning must normalize `channel`, convert negative sentinels to `NaN` *before* Train-median imputation, preserve explicit missingness flags (`is_missing_geoip`, `is_missing_browser`, `is_missing_age_sentinel`), and **retain** `amount == 0` rows rather than filtering `amount <= 0`.
-
----
-
-## 3. Stage 2 — Target Imbalance, Transaction-Type Concentration & Financial Exposure
-
-| Type | Transactions | Share of Volume | Fraud Count | Fraud Rate | Fraud Dollar Volume ($) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-{type_rows}
-
-- **Fraud Amount Quantiles ($):** `p10` = **${s2['fraud_amount_quantiles']['p10']:,.2f}**, `p25` = **${s2['fraud_amount_quantiles']['p25']:,.2f}**, `Median` = **${s2['fraud_amount_quantiles']['median']:,.2f}**, `Mean` = **${s2['fraud_amount_quantiles']['mean']:,.2f}**, `p75` = **${s2['fraud_amount_quantiles']['p75']:,.2f}**, `p90` = **${s2['fraud_amount_quantiles']['p90']:,.2f}**, `p95` = **${s2['fraud_amount_quantiles']['p95']:,.2f}**, `p99` = **${s2['fraud_amount_quantiles']['p99']:,.2f}**, `Max` = **${s2['fraud_amount_quantiles']['max']:,.2f}**.
-
-![Stage 2 Imbalance and Type Exposure](../reports/figures/eda_02_imbalance_and_type_exposure.png)
-
-**Interpretation (What $\\rightarrow$ Why $\\rightarrow$ So What):**  
-While `CASH_OUT` and `TRANSFER` split total fraud counts nearly evenly (`4,116` vs. `4,097`), `TRANSFER` has more than **4x higher fraud density** (`0.7688%` vs. `0.1840%`) because PaySim models account takeover via a two-step *transfer-then-cash-out* laundering chain. Furthermore, the right panel of Figure 2 demonstrates that transactions **above \$1M** represent the majority of total platform fraud dollar exposure (**> \$10B**) and carry a **2.07%** fraud rate — **16x** the global baseline. This heavy-tailed financial exposure directly motivates Module 5's asymmetric cost matrix: missing one high-value fraud (`amount + \$25` chargeback) dwarfs the `\$4` manual review cost or `\$15` false-decline friction cost, justifying a **3-tier policy (`Auto-Approve` / `Manual Review` / `Auto-Block`)** and prioritizing high-dollar alerts in the analyst review queue.
-
----
-
-## 4. Stage 3 — Univariate Distributions, Heavy Tails & Quantile-Subcolumn Outlier Audit
-
-To test whether statistical outliers represent data errors or high-risk fraud behavior, we partition valid records into three empirical quantile regimes (`< p95`, `p95–p99`, `> p99`) across key risk variables:
-
-<table>
-  <thead>
-    <tr>
-      <th rowspan="2">Feature</th>
-      <th rowspan="2">p95 / p99 Cutoff</th>
-      <th colspan="2">&lt; p95 (Bulk 95%)</th>
-      <th colspan="2">p95 – p99 (Upper 4%)</th>
-      <th colspan="2">&gt; p99 (Extreme Top 1%)</th>
-    </tr>
-    <tr>
-      <th>Fraud Rate</th><th>Lift</th>
-      <th>Fraud Rate</th><th>Lift</th>
-      <th>Fraud Rate</th><th>Lift</th>
-    </tr>
-  </thead>
-  <tbody>
-{piv_html_rows}
-  </tbody>
-</table>
-
-![Stage 3 Univariate Distributions](../reports/figures/eda_03_univariate_distributions_skew.png)
-
-**Interpretation (What $\\rightarrow$ Why $\\rightarrow$ So What):**  
-1. **Tail Risk Concentration (`amount`, `ip_to_billing_distance_km`, `failed_payment_attempts_24h`):** Moving from the bulk 95% to the top 1% (`> p99`) raises fraud risk **{amt_gt_p99['gt_p99_lift']:.2f}x** for `amount`, **{ip_dist_piv['gt_p99_lift']:.2f}x** (`{ip_dist_piv['p95_p99_lift']:.2f}x` in `p95–p99`) for `ip_to_billing_distance_km`, and **{next(r['gt_p99_lift'] for r in s3['outlier_vs_fraud_pivoted'] if r['feature'] == 'failed_payment_attempts_24h'):.2f}x** for `failed_payment_attempts_24h` (reflecting card-testing retries and proxy/cross-border attacks). **Module 3 must keep all extreme values** and expose them via `log1p` transformations and tail flags (`is_extreme_amount`).
-2. **The Non-Monotonic `oldbalanceOrg` Paradox:** Although `oldbalanceOrg` achieves the highest global single-feature ROC-AUC (`0.8112` in Stage 4), its fraud lift **drops below baseline (`{oldbal_piv['gt_p99_lift']:.2f}x`) above `p99`** (`> $16.03M`) while peaking in `p95–p99` (`{oldbal_piv['p95_p99_lift']:.2f}x`). This occurs because most legitimate PaySim transfers have zero or tiny originating balances, whereas fraud targets mid-to-high active balances below the mega-account tier (`p99`). This **non-monotonic U-shaped behavior** explains why linear models (Logistic Regression) underfit without spline/bucket features, whereas GBDT and **Tabular ResNet** naturally capture such thresholds.
-
----
-
-## 5. Stage 4 — Bivariate Fraud Patterns, Conditional Risk-Segment EDA & 2D Interactions
-
-### 5.1 Categorical & Contextual Risk Signal Breakdown (Full 6.36M Dataset)
-| Feature | Subgroup | Transactions (% Share) | Fraud Count | Fraud Rate | Risk Lift |
-| --- | --- | ---: | ---: | ---: | ---: |
-{cat_rows}
-
-**Interpretation of Contextual Drivers:**  
-- **New-Account & Velocity Signals:** Newly registered accounts (`0–7d`) show **{age_0_7.get('risk_lift', 'N/A')}x** risk lift (`{age_0_7.get('fraud_rate_pct', 0):.4f}%` fraud rate) while still representing `{age_0_7.get('share_pct', 0):.2f}%` of traffic (`{age_0_7.get('count', 0) - age_0_7.get('fraud_count', 0):,}` legitimate orders), avoiding trivial separation. High failed payment attempts (`>= 4` in 24h) signal card-testing bursts with **{fail_ge4.get('risk_lift', 'N/A')}x** lift, and `is_new_device=1` carries **{new_dev.get('risk_lift', 'N/A')}x** lift.
-- **Session & GeoIP Signals:** `Other_Headless` browser user-agents (`{lift_map.get(('browser_family', 'Other_Headless'), {}).get('risk_lift', 'N/A')}x` lift) and `ip_billing_mismatch=1` (**{ip_mm.get('risk_lift', 'N/A')}x** lift) reflect automated scripts and VPN/cross-border attacker sessions. Note that missing GeoIP (`ip_billing_mismatch = MISSING`) tracks close to baseline (`{lift_map.get(('ip_billing_mismatch', 'MISSING'), {}).get('risk_lift', 'N/A')}x`), confirming non-leaking lookup timeouts.
-
-![Stage 4 Bivariate Risk Lift](../reports/figures/eda_04_bivariate_risk_lift.png)
-
-### 5.2 Global vs. High-Risk Segment (`TRANSFER + CASH_OUT`) Statistical Predictive Audit
-Because `PAYMENT`, `CASH_IN`, and `DEBIT` contain **0 frauds** (`{hr_sum['zero_fraud_types_share_pct']:.2f}%` of rows), evaluating single-feature strength solely on the full dataset can overstate balance/type discriminability. Below we compare **Global** predictive power (500k stratified sample) against **Conditional** predictive power strictly within **`TRANSFER + CASH_OUT`** (`{hr_sum['tx_count']:,}` rows, `{hr_sum['conditional_fraud_rate_pct']:.4f}%` fraud rate):
-
-| Feature | Global ROC-AUC | Global Sample AUC-PR | Global IV | Global KS | Cond. (`TRANSFER+CASH_OUT`) ROC-AUC | Cond. Sample AUC-PR | Cond. IV |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-{stat_comp_rows}
-
-**Key Insight:** Restricting to `TRANSFER + CASH_OUT` preserves the strong ranking of `oldbalanceOrg` (`0.81+` $\\rightarrow$ even sharper within active cash-out/transfer flows), `amount`, and all synthetic behavioral features (`account_age_days`, `prior_tx_count_24h`, `failed_payment_attempts_24h`), while `is_merchant_dest` drops out (since `M*` merchants only appear in `PAYMENT`). This confirms our contextual signals genuinely separate fraud *within* the hardest high-risk transactions rather than merely acting as proxies for `type`.
-
-### 5.3 Multi-Dimensional Feature Interactions (2D Risk Lift Heatmaps)
-
-![Stage 4 2D Interactions](../reports/figures/eda_05_feature_interactions_heatmap.png)
-
-**Interpretation of Multiplicative Synergy:**
-1. **`is_new_device × shipping_billing_mismatch`:** Individually, a new device (`~3.4x`) or address mismatch (`~3.6x`) is common enough among legitimate buyers. When both co-occur, risk surges to **{dev1_ship1_lift}x** (`~1.6%` fraud rate), justifying an explicit interaction feature and manual-review rule.
-2. **`amount × failed_payment_attempts_24h`:** Repeated failed attempts (`>= 4`) on small orders (`<= 10k`) show moderate lift, but pairing `>= 4` failures with high-value orders (`> 500k`) spikes risk to **{amt_high_fail4_lift}x** — a classic high-loss ATO/card-testing signature.
-3. **`ip_billing_mismatch × account_age_days`:** Mature accounts (`> 365d`) with a foreign IP (`ip_mismatch=1`) carry modest risk (`~1.7x`, e.g., travelers), whereas a brand-new account (`0–7d`) *plus* foreign IP reaches **{ip1_age0_7_lift}x** lift (vs. `{ip0_age0_7_lift}x` when IP matches). Explicit ratio/product terms (`ip_mismatch / (account_age + 1)`) will help linear and neural models capture this boundary cleanly.
-
----
-
-## 6. Stage 5 — Leakage & PaySim Post-Settlement Audit
-
-- **Legacy Rule `isFlaggedFraud`:** Confusion matrix on 6.36M rows yields **TP = {s5['isFlaggedFraud_confusion_matrix']['tp_flagged_and_fraud']}**, **FP = {s5['isFlaggedFraud_confusion_matrix']['fp_flagged_and_legit']}**, **FN = {s5['isFlaggedFraud_confusion_matrix']['fn_unflagged_and_fraud']:,}** (`0.19%` recall). **Policy:** Drop immediately to avoid legacy-rule dependency.
-- **Post-Settlement Balance Leakage (`newbalanceOrig`, `newbalanceDest`):**
-  - When `oldbalanceOrg > 0` and `newbalanceOrig == 0` (`{s5['orig_drained_audit']['drained_count']:,}` transactions), the fraud rate jumps to **{s5['orig_drained_audit']['drained_fraud_rate_pct']:.4f}%** (**{s5['orig_drained_audit']['drained_risk_lift']}x** vs. `{s5['orig_drained_audit']['not_drained_fraud_rate_pct']:.4f}%` when not drained).
-  - Deriving `errorBalanceOrig = newbalanceOrig + amount - oldbalanceOrg` yields an artificial single-feature ROC-AUC of **{err_auc_val:.4f}** (`IV = 5.37`). In real-time checkout (Module 6 API), post-transaction balances do **not exist** prior to authorization. **Policy:** Exclude `newbalanceOrig`, `newbalanceDest`, and any derived `errorBalance*` features from all production real-time models (optionally logging an offline post-settlement ablation in Module 5 solely for academic comparison).
-- **Anti-Leakage Guardrail:** All 15 synthetic contextual/derived variables stay strictly below the `0.85` single-feature ROC-AUC ceiling (Figure 6).
-
-![Stage 5 Leakage Audit](../reports/figures/eda_06_leakage_and_signal_audit.png)
-
----
-
-## 7. Stage 6 — Multicollinearity & Deep Learning (`Tabular ResNet`) Representation Readiness
-
-### 7.1 Spearman Rank Correlation & Collinearity Audit
-| Feature 1 | Feature 2 | Spearman r | Downstream Handling |
-| --- | --- | ---: | --- |
-{collinear_table}
-
-Among all pre-authorization features, **no pair exceeds `|Spearman r| >= 0.80`** (the strongest legitimate link is `ip_billing_mismatch` vs. `ip_to_billing_distance_km` at `r = 0.45`), indicating low redundancy across the behavioral and monetary feature space.
-
-![Stage 6 Correlation Matrix](../reports/figures/eda_07_correlation_matrix.png)
-
-### 7.2 PyTorch `Tabular ResNet` Specification (Module 5 DL Branch)
-To represent the Deep Learning branch cleanly without bloating deployment memory, Module 5 will implement a **Tabular ResNet with Entity Embeddings** (`src/models/tabular_resnet.py`, exportable to ONNX Runtime for Module 6):
-
-| Categorical Feature | Cleaned Cardinality | Vocab Size (`+UNK`) | Recommended `emb_dim` |
-| --- | ---: | ---: | ---: |
-{dl_emb_rows}
-
-| Continuous Feature | Observed Skewness | Preprocessing Schedule (`Module 4`) |
-| --- | ---: | --- |
-{dl_cont_rows}
-
-- **Imbalance Loss Calibration:** With global imbalance `1 : {s6['dl_tabular_resnet_spec']['imbalance_pos_weight_hint']}`, Focal Loss (`gamma = 2.0`, `alpha` tuned on Validation around `0.75–0.90` vs. `BCEWithLogitsLoss(pos_weight)` baseline) will be benchmarked against unweighted training + post-hoc calibration.
-
----
-
-## 8. Stage 7 — Temporal Dynamics, Two-Regime Shift & Monitoring Drift Baseline
-
-### 8.1 Two-Regime Structural Shift & Circadian Artifact
-![Stage 7 Temporal Dynamics and Splits](../reports/figures/eda_08_temporal_dynamics_and_splits.png)
-
-1. **Two-Regime Volume Collapse (`step 1..400` vs. `401..{s7['max_step']}`):**
-   - **Regime 1 (`step 1..400`, High-Volume Steady Operations):** **{reg1['tx_count']:,} transactions ({reg1['tx_share_pct']}%)**, averaging **{reg1['mean_tx_per_hour']:,.0f} tx/hr** and **{reg1['mean_fraud_per_hour']:.2f} frauds/hr** (fraud rate = **{reg1['fraud_rate_pct']:.4f}%**).
-   - **Regime 2 (`step 401..{s7['max_step']}`, Post-Collapse Sparse Volume):** **{reg2['tx_count']:,} transactions ({reg2['tx_share_pct']}%)**, collapsing **4.8x** in traffic to **{reg2['mean_tx_per_hour']:,.0f} tx/hr**, while fraud agents persist at **{reg2['mean_fraud_per_hour']:.2f} frauds/hr** (apparent fraud rate spikes to **{reg2['fraud_rate_pct']:.4f}%**).
-2. **Circadian Volume Artifact (`00h–05h`):** Hours `00:00–05:59` account for only **{circ['night_00_05_tx_share_pct']}%** of transaction volume ({circ['night_00_05_tx_count']:,} rows) yet contain **{circ['night_00_05_fraud_share_pct']}%** of frauds (`{circ['night_00_05_fraud_count']:,}` cases, apparent rate **{circ['night_00_05_fraud_rate_pct']:.4f}%** vs. `{circ['day_06_23_fraud_rate_pct']:.4f}%` daytime) because simulated legitimate shoppers pause overnight. **Risk Policy Caution (Module 8):** Do *not* auto-block late-night orders purely on `is_night_tx`; instead combine `is_night_tx` with behavioral risk scores or apply mild Step-up OTP.
-
-### 8.2 Chronological Split Comparison: Why Option B Replaces Naive 70/15/15 (Option A)
-
-| Protocol | Split | Step Range | Transactions (% Vol) | Fraud Count (% Frauds) | Fraud Rate |
-| --- | --- | --- | ---: | ---: | ---: |
-{opt_a_rows}
-{opt_b_rows}
-
-- **Why Option A Fails Calibration:** Under naive 70/15/15 (`val_start = {s7['naive_volume_split_option_a']['val_start_step']}`, `test_start = {s7['naive_volume_split_option_a']['test_start_step']}`), `TEST` straddles Regime 2, causing fraud prevalence to jump **7.2x** (`0.0586%` $\\rightarrow$ `0.4196%`) even though feature distributions hardly move. Thresholds (`tau_review`, `tau_block`) tuned on `VAL` would be systematically miscalibrated on `TEST`.
-- **Why Option B (Recommended) Solves Both Modeling & Monitoring:** Training (`1..280`), Validation (`281..340`), and In-Regime Test (`341..400`) all evaluate strictly forward in time under comparable operating traffic, while **`step 401..743` (`OOT_DRIFT_STREAM`) becomes a realistic production monitoring & prior-shift stress test for Module 7 (Evidently)**!
-
-### 8.3 Entity Repeat Feasibility & Baseline PSI Drift (Option B Reference = `Train 1..280`)
-
-| Entity Key | Unique Entities | Entities with >= 2 Tx | % Tx on Repeat Entity | Max Tx / Entity |
-| --- | ---: | ---: | ---: | ---: |
-{repeat_rows}
-
-| Drift-Monitored Feature | Train vs. Val PSI | Train vs. Test In-Regime PSI | Train vs. OOT Drift Stream PSI |
-| --- | ---: | ---: | ---: |
-{psi_b_rows}
-
-All baseline covariate PSI values remain far below the `0.10` warning threshold (`< 0.03`), meaning Module 7 must monitor **both covariate PSI and prediction/prior-shift drift** (rolling predicted fraud rate & review-queue volume) to catch regime collapses like `step > 400`.
-
----
-
-## 9. Stage 8 — Downstream Engineering Handoff Matrix (Modules 3–8)
-
-| Downstream Module | Concrete Decisions & Specifications Grounded in EDA |
-| --- | --- |
-| **Module 3 — Data Cleaning** | 1. Normalize `channel` (`strip().lower()` $\\rightarrow$ 3 canonical values).<br>2. Replace negative sentinels (`account_age_days < 0`, `ip_to_billing_distance_km < 0`) with `NaN` and preserve explicit flags (`is_missing_geoip`, `is_missing_browser`, `is_missing_age_sentinel`).<br>3. Impute numeric nulls via **Train-fit median**; categorical nulls via `'Unknown'`.<br>4. **Retain** `amount == 0` rows (100% fraud) and extreme `> p99` tail outliers (high fraud lift).<br>5. Drop `isFlaggedFraud` and exclude `newbalanceOrig`/`newbalanceDest` from real-time features. |
-| **Module 4 — Feature Engineering & Imbalance** | 1. Apply **Option B Temporal Split** (`Train: 1..280`, `Val: 281..340`, `Test_In_Regime: 341..400`, `OOT_Drift_Stream: 401..743`).<br>2. Engineer leakage-free expanding/rolling historical velocity & aggregation features keyed on `device_id` (99.99% repeat) and `nameDest` (64.44% repeat) — **never** rely on `nameOrig` alone (0.29% repeat).<br>3. Add pre-auth ratios (`amount / (oldbalanceOrg + 1)`), `is_merchant_dest`, `log1p` transforms, and key 2D interactions (`is_new_device * shipping_mismatch`, `failed_attempts * log_amount`, `ip_mismatch / (account_age + 1)`).<br>4. Dual preprocessing: Tree pipeline vs. Linear/DL (`log1p + RobustScaler` + Entity Embeddings).<br>5. Benchmark Class Weights / Focal Loss vs. Controlled Undersampling vs. SMOTE strictly on `Train`. |
-| **Module 5 — Modeling (ML + Tabular ResNet DL)** | 1. Benchmark 4 model families: Logistic Regression, Random Forest, XGBoost / LightGBM, and **PyTorch Tabular ResNet (Entity Embeddings + Focal Loss)**.<br>2. Evaluate with **AUC-PR** (primary), `Recall @ FPR <= 1%`, Brier Score, Latency (ms/tx), and **Total Business Cost**.<br>3. Calibrate probabilities on `Val` (Isotonic / Platt) and optimize 2 cost thresholds (`tau_review`, `tau_block`) for 3-tier decisioning. |
-| **Module 6 — Real-Time Deployment** | 1. FastAPI `/predict` accepts strictly pre-authorization transaction + session telemetry and serves LightGBM champion + **Tabular ResNet (ONNX Runtime)** challenger.<br>2. Streamlit Fraud Analyst Queue ranks `MANUAL_REVIEW` cases by Expected Dollar Risk (`fraud_prob * amount`). |
-| **Module 7 — Model Monitoring** | 1. Compare rolling windows from `OOT_DRIFT_STREAM` (`step 401..743`) + synthetic drift scenario against `Train` reference in Evidently.<br>2. Define retrain triggers across **Covariate PSI (`> 0.20`)**, **Prediction/Prior Drift (`review_rate > 5%`)**, and **Rolling Performance (`AUC-PR drop > 5%` or `FPR > 1.5%`)**. |
-| **Module 8 — Risk Policy & Final Report** | Combine model probabilities with high-lift interpretable rules (`failed_attempts >= 4 & amount > 500k`, `new_device & shipping_mismatch`, `TRANSFER/CASH_OUT` balance-drain ratio) into Step-up OTP, Manual Review, and Auto-Block playbooks while avoiding naive night-time blocking. |
-"""
-    Path(report_path).write_text(md, encoding="utf-8")
-    print(f"[save] Wrote publication-grade English EDA report to {report_path}")
+def _attack_structure(df: pd.DataFrame, y: np.ndarray, base_rate: float) -> Dict[str, Any]:
+    """How frauds pair up in raw PaySim, and how fraud concentrates on shared devices."""
+    fraud = df.loc[y == 1, ["step", "amount", "type", "customer_id", "device_id"]]
+    sizes = fraud.groupby(["step", "amount"])["type"].agg(["size", "nunique"])
+    in_pair = int(sizes.loc[(sizes["size"] >= 2) & (sizes["nunique"] == 2), "size"].sum())
+    customers = df.groupby("device_id", observed=True)["customer_id"].nunique()
+    users = df["device_id"].map(customers).to_numpy()
+    rows = []
+    for label, low, high in (("1", 1, 1), ("2", 2, 2), ("3-4", 3, 4), ("5 or more", 5, np.inf)):
+        mask = (users >= low) & (users <= high)
+        frauds = int(y[mask].sum())
+        rows.append({"customers_on_device": label, "tx": int(mask.sum()), "fraud": frauds,
+                     "fraud_rate_pct": round(100.0 * frauds / max(1, int(mask.sum())), 4),
+                     "lift": round(frauds / max(1, int(mask.sum())) / base_rate, 2)})
+    hour = df["step"].to_numpy() % 24
+    fraud_by_hour = np.bincount(hour[y == 1], minlength=24)
+    return {
+        "frauds": int(y.sum()),
+        "frauds_sharing_hour_and_amount": in_pair,
+        "share_pct": round(100.0 * in_pair / max(1, int(y.sum())), 1),
+        "fraud_by_device_users": rows,
+        "attacked_customers": int(fraud["customer_id"].nunique()),
+        "fraud_per_clock_hour_min_max": [int(fraud_by_hour.min()), int(fraud_by_hour.max())],
+    }
+
+
+def _plot_attack_structure(a: Dict[str, Any], path: Path) -> None:
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4))
+    axes[0].barh(["Alone", "TRANSFER and CASH_OUT\nin one hour, same amount"],
+                 [a["frauds"] - a["frauds_sharing_hour_and_amount"], a["frauds_sharing_hour_and_amount"]], color="#C53030")
+    axes[0].set(title="Frauds in raw PaySim", xlabel="Frauds")
+    rows = a["fraud_by_device_users"]
+    axes[1].bar([r["customers_on_device"] for r in rows], [r["lift"] for r in rows], color="#2F855A")
+    axes[1].axhline(1.0, color="black", linestyle="--", linewidth=1)
+    axes[1].set(title="Fraud on shared devices (synthetic)", xlabel="Customers seen on the device in the month",
+                ylabel="Fraud rate divided by the average")
+    for i, r in enumerate(rows):
+        axes[1].text(i, r["lift"], f"{r['lift']:.1f}x", ha="center", va="bottom", fontsize=9)
+    plt.tight_layout()
+    plt.savefig(path, bbox_inches="tight")
+    plt.close(fig)
 
 
 if __name__ == "__main__":

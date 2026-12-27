@@ -7,13 +7,15 @@ from fastapi.testclient import TestClient
 from app.api.main import app
 
 
-def test_deployed_champion_matches_twenty_holdout_cases(tmp_path, monkeypatch):
+def test_deployed_champion_matches_holdout_cases(tmp_path, monkeypatch):
     monkeypatch.setenv("FRAUD_DB_PATH", str(tmp_path / "review.sqlite"))
     cases = json.loads(Path("artifacts/demo_transactions.json").read_text(encoding="utf-8"))
-    assert len(cases) == 20
+    assert len(cases) == 240
+    cases = cases[::12]
+    assert {case["decision"] for case in cases} == {"AUTO_APPROVE", "MANUAL_REVIEW", "AUTO_BLOCK"}
     with TestClient(app) as client:
         health = client.get("/health").json()
-        assert health["serving_revision"] == "v2-serving-replay"
+        assert health["serving_revision"] == "v3-serving-replay"
         for case in cases:
             response = client.post("/predict", json={"transaction": case["transaction"], "log_to_queue": False})
             assert response.status_code == 200

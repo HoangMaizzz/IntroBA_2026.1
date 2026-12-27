@@ -2,7 +2,7 @@
 
 Hypothesis tests (task 21), RFM (task 19) and the raw-column EDA (task 7) use only
 original PaySim columns. Reading them straight from the Kaggle CSV keeps these
-analyses independent of the synthetic data version (v1/v2) and of the processing
+analyses independent of the synthetic data version (v1/v3) and of the processing
 pipeline, and needs well under 1 GB of RAM.
 """
 

@@ -260,7 +260,7 @@ packaging==26.4
     #   shap
     #   statsmodels
     #   streamlit
-pandas==3.1.2
+pandas==2.3.3
     # via
     #   evidently
     #   formulaic
@@ -319,6 +319,8 @@ python-dotenv==1.2.4
     # via uvicorn
 python-multipart==0.0.34
     # via streamlit
+pytz==2026.6
+    # via pandas
 pyyaml==6.0.4
     # via
     #   evidently

@@ -1,5 +1,7 @@
 # Section C — Causal Feature Engineering (Module 3–4) and ML/DL Modeling (Module 5)
 
+> **Older draft.** Written for data v2 and not updated for v3. Take numbers from the [modeling report](../../docs/modeling_report.md) and the other files in `docs/` when the final report is written.
+
 *Author: P3 (ML Modeling). Covers deliverables `B16` (Leakage Checklist & Feature Selection), `B17` (Shallow & Cost Decision Trees), `B19` (Classical ML & PyTorch TabularResNet retraining on data `v2`), and `B20` (TreeSHAP vs. Integrated Gradients explainability). Every number below cites its backing artifact or report file in brackets.*
 
 ---
@@ -10,7 +12,7 @@ All candidate variables were audited against decision-time availability (`T`) in
 
 1. **Direct post-transaction leakage excluded:** `newbalanceOrig`, `newbalanceDest`, and `isFlaggedFraud` are unavailable before settlement clears and were permanently dropped (`excluded_leakage_and_id_cols`), along with `customer_id`, `nameOrig`, `nameDest`, and `device_id`.
 2. **PaySim simulator shortcuts excluded:** `is_exact_balance_drain_attempt`, `amount_to_oldbalance_org_ratio`, and `is_amount_gt_oldbalance_org` were removed because PaySim sets `amount == oldbalanceOrg` on `99.04%` of frauds vs. `0.0008%` of legitimate rows (`AUC-PR = 0.99999`), which would mask synthetic signal evaluation (`docs/feature_engineering_report.md`).
-3. **Past-only entity aggregates (`step <= t - 1`):** Because sender `nameOrig` repeats in only `0.29%` of PaySim transactions (`99.7%` cold-start), causal velocity is anchored on `device_id` (`99.61%` repeat in `v2`) and counterparty `nameDest` (`64.44%` repeat) using `(entity, step)` cumulative sums minus the current step so zero same-step or future information leaks (`src/features/build_features.py`).
+3. **Past-only entity aggregates (`step <= t - 1`):** Because sender `nameOrig` repeats in only `0.29%` of PaySim transactions (`99.7%` cold-start), causal velocity is anchored on `device_id` (`92.83%` repeat in `v2`) and counterparty `nameDest` (`64.44%` repeat) using `(entity, step)` cumulative sums minus the current step so zero same-step or future information leaks (`src/features/build_features.py`).
 4. **High-balance caution note:** `oldbalanceOrg` and `oldbalanceDest` are marked `Caution` in `docs/feature_leakage_checklist.md` because real checkout gateways often lack full pre-transaction ledger balances.
 
 ### Zero-Gain Feature Pruning & Dual Preprocessing
@@ -92,6 +94,8 @@ To explain *what drives model scores* without equating attribution to causal pro
 Both tree and neural models agree strongly on the core PaySim risk signature (`oldbalanceOrg`, `amount`, `type`, `is_high_risk_type`), while the residual network places additional continuous attribution on contextual `channel` embeddings and temporal/session signals (`hour_sin`, `ip_country`), explaining why blending both families improves grey-zone separation.
 
 ![TreeSHAP vs Integrated Gradients](../../reports/figures/m5_04_explainability_shap_vs_ig.png)
+
+These two methods explain each branch on its own. Shapley values for the deployed blend, and the amount-based cost-sensitive experiment, are in sections 8 and 9 of the [modeling report](../../docs/modeling_report.md).
 
 ---
 

@@ -1,9 +1,9 @@
-# Shallow Decision Tree & Analytical Cost Decision Tree (`v2`)
+# Shallow Decision Tree & Analytical Cost Decision Tree (`v3`)
 
 ## 1. Interpretable Shallow Decision Tree Baseline (`max_depth=4`, `min_samples_leaf=500`)
 - **Validation AUC-PR:** `0.01629` | **Test AUC-PR:** `0.01749`
-- **Structure:** Depth `4`, `10` leaf nodes, single-row CPU latency `1.1603 ms`.
-- **Visualizations:** [Shallow Tree](../../reports/figures/m5_00_shallow_tree.png) | [Cost Decision Tree](../../reports/figures/m5_00b_cost_decision_tree.png) | Full text rules: `reports/decision_tree_rules.txt`.
+- **Structure:** Depth `4`, `10` leaf nodes, single-row CPU latency `0.7704 ms`.
+- **Visualizations:** [Shallow Tree](../reports/figures/m5_00_shallow_tree.png) | [Cost Decision Tree](../reports/figures/m5_00b_cost_decision_tree.png) | Full text rules: `reports/decision_tree_rules.txt`.
 
 ### Top 3 Human-Readable Analyst Rules (`IF - THEN`)
 1. **IF** `is_high_risk_type > 0.50 AND oldbalanceOrg > 31,329.31 AND oldbalanceOrg > 113,269.55 AND amount > 113,251.03` **THEN** *HIGH RISK -> Review / Block* (Train weighted fraud share = `96.1%`, leaf sample count = `12,027`).

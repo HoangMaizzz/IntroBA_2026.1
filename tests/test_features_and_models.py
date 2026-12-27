@@ -1,4 +1,4 @@
-"""Unit and artifact contract tests for Step 6 (Causal Features v2, Leakage Checklist, Shallow DT & ML/DL Retraining)."""
+"""Unit and artifact contract tests for Step 6 (Causal Features v3, Leakage Checklist, Shallow DT & ML/DL Retraining)."""
 
 from __future__ import annotations
 
@@ -7,8 +7,10 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from src.features.build_features import _compute_past_only_entity_stats, build_features
+from src.features.history import DEVICE_AGE_CAP_HOURS, amount_ratio
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
@@ -68,6 +70,8 @@ def test_build_features_drops_customer_id_and_zero_nans(tmp_path: Path) -> None:
                 "ip_to_billing_distance_km": rng.uniform(1.0, 500.0, size=n),
                 "failed_payment_attempts_24h": rng.integers(0, 4, size=n, dtype=np.int8),
                 "prior_tx_count_24h": rng.integers(0, 4, size=n, dtype=np.int8),
+                "prior_tx_count_1h": rng.integers(0, 2, size=n, dtype=np.int8),
+                "device_age_hours": np.linspace(0.0, 400.0, n),
                 "time_since_last_tx_hours": rng.uniform(1.0, 48.0, size=n),
                 "tx_hour_of_day": np.arange(n, dtype=np.int8) % 24,
                 "is_night_tx": np.zeros(n, dtype=np.int8),
@@ -84,7 +88,7 @@ def test_build_features_drops_customer_id_and_zero_nans(tmp_path: Path) -> None:
     _make_split(401, 10).to_parquet(proc_dir / "oot_drift_stream_clean.parquet", index=False)
 
     out = build_features(processed_dir=str(proc_dir), artifacts_dir=str(art_dir))
-    assert out["feature_spec"]["total_model_features"] == 43
+    assert out["feature_spec"]["total_model_features"] == 49
     assert "customer_id" in out["feature_spec"]["excluded_leakage_and_id_cols"]
 
     for split in ("train", "val", "test_in_regime", "oot_drift_stream"):
@@ -92,9 +96,15 @@ def test_build_features_drops_customer_id_and_zero_nans(tmp_path: Path) -> None:
         assert int(df_feat.isna().sum().sum()) == 0
         for forbidden in ("customer_id", "nameOrig", "nameDest", "device_id", "newbalanceOrig", "newbalanceDest", "isFlaggedFraud"):
             assert forbidden not in df_feat.columns
+        assert df_feat["device_age_hours"].max() <= DEVICE_AGE_CAP_HOURS
 
 
-def test_step6_v2_feature_and_leakage_contract() -> None:
+def test_amount_ratio_is_neutral_without_history_and_missing_when_unknown() -> None:
+    ratio = amount_ratio([300.0, 300.0, 300.0], [99.0, 0.0, np.nan], [4, 0, np.nan])
+    assert ratio[0] == 3.0 and ratio[1] == 1.0 and np.isnan(ratio[2])
+
+
+def test_step6_v3_feature_and_leakage_contract() -> None:
     spec_p = PROJECT_ROOT / "artifacts" / "feature_spec.json"
     imb_p = PROJECT_ROOT / "reports" / "feature_imbalance_summary.json"
     chk_p = PROJECT_ROOT / "docs" / "feature_leakage_checklist.md"
@@ -104,13 +114,13 @@ def test_step6_v2_feature_and_leakage_contract() -> None:
         assert p.exists(), f"Missing Step 6 artifact: {p}"
 
     spec = json.loads(spec_p.read_text(encoding="utf-8"))
-    assert spec["data_version"] == "v2"
+    assert spec["data_version"] == "v3"
     assert "customer_id" in spec["excluded_leakage_and_id_cols"]
     assert "newbalanceOrig" in spec["excluded_leakage_and_id_cols"]
     assert len(spec["excluded_paysim_simulator_shortcuts"]["columns"]) == 3
 
     imb = json.loads(imb_p.read_text(encoding="utf-8"))
-    assert imb["data_version"] == "v2"
+    assert imb["data_version"] == "v3"
     assert "feature_selection_audit" in imb
     assert len(imb["imbalance_benchmark"]) == 4
 
@@ -120,7 +130,7 @@ def test_step6_v2_feature_and_leakage_contract() -> None:
     assert "`newbalanceOrig`" in chk_text and "LEAKAGE" in chk_text
 
 
-def test_step6_v2_models_and_trees_contract() -> None:
+def test_step6_v3_models_and_trees_contract() -> None:
     cls_p = PROJECT_ROOT / "artifacts" / "classical_training_meta.json"
     dl_p = PROJECT_ROOT / "reports" / "dl_training_history.json"
     dt_txt = PROJECT_ROOT / "reports" / "decision_tree_rules.txt"
@@ -141,13 +151,13 @@ def test_step6_v2_models_and_trees_contract() -> None:
         assert p.exists(), f"Missing Step 6 model/tree artifact: {p}"
 
     cls_meta = json.loads(cls_p.read_text(encoding="utf-8"))
-    assert cls_meta["data_version"] == "v2"
+    assert cls_meta["data_version"] == "v3"
     for key in ("logreg", "dt_shallow", "rf", "xgb", "lgbm"):
         assert key in cls_meta
         assert cls_meta[key]["val_raw_metrics"]["auc_pr"] < 0.995
 
     dl_hist = json.loads(dl_p.read_text(encoding="utf-8"))
-    assert dl_hist["data_version"] == "v2"
+    assert dl_hist["data_version"] == "v3"
     assert "dl_tabular_resnet_focal" in dl_hist
     assert "dl_tabular_resnet_bce" in dl_hist
 
@@ -167,3 +177,23 @@ def test_onnx_tabular_resnet_inference_in_container() -> None:
     logits = sess.run(["logits"], {"continuous": x_cont, "categorical": x_cat})[0]
     assert logits.shape == (2,)
     assert np.all(np.isfinite(logits))
+
+
+@pytest.mark.parametrize("method", ["isotonic", "platt"])
+def test_exported_calibrator_matches_the_fitted_model(method):
+    from sklearn.isotonic import IsotonicRegression
+    from sklearn.linear_model import LogisticRegression
+    from src.models.metrics_and_cost import _logit, apply_calibrator, export_calibrator
+
+    rng = np.random.default_rng(0)
+    raw = rng.random(2_000)
+    y = (rng.random(2_000) < raw ** 2).astype(int)
+    if method == "isotonic":
+        model = IsotonicRegression(out_of_bounds="clip").fit(raw, y)
+        expected = model.predict(raw)
+    else:
+        model = LogisticRegression().fit(_logit(raw), y)
+        expected = model.predict_proba(_logit(raw))[:, 1]
+    exported = export_calibrator(method, model)
+    assert not any(hasattr(value, "predict") for value in exported.values())
+    np.testing.assert_allclose(apply_calibrator(exported, raw), expected, atol=1e-12)

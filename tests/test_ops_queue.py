@@ -89,7 +89,7 @@ def test_validation_selects_policy_and_other_splits_only_measure():
 
 
 def test_load_inputs_validates_shape_version_and_ap(tmp_path, monkeypatch):
-    processed = tmp_path / "data/processed/v2"
+    processed = tmp_path / "data/processed/v3"
     preds = tmp_path / "artifacts/preds"
     summary = tmp_path / "reports/modeling_summary.json"
     for directory in (processed, preds, summary.parent):
@@ -101,16 +101,16 @@ def test_load_inputs_validates_shape_version_and_ap(tmp_path, monkeypatch):
     for name, (filename, _) in splits.items():
         frame.to_parquet(processed / filename)
     np.savez(preds / "champion_calibrated.npz", val=p, test=p, oot=p)
-    contract = {"data_version": "v2", "test_auc_pr": average_precision_score(frame["isFraud"], p)}
+    contract = {"data_version": "v3", "test_auc_pr": average_precision_score(frame["isFraud"], p)}
     summary.write_text(json.dumps({"champion_contract": contract}), encoding="utf-8")
-    loaded, _, sources, actual_ap = run_capacity._load_inputs(tmp_path, "v2")
+    loaded, _, sources, actual_ap = run_capacity._load_inputs(tmp_path, "v3")
     assert actual_ap == 1
     assert np.array_equal(loaded["test"][0], frame["step"])
     assert "reports/modeling_summary.json" in sources
 
     frame.iloc[::-1].to_parquet(processed / splits["test"][0])
     with pytest.raises(ValueError, match="AP alignment failed"):
-        run_capacity._load_inputs(tmp_path, "v2")
+        run_capacity._load_inputs(tmp_path, "v3")
     frame.iloc[:-1].to_parquet(processed / splits["test"][0])
     with pytest.raises(ValueError, match="expected 3 rows"):
-        run_capacity._load_inputs(tmp_path, "v2")
+        run_capacity._load_inputs(tmp_path, "v3")

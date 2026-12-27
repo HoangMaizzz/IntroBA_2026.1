@@ -1,39 +1,40 @@
-"""B23: python -m src.models.cost_sensitivity --data-version v1
+"""Re-optimise the thresholds under different cost assumptions (used by serving_replay and run_serving_evidence)."""
 
-Use the raw validation and test predictions saved by the training stage, in
-the same row order as targets_and_amounts.npz. Refit calibration once on val.
-For P3's v2 export use --data-version v2 --champion reports/modeling_summary_v2.json
---calibrated --targets artifacts/targets_and_amounts.npz.
-"""
-
-import argparse
-import json
 from dataclasses import replace
 from itertools import product
-from pathlib import Path
 
 import numpy as np
 
-from src.config import COST_CONFIG, DATA_VERSION, OUT_ROOT, PREDS_DIR
+from src.config import COST_CONFIG
 from src.models.champion_selection import meets_guardrails
-from src.models.metrics_and_cost import (
-    apply_calibrator, evaluate_policy, fit_oof_calibrator, optimize_dual_thresholds,
-)
+from src.models.metrics_and_cost import candidate_thresholds, evaluate_policy, optimize_dual_thresholds
 
+# One assumption moves at a time. Each range contains the value in COST_CONFIG.
+ONE_WAY_VALUES = {
+    "chargeback_fee_usd": (0., 15., 25., 50., 100.),
+    "manual_review_cost_usd": (1., 2., 4., 8., 16.),
+    "false_decline_friction_cost_usd": (5., 15., 50., 150., 500.),
+    "max_review_rate": (.005, .01, .025, .05, .10),
+    "target_max_fpr": (.00001, .0001, .001, .01, .02),
+    # PaySim payments are far larger than shop orders, so the fees look small next to them.
+    "amount_scale": (.0001, .001, .01, .1, 1.),
+    "analyst_catch_rate": (.7, .8, .9, .95, 1.),
+}
 
-def load_split(targets, predictions, split):
-    labels = targets[f"y_{split}"]
-    amounts = targets[f"amt_{split}"].astype(np.float64)
-    scores = predictions[split]
-    if labels.ndim != 1 or not labels.size or labels.shape != amounts.shape or labels.shape != scores.shape:
-        raise ValueError(f"{split}: expected matching non-empty vectors for labels, amounts and scores")
-    if not np.isin(labels, [0, 1]).all():
-        raise ValueError(f"{split}: invalid fraud labels")
-    if not np.isfinite(amounts).all() or (amounts < 0).any():
-        raise ValueError(f"{split}: expected finite non-negative amounts")
-    if not ((scores >= 0) & (scores <= 1)).all():
-        raise ValueError(f"{split}: expected probabilities in [0, 1]")
-    return labels, scores, amounts
+# The two assumptions that pull the block threshold in opposite directions, over plausible ranges.
+CATCH_RATES = (1., .95, .9, .8)
+FALSE_BLOCK_COSTS = (15., 50., 150., 500.)
+
+# Leave-one-out: the thresholds are chosen as if this part of the cost did not exist.
+ABLATIONS = {
+    "full": {},
+    "no_chargeback_fee": {"chargeback_fee_usd": 0.},
+    "no_review_cost": {"manual_review_cost_usd": 0.},
+    "no_false_block_cost": {"false_decline_friction_cost_usd": 0.},
+    "no_review_limit": {"max_review_rate": 1.},
+    "no_false_block_limit": {"target_max_fpr": 1.},
+    "same_loss_per_fraud": {},
+}
 
 
 def run_grid(validation, test, extra_thresholds=()):
@@ -56,73 +57,88 @@ def run_grid(validation, test, extra_thresholds=()):
     return rows
 
 
-def run_sensitivity(preds_dir: Path, champion_path: Path, data_version: str, amount_scale="original",
-                    *, calibrated=False, targets_path=None):
-    selection = json.loads(champion_path.read_text(encoding="utf-8"))
-    version = selection.get("data_version", "v1")
-    if version != data_version:
-        raise ValueError(f"Champion version {version} differs from requested {data_version}")
-    contract = selection.get("champion_contract", selection)
-    model = contract.get("model_name") or contract["champion"]
-    target_file = targets_path or preds_dir / "targets_and_amounts.npz"
-    score_file = preds_dir / ("champion_calibrated.npz" if calibrated else f"{model}.npz")
-    missing = [str(p) for p in (target_file, score_file) if not p.is_file()]
-    if missing:
-        raise FileNotFoundError("Missing training outputs: " + ", ".join(missing))
-    with np.load(target_file) as targets, np.load(score_file) as predictions:
-        y_val, raw_val, amt_val = load_split(targets, predictions, "val")
-        y_test, raw_test, amt_test = load_split(targets, predictions, "test")
-    if not calibrated and min(np.count_nonzero(y_val == label) for label in (0, 1)) < 5:
-        raise ValueError("Five-fold calibration requires at least five samples of each class on val")
-    if amount_scale == "divide1000":
-        amt_val, amt_test = amt_val / 1000, amt_test / 1000
-    elif amount_scale == "cap5000":
-        amt_val, amt_test = np.minimum(amt_val, 5000), np.minimum(amt_test, 5000)
-    anchors = ()
-    if calibrated:
-        val_scores, test_scores = raw_val, raw_test
-        calibration = {"source": score_file.name, "already_calibrated": True}
-        # Include P3's policy in every search, alongside full-precision validation quantiles.
-        thresholds = selection.get("selection_metadata", {}).get("champion_thresholds", contract)
-        anchors = (thresholds["tau_review"], thresholds["tau_block"])
-    else:
-        val_scores, calibrator, calibration = fit_oof_calibrator(y_val, raw_val)
-        test_scores = apply_calibrator(calibrator, raw_test)
-    rows = run_grid((y_val, val_scores, amt_val), (y_test, test_scores, amt_test), anchors)
-    return {
-        "extra_thresholds": anchors,
-        "data_version": data_version, "champion": model, "amount_scale": amount_scale,
-        "calibration": calibration, "val_rows": len(y_val), "test_rows": len(y_test),
-        "max_review_rate": COST_CONFIG.max_review_rate, "max_block_fpr": COST_CONFIG.target_max_fpr,
-        "chargeback_fee_usd": COST_CONFIG.chargeback_fee_usd, "scenarios": rows,
+def choose_block_threshold(validation, tau_review):
+    """Pick the block threshold that is never far from the best one, whichever assumption holds.
+
+    Every candidate is priced on validation under all pairs of CATCH_RATES and FALSE_BLOCK_COSTS.
+    Its regret in a pair is the extra cost against the best candidate there. The candidate with the
+    smallest worst regret wins (minimax regret), so no single unproven assumption decides.
+    """
+    _, score, _ = validation
+    candidates = candidate_thresholds(score)
+    candidates = candidates[(candidates >= tau_review) & (candidates <= 1)]
+    costs = np.full((len(candidates), len(CATCH_RATES) * len(FALSE_BLOCK_COSTS)), np.inf)
+    for j, (catch, friction) in enumerate(product(CATCH_RATES, FALSE_BLOCK_COSTS)):
+        config = replace(COST_CONFIG, false_decline_friction_cost_usd=friction)
+        for i, tau_block in enumerate(candidates):
+            policy = evaluate_policy(*validation, tau_review, tau_block, config, catch)
+            if meets_guardrails(policy, config):
+                costs[i, j] = policy["total_cost_usd"]
+    if not np.isfinite(costs).all(axis=1).any():
+        raise ValueError("No block threshold meets the operational limits")
+    worst = (costs - costs.min(axis=0)).max(axis=1)
+    return float(candidates[worst.argmin()]), {
+        "rule": "Smallest worst-case regret on validation",
+        "analyst_catch_rates": CATCH_RATES, "false_block_costs": FALSE_BLOCK_COSTS,
+        "worst_regret_usd": {f"{t:.6g}": round(float(w), 2) for t, w in zip(candidates, worst) if np.isfinite(w)},
     }
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data-version", choices=("v1", "v2"), default=DATA_VERSION)
-    parser.add_argument("--preds-dir", type=Path, default=Path(PREDS_DIR))
-    parser.add_argument("--targets", type=Path, help="Path to targets_and_amounts.npz")
-    parser.add_argument("--calibrated", action="store_true", help="Use P3's champion_calibrated.npz directly")
-    parser.add_argument("--champion", type=Path, help="B21 replay JSON or versioned champion.json")
-    parser.add_argument("--amount-scale", choices=("original", "divide1000", "cap5000"), default="original")
-    parser.add_argument("--output", type=Path)
-    args = parser.parse_args()
-    root = Path(OUT_ROOT)
-    source = "reports/cost_champion_v1.json" if args.data_version == "v1" else "artifacts/champion.json"
-    suffix = "" if args.amount_scale == "original" else f"_{args.amount_scale}"
-    output = args.output or root / "reports" / f"cost_sensitivity_{args.data_version}{suffix}.json"
-    try:
-        results = run_sensitivity(args.preds_dir, args.champion or root / source,
-                                  args.data_version, args.amount_scale,
-                                  calibrated=args.calibrated, targets_path=args.targets)
-    except (FileNotFoundError, ValueError, KeyError) as error:
-        parser.error(str(error))
-    payload = json.dumps(results, indent=2, allow_nan=False)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(payload + "\n", encoding="utf-8")
-    print(f"{results['champion']}: {len(results['scenarios'])} scenarios written to {output}")
+def run_one_way(validation, holdouts, start):
+    """Change one assumption at a time.
+
+    `holdouts` maps a period name to (labels, scores, amounts). For each value the result
+    has the cost with thresholds chosen again on validation, and with the `start` ones kept.
+    """
+    rows = []
+    for name, values in ONE_WAY_VALUES.items():
+        for value in values:
+            scale = value if name == "amount_scale" else 1.
+            catch = value if name == "analyst_catch_rate" else 1.
+            config = replace(COST_CONFIG, **{name: value}) if hasattr(COST_CONFIG, name) else COST_CONFIG
+            y_val, p_val, amount_val = validation
+            chosen = optimize_dual_thresholds(y_val, p_val, amount_val * scale, config, catch, extra_thresholds=start)
+            periods = {k: (y, p, amount * scale) for k, (y, p, amount) in holdouts.items()}
+            rows.append({
+                "assumption": name, "value": value, "is_base": value == getattr(COST_CONFIG, name, 1.),
+                "tau_review": chosen["tau_review"], "tau_block": chosen["tau_block"],
+                "val_policy": chosen,
+                "retuned": {k: evaluate_policy(*d, chosen["tau_review"], chosen["tau_block"], config, catch)
+                            for k, d in periods.items()},
+                "kept": {k: evaluate_policy(*d, *start, config, catch) for k, d in periods.items()},
+            })
+    return rows
 
 
-if __name__ == "__main__":
-    main()
+def run_ablation(validation, holdouts, extra_thresholds=()):
+    """Choose thresholds without one part of the cost, then price them with the full cost."""
+    y, score, amount = validation
+    rows = []
+    for name, change in ABLATIONS.items():
+        # The same total loss, spread evenly, so the policy no longer knows that amounts differ.
+        used = np.full(len(amount), amount[y == 1].mean()) if name == "same_loss_per_fraud" else amount
+        chosen = optimize_dual_thresholds(y, score, used, replace(COST_CONFIG, **change),
+                                          extra_thresholds=extra_thresholds)
+        pair = chosen["tau_review"], chosen["tau_block"]
+        rows.append({
+            "removed": name, "tau_review": pair[0], "tau_block": pair[1],
+            "policies": {k: evaluate_policy(*d, *pair, COST_CONFIG)
+                         for k, d in {"val": validation, **holdouts}.items()},
+        })
+    return rows
+
+
+def run_catch_by_false_block(validation, holdouts, start):
+    """Change analyst accuracy and the cost of a wrong block together, because they pull apart."""
+    rows = []
+    for catch, friction in product(CATCH_RATES, FALSE_BLOCK_COSTS):
+        config = replace(COST_CONFIG, false_decline_friction_cost_usd=friction)
+        chosen = optimize_dual_thresholds(*validation, config, catch, extra_thresholds=start)
+        pair = chosen["tau_review"], chosen["tau_block"]
+        rows.append({
+            "analyst_catch_rate": catch, "false_decline_cost": friction,
+            "tau_review": pair[0], "tau_block": pair[1],
+            "retuned": {k: evaluate_policy(*d, *pair, config, catch) for k, d in holdouts.items()},
+            "kept": {k: evaluate_policy(*d, *start, config, catch) for k, d in holdouts.items()},
+        })
+    return rows

@@ -114,8 +114,10 @@ def test_history_status_in_single_and_batch(serving):
     assert [r["history_available"] for r in batch.json()["results"]] == [False, True]
 
 
-def test_unknown_history_preserves_nan_in_tree_but_not_in_onnx_tensor():
+def test_unknown_history_takes_the_training_median():
     class IdentityScaler:
+        center_ = np.array([1.0, 0.8, 7.0, 1.0])
+
         @staticmethod
         def transform(values):
             return values
@@ -126,6 +128,7 @@ def test_unknown_history_preserves_nan_in_tree_but_not_in_onnx_tensor():
     predictor.categorical_cols = []
     predictor.log1p_set = set()
     predictor.dl_scaler = IdentityScaler()
+    predictor.train_medians = dict(zip(predictor.numeric_cols, IdentityScaler.center_))
     predictor.train_p99_amount = 5000
     predictor.age_median = 180
     predictor.dist_median = 25
@@ -133,7 +136,7 @@ def test_unknown_history_preserves_nan_in_tree_but_not_in_onnx_tensor():
     known = {**unknown, "prior_tx_count_24h": 0, "time_since_last_tx_hours": 4,
              "dev_hist_tx_count": 0, "dev_hist_amount_mean": 0, "dev_tx_prev_step": 0}
     tree, tensor, _ = predictor.prepare_feature_matrices([unknown, known])
-    assert tree.iloc[0].isna().all()
-    assert tree.iloc[1].notna().all()
+    assert tree.iloc[0].to_numpy() == pytest.approx(IdentityScaler.center_)
     assert tree.iloc[1]["velocity_burst_score"] == pytest.approx(1 / 4.5)
+    assert tree.iloc[1]["dev_amount_ratio_to_hist"] == 1.0  # a device with no past payments is neutral
     assert np.isfinite(tensor).all()

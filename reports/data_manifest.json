@@ -1,72 +1,72 @@
 {
-  "data_version": "v2",
-  "created_at": "2026-12-17T14:43:09+00:00",
+  "data_version": "v3",
+  "created_at": "2026-12-26T15:37:36+00:00",
   "source": "https://www.kaggle.com/datasets/rupakroy/online-payments-fraud-detection-dataset",
-  "git_commit": "7a536c7763206fd40e157c8a0aad29f69cbc34a8",
+  "git_commit": "910c2a1192b0402e28908ec6c14812f3e95cc6ae",
   "seed": 42,
   "files": [
     {
-      "path": "data/synthetic/v2/paysim_enriched.parquet",
+      "path": "data/synthetic/v3/paysim_enriched.parquet",
       "rows": 6362620,
       "fraud_count": 8213,
-      "sha256": "9d67038ea65281185f5efd9f9d15fe036d9e38ecb82559e898773e4f2e55a646",
-      "size_bytes": 440894714
+      "sha256": "33f4229650620e3c7f902886ba641bc867212f9f81d7ca02eb8dda23b09ce78a",
+      "size_bytes": 486985100
     },
     {
-      "path": "data/processed/v2/train_clean.parquet",
+      "path": "data/processed/v3/train_clean.parquet",
       "rows": 3792821,
       "fraud_count": 3175,
-      "sha256": "ebe8b8691012941969ed721993e94df0d43a46ecb1326d309af270361c5fe3de",
-      "size_bytes": 232262861
+      "sha256": "810b76b9d94a6a9056cc0cd9b238edb72721e3a043b6456048b028ac80cde11e",
+      "size_bytes": 259182404
     },
     {
-      "path": "data/processed/v2/train_features.parquet",
+      "path": "data/processed/v3/train_features.parquet",
       "rows": 3792821,
       "fraud_count": 3175,
-      "sha256": "bee72701e246fd4652f69fd187d484fd8519de632428677aeb70818e5a2988cb",
-      "size_bytes": 172964613
+      "sha256": "daaf09d13aa0c3a88a77c20c9d63852bee3a1de837eb7ac9afdd598e38c83209",
+      "size_bytes": 205115690
     },
     {
-      "path": "data/processed/v2/val_clean.parquet",
+      "path": "data/processed/v3/val_clean.parquet",
       "rows": 992823,
       "fraud_count": 626,
-      "sha256": "38a43c043b23fd896a75903880bf479d6ee0dc0d5b2ce600e6b1aa162f28714a",
-      "size_bytes": 60363519
+      "sha256": "b09bdc95a34b9fdcaa9b88df4a75bcf16d92a8a46b54923e057ae075ad0b6117",
+      "size_bytes": 67817026
     },
     {
-      "path": "data/processed/v2/val_features.parquet",
+      "path": "data/processed/v3/val_features.parquet",
       "rows": 992823,
       "fraud_count": 626,
-      "sha256": "36a5b92e2149fc8eee8055ff721b8fed5fff2325f9d66c7914922e60308abd96",
-      "size_bytes": 44966727
+      "sha256": "d5ea6281632706af059d80350d31a456b61fb367f93f49b3402d4eac96050739",
+      "size_bytes": 54905118
     },
     {
-      "path": "data/processed/v2/test_in_regime_clean.parquet",
+      "path": "data/processed/v3/test_in_regime_clean.parquet",
       "rows": 1001386,
       "fraud_count": 676,
-      "sha256": "9980b346b6958b22124a7e1ea8004e4c39c76a369ff79626b9eebbac1e912b67",
-      "size_bytes": 60952924
+      "sha256": "fec8549d4429a30660a9751cf4ef0619f193437d77348d327f2777c68ca73cd6",
+      "size_bytes": 68385222
     },
     {
-      "path": "data/processed/v2/test_in_regime_features.parquet",
+      "path": "data/processed/v3/test_in_regime_features.parquet",
       "rows": 1001386,
       "fraud_count": 676,
-      "sha256": "d26e7c08f777923cf3fb4a402d748df379d3e702fb28f92053abddea7af4918d",
-      "size_bytes": 45390164
+      "sha256": "86f0616b4bc29431a919edda240e3c1f6afca6abb5236fed8c2075ed9235a840",
+      "size_bytes": 55179311
     },
     {
-      "path": "data/processed/v2/oot_drift_stream_clean.parquet",
+      "path": "data/processed/v3/oot_drift_stream_clean.parquet",
       "rows": 575590,
       "fraud_count": 3736,
-      "sha256": "ad2dde8497facdd44e65f5102dc2fbd8542eff26a54f61bb810b8901b97cccaf",
-      "size_bytes": 35798872
+      "sha256": "891c54eafadc9e4909bf269decc0b725a48e31cee5c286f421e9f5b61a467b5d",
+      "size_bytes": 39768951
     },
     {
-      "path": "data/processed/v2/oot_drift_stream_features.parquet",
+      "path": "data/processed/v3/oot_drift_stream_features.parquet",
       "rows": 575590,
       "fraud_count": 3736,
-      "sha256": "af03139c5bcc71bc26ead8162d8abd456155fd3803feddf00f55cb8b929ef4ca",
-      "size_bytes": 27584265
+      "sha256": "a9bd3a0efa670626fa0dd035b3b191b3e51c406a053613540721bfd4b849fcb8",
+      "size_bytes": 33447625
     }
   ]
 }
