@@ -26,8 +26,6 @@ flowchart LR
   E --> F["Artifacts and calibrated scores"]
   F --> H["FastAPI scoring"]
   F --> G["Queue simulation and staffing"]
-  G --> R["Routing advice (experimental)"]
-  R -.->|"routing_policy.json"| H
   H --> I["SQLite prediction log and review queue"]
   I --> J["Streamlit analyst console"]
   D --> K["Monitoring: drift, performance, queue"]
@@ -36,15 +34,14 @@ flowchart LR
   K -->|"operate level"| G
 ```
 
-The capacity analysis uses the same transactions and score order as model evaluation to estimate how many analysts are needed by hour. The deployed policy orders the review queue by expected loss and applies a step-up OTP when a case expires. Net USD saved per analyst-hour is the main operating KPI. Analyst speed, costs and response to OTP are assumptions of the group.
+The capacity analysis uses the same transactions and score order as model evaluation to estimate how many analysts are needed by hour. The demo orders the review queue by expected loss. In the simulation, a case is released without a check when it passes the four-hour limit. Net USD saved per analyst-hour is the main operating KPI. Analyst speed, accuracy and costs are assumptions of the group.
 
 ## Components
 
 | Component | Input | Output | Code |
 | --- | --- | --- | --- |
-| Scoring | One payment, known before approval | Calibrated probability, decision, reasons, suggested route | `app/api/` |
+| Scoring | One payment, known before approval | Calibrated probability, decision, reasons | `app/api/` |
 | Decision policy | Probability and two thresholds | Approve, review or block | `artifacts/champion.json` |
-| Routing advice (experimental, does not change decisions) | Probabilities, amounts, analysts per hour | OTP and analyst cases, staffing | `src/ops/optimal_routing.py` |
 | Analyst console | Review queue | Dispositions, with SHAP reasons | `app/ui/` |
 | Monitoring | Scores, features, delayed labels, queue history | Level per window: info, operate, investigate, retrain | `src/monitoring/` |
 

@@ -16,12 +16,14 @@ OOT has ten times more fraud per payment, so its average precision cannot be com
 
 ## Staffing
 
-| Target | Queue order | Analysts per hour | Cases past 4 h | P95 wait | Extra savings per analyst-hour |
-| --- | --- | ---: | ---: | ---: | ---: |
-| A. Highest net savings | Highest probability first | 13 | 47% | 5 h | USD 271 |
-| B. Highest net savings within the 4-hour limit | First in, first out | 27 | 0% | 3 h | USD 119 |
+Use **27 analysts per hour**, first in, first out. This team has the highest net savings on validation, and every case is checked within four hours.
 
-Values are for validation. B costs only about **USD 18,171** more than A over the 60 validation hours, so choose **B** if the 4-hour limit is a promise to customers. Test ended with **747** open cases for A and **44** for B.
+| Team | Queue order | Analysts per hour | Cases past 4 h | P95 wait | Net savings, USD million |
+| --- | --- | ---: | ---: | ---: | ---: |
+| **Recommended** | First in, first out | 27 | 0% | 3 h | 1.116 |
+| Smaller team, for comparison | Highest probability first | 13 | 47% | 5 h | 1.076 |
+
+Values are for validation. Cases past four hours are released without a check. The recommended team ends the test period with **44** open cases.
 
 ## Extension: an adaptive threshold
 
@@ -29,7 +31,7 @@ The same rule can choose the block threshold again each day. In a replay with la
 
 ## Assumptions and limits
 
-- PaySim amounts are treated as USD. Analyst speed and accuracy, handling cost and the one-time code that the queue simulation sends after four hours are team assumptions.
+- PaySim amounts are treated as USD. Analyst speed and accuracy and handling cost are team assumptions.
 - About half of all automatic blocks hit a legitimate customer (521 of 1,164 on test). Blocked customers need a quick appeal.
 - The USD 4 per review and the USD 25 per analyst-hour are separate charges. If real accounting already puts labour in the cost of a case, lower the cost per case first.
 - Device and customer history comes from our own generator. In a like-for-like test, removing those columns lowers test average precision from 0.91 to 0.84. Treat that part of the result as an assumption until real device data confirms it.

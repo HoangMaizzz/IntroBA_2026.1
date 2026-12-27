@@ -57,18 +57,24 @@ def test_queue_conservation_and_reproducibility(rule):
         previous = row["queue_backlog"]
 
 
-def test_otp_is_applied_only_after_exceeding_sla_and_costs_apply():
+def test_cases_past_the_limit_are_released_without_a_check():
     data = ([1, 1, 1, 4], [100, 20, 35, 1], [1, 0, 0, 0], [0.4, 0.4, 0.95, 0.01])
-    policy = QueuePolicy(0.1, 0.9, "prob", 0)
-    params = replace(OpsConfig(), sla_hours=2, otp_fraud_stop_rate=1.0)
-    result = simulate_queue(*data, policy, params)
+    params = replace(OpsConfig(), sla_hours=2)
+    result = simulate_queue(*data, QueuePolicy(0.1, 0.9, "prob", 0), params)
     assert [h["n_sla_breached"] for h in result["timeline"]] == [0, 0, 0, 2]
+    assert result["timeline"][-1]["usd_fraud_released"] == 100
     assert result["block_fpr"] == pytest.approx(1 / 3)
-    assert result["cost_baseline_usd"] == 140.0
-    assert result["cost_policy_usd"] == 16.0
-    assert result["net_usd_saved"] == 124.0
-    approved = simulate_queue(*data, replace(policy, fallback="approve"), params)
-    assert approved["net_usd_saved"] == 0
+    assert result["cost_baseline_usd"] == result["cost_policy_usd"] == 140.0
+    assert result["net_usd_saved"] == 0
+
+
+def test_one_staffing_option_when_the_best_plan_meets_the_limit():
+    values = example()
+    report = build_results({"val": values, "test": values, "oot": values}, {"tau_review": 0.1, "tau_block": 0.95},
+                           OpsConfig(), seed=42)
+    options = report["staffing_options"]
+    plans = {(o["priority_rule"], o["n_analysts"]) for o in options.values()}
+    assert len(plans) == len(options)
 
 
 def test_validation_selects_policy_and_other_splits_only_measure():
@@ -81,7 +87,7 @@ def test_validation_selects_policy_and_other_splits_only_measure():
                                     contract, params, seed=42)
     assert report["recommended"] == with_other_test["recommended"]
     assert report["recommended"]["chosen_on"] == "val"
-    assert len(report["sensitivity"]) == 12
+    assert len(report["sensitivity"]) == 9
     for split in ("val", "test", "oot"):
         ranked = report["value_recall_at_k"][split]
         assert ranked["average_precision"] > 0

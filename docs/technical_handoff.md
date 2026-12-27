@@ -19,7 +19,7 @@ Use Python 3.12 and the project requirements for the training and analytics pipe
 
 ```powershell
 $env:RAW_DATA_PATH = "data/raw/PS_20174392719_1491204439457_log.csv"
-python run_pipeline.py --list          # 19 stages
+python run_pipeline.py --list          # 18 stages
 python run_pipeline.py                 # all stages, about 2.5 hours on 4 CPU cores
 python -m src.eda.hypothesis_tests
 python -m src.eda.run_rfm

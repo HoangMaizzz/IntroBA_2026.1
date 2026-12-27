@@ -49,7 +49,7 @@ uv sync                          # recommended
 ### Run
 
 ```bash
-python run_pipeline.py --list                 # show the 19 stages
+python run_pipeline.py --list                 # show the 18 stages
 python run_pipeline.py                        # run all stages
 python run_pipeline.py --to-step 4            # stop after feature building
 python run_pipeline.py --from-step 6          # resume from model training
@@ -73,11 +73,10 @@ If a stage fails, the runner prints the stage number and the exact `--from-step`
 | 12 | serving_evidence | `src/models/run_serving_evidence.py` |
 | 13 | benchmark_replay: compare all saved models | `src/models/benchmark_replay.py` |
 | 14 | ops_capacity: queue and staffing | `src/ops/run_capacity.py` |
-| 15 | optimal_routing: OTP and analysts per hour | `src/ops/optimal_routing.py` |
-| 16 | run_oot_monitoring | `src/monitoring/run_oot_monitoring.py` |
-| 17 | ablation: value of each feature group | `src/models/ablation.py` |
-| 18 | cost_sensitive: weighting by amount | `src/models/cost_sensitive.py` |
-| 19 | threshold_exchange: block threshold measured with labels and amounts | `src/models/threshold_exchange.py` |
+| 15 | run_oot_monitoring | `src/monitoring/run_oot_monitoring.py` |
+| 16 | ablation: value of each feature group | `src/models/ablation.py` |
+| 17 | cost_sensitive: weighting by amount | `src/models/cost_sensitive.py` |
+| 18 | threshold_exchange: block threshold measured with labels and amounts | `src/models/threshold_exchange.py` |
 
 The [analyst capacity analysis](docs/ops_capacity.md) evaluates the deployed model
 after confirming that its scores align with the corresponding feature rows.
@@ -166,7 +165,7 @@ See the [data architecture](docs/data_architecture.md) for the Bronze, Silver, G
     ├── eda/
     ├── features/
     ├── models/
-    ├── ops/                          # Queue simulation, staffing, optimal routing
+    ├── ops/                          # Queue simulation and staffing
     └── monitoring/
 ```
 

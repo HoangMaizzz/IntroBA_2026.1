@@ -33,15 +33,14 @@
     }
   },
   "level_counts": {
-    "healthy": 1,
+    "healthy": 2,
     "info": 10,
-    "operate": 1,
+    "operate": 0,
     "investigate": 3,
     "retrain": 0
   },
   "staffing": {
-    "A": 13,
-    "B": 27
+    "A": 27
   },
   "label_delay_windows": 1,
   "windows": [
@@ -75,15 +74,6 @@
       "rolling_performance": null,
       "queue": {
         "A": {
-          "reviewed": 1582,
-          "breached": 675,
-          "resolved": 2257,
-          "breach_rate": 0.29906956136464335,
-          "p95_wait_hours": 5.0,
-          "backlog": 0,
-          "arrivals": 2257
-        },
-        "B": {
           "reviewed": 2257,
           "breached": 0,
           "resolved": 2257,
@@ -93,10 +83,8 @@
           "arrivals": 2257
         }
       },
-      "triggers": {
-        "sla_A": "Escalate staffing or send eligible overflow to OTP."
-      },
-      "level": "operate"
+      "triggers": {},
+      "level": "healthy"
     },
     {
       "start_step": 425,
@@ -146,15 +134,6 @@
       },
       "queue": {
         "A": {
-          "reviewed": 381,
-          "breached": 0,
-          "resolved": 381,
-          "breach_rate": 0.0,
-          "p95_wait_hours": 1.0,
-          "backlog": 0,
-          "arrivals": 381
-        },
-        "B": {
           "reviewed": 381,
           "breached": 0,
           "resolved": 381,
@@ -224,15 +203,6 @@
           "p95_wait_hours": 0.0,
           "backlog": 0,
           "arrivals": 179
-        },
-        "B": {
-          "reviewed": 179,
-          "breached": 0,
-          "resolved": 179,
-          "breach_rate": 0.0,
-          "p95_wait_hours": 0.0,
-          "backlog": 0,
-          "arrivals": 179
         }
       },
       "triggers": {
@@ -288,15 +258,6 @@
       },
       "queue": {
         "A": {
-          "reviewed": 407,
-          "breached": 0,
-          "resolved": 407,
-          "breach_rate": 0.0,
-          "p95_wait_hours": 1.0,
-          "backlog": 0,
-          "arrivals": 407
-        },
-        "B": {
           "reviewed": 407,
           "breached": 0,
           "resolved": 407,
@@ -366,15 +327,6 @@
           "p95_wait_hours": 0.0,
           "backlog": 0,
           "arrivals": 279
-        },
-        "B": {
-          "reviewed": 279,
-          "breached": 0,
-          "resolved": 279,
-          "breach_rate": 0.0,
-          "p95_wait_hours": 0.0,
-          "backlog": 0,
-          "arrivals": 279
         }
       },
       "triggers": {
@@ -430,15 +382,6 @@
       },
       "queue": {
         "A": {
-          "reviewed": 636,
-          "breached": 0,
-          "resolved": 636,
-          "breach_rate": 0.0,
-          "p95_wait_hours": 0.0,
-          "backlog": 0,
-          "arrivals": 636
-        },
-        "B": {
           "reviewed": 636,
           "breached": 0,
           "resolved": 636,
@@ -508,15 +451,6 @@
           "p95_wait_hours": 0.0,
           "backlog": 0,
           "arrivals": 427
-        },
-        "B": {
-          "reviewed": 427,
-          "breached": 0,
-          "resolved": 427,
-          "breach_rate": 0.0,
-          "p95_wait_hours": 0.0,
-          "backlog": 0,
-          "arrivals": 427
         }
       },
       "triggers": {
@@ -572,15 +506,6 @@
       },
       "queue": {
         "A": {
-          "reviewed": 605,
-          "breached": 0,
-          "resolved": 605,
-          "breach_rate": 0.0,
-          "p95_wait_hours": 1.0,
-          "backlog": 0,
-          "arrivals": 605
-        },
-        "B": {
           "reviewed": 605,
           "breached": 0,
           "resolved": 605,
@@ -650,15 +575,6 @@
           "p95_wait_hours": 0.0,
           "backlog": 0,
           "arrivals": 421
-        },
-        "B": {
-          "reviewed": 421,
-          "breached": 0,
-          "resolved": 421,
-          "breach_rate": 0.0,
-          "p95_wait_hours": 0.0,
-          "backlog": 0,
-          "arrivals": 421
         }
       },
       "triggers": {
@@ -721,15 +637,6 @@
           "p95_wait_hours": 0.0,
           "backlog": 0,
           "arrivals": 110
-        },
-        "B": {
-          "reviewed": 110,
-          "breached": 0,
-          "resolved": 110,
-          "breach_rate": 0.0,
-          "p95_wait_hours": 0.0,
-          "backlog": 0,
-          "arrivals": 110
         }
       },
       "triggers": {
@@ -785,15 +692,6 @@
       },
       "queue": {
         "A": {
-          "reviewed": 327,
-          "breached": 0,
-          "resolved": 327,
-          "breach_rate": 0.0,
-          "p95_wait_hours": 1.0,
-          "backlog": 0,
-          "arrivals": 327
-        },
-        "B": {
           "reviewed": 327,
           "breached": 0,
           "resolved": 327,
@@ -864,15 +762,6 @@
           "p95_wait_hours": 0.0,
           "backlog": 0,
           "arrivals": 342
-        },
-        "B": {
-          "reviewed": 342,
-          "breached": 0,
-          "resolved": 342,
-          "breach_rate": 0.0,
-          "p95_wait_hours": 0.0,
-          "backlog": 0,
-          "arrivals": 342
         }
       },
       "triggers": {
@@ -929,15 +818,6 @@
       },
       "queue": {
         "A": {
-          "reviewed": 269,
-          "breached": 0,
-          "resolved": 269,
-          "breach_rate": 0.0,
-          "p95_wait_hours": 0.0,
-          "backlog": 0,
-          "arrivals": 269
-        },
-        "B": {
           "reviewed": 269,
           "breached": 0,
           "resolved": 269,
@@ -1002,15 +882,6 @@
       },
       "queue": {
         "A": {
-          "reviewed": 63,
-          "breached": 0,
-          "resolved": 63,
-          "breach_rate": 0.0,
-          "p95_wait_hours": 0.0,
-          "backlog": 0,
-          "arrivals": 63
-        },
-        "B": {
           "reviewed": 63,
           "breached": 0,
           "resolved": 63,
@@ -1083,15 +954,6 @@
       },
       "queue": {
         "A": {
-          "reviewed": 4,
-          "breached": 0,
-          "resolved": 4,
-          "breach_rate": 0.0,
-          "p95_wait_hours": 0.0,
-          "backlog": 0,
-          "arrivals": 4
-        },
-        "B": {
           "reviewed": 4,
           "breached": 0,
           "resolved": 4,

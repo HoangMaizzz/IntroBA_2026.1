@@ -30,11 +30,10 @@ STAGES = [
     (12, "serving_evidence", "src.models.run_serving_evidence"),
     (13, "benchmark_replay", "src.models.benchmark_replay"),
     (14, "ops_capacity", "src.ops.run_capacity"),
-    (15, "optimal_routing", "src.ops.optimal_routing"),
-    (16, "run_oot_monitoring", "src.monitoring.run_oot_monitoring"),
-    (17, "ablation", "src.models.ablation"),
-    (18, "cost_sensitive", "src.models.cost_sensitive"),
-    (19, "threshold_exchange", "src.models.threshold_exchange"),
+    (15, "run_oot_monitoring", "src.monitoring.run_oot_monitoring"),
+    (16, "ablation", "src.models.ablation"),
+    (17, "cost_sensitive", "src.models.cost_sensitive"),
+    (18, "threshold_exchange", "src.models.threshold_exchange"),
 ]
 
 

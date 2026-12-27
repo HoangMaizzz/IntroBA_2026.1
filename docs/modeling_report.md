@@ -215,7 +215,7 @@ Cost in USD, block at 70% → block at 2%, with the same review threshold:
 
 - **The price is customer friction.** 505 more legitimate payments are blocked on test, and almost half of all blocks are wrong. This is still far below the 1% limit. A blocked customer needs a quick way to appeal.
 - **If analysts really were perfect, 70% would be cheaper**, by about USD 5,000 on test.
-- **To go back,** set `tau_block` to 0.7 in `artifacts/champion.json` and run stages 11 to 16 again.
+- **To go back,** set `tau_block` to 0.7 in `artifacts/champion.json` and run stages 11 to 15 again.
 
 ### Confusion matrix of the deployed model on test
 

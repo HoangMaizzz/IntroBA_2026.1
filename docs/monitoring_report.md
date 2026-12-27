@@ -45,7 +45,7 @@ The performance columns show what is known at the start of the window, so they d
 
 | Steps | Payments | Highest PSI, other features | Score PSI | Review rate | Precision / recall, flagged | Raw AP | Rolling AP at equal fraud rate (upper bound) | Level |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| 401–424 | 209,359 | 0.02 | 0.043 | 1.08% | pending / pending | pending | pending (pending) | operate |
+| 401–424 | 209,359 | 0.02 | 0.043 | 1.08% | pending / pending | pending | pending (pending) | healthy |
 | 425–448 | 17,118 | 0.02 | 0.047 | 2.23% | 0.114 / 0.990 | 0.945 | 0.920 (0.937) | info |
 | 449–472 | 16,601 | 0.01 | 0.094 | 1.08% | 0.387 / 1.000 | 0.992 | 0.933 (0.948) | info |
 | 473–496 | 25,549 | 0.01 | 0.066 | 1.59% | 0.582 / 1.000 | 0.993 | 0.940 (0.953) | info |
@@ -61,7 +61,7 @@ The performance columns show what is known at the start of the window, so they d
 | 713–736 | 4,474 | 0.64 | 0.233 | 1.41% | 0.492 / 0.996 | 0.987 | 0.917 (0.934) | investigate |
 | 737–743 | 80 | 3.22 | 12.750 | 5.00% | 0.843 / 1.000 | 0.997 | 0.929 (0.945) | healthy |
 
-Levels: 0 retrain, 3 investigate, 1 operate, 10 info, 1 healthy. Step 713 is marked for score drift in a window of 4,474 payments. The first window asks for more analysts because traffic is still high. The last window has 80 payments, so its values mean nothing, including the level "healthy".
+Levels: 0 retrain, 3 investigate, 0 operate, 10 info, 2 healthy. Step 713 is marked for score drift in a window of 4,474 payments. With 27 analysts, no window passes the queue limits. The last window has 80 payments, so its values mean nothing, including the level "healthy".
 
 ![Performance over time](../reports/figures/m7_03_oot_performance.png)
 ![Share of cases past the time limit](../reports/figures/m7_04_oot_sla.png)

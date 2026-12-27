@@ -50,7 +50,7 @@ This page checks each task in the [brief](project_brief.md) against the reposito
 - Amounts and frauds come from a simulator. All savings are simulated.
 - Part of the ranking quality comes from our own synthetic history. In a like-for-like test, AP is 0.909 with those columns and 0.840 without them.
 - The model depends on amount and balance. When fraudsters halve their payments, automatic blocking falls from 96% to 86%, although 99% are still flagged.
-- Analyst accuracy and costs are team assumptions, and so is the one-time code that the queue simulation sends after four hours. Section 3 of the modeling report gives sources for the costs and limits, and shows how thresholds and cost change with each one. The block threshold is 2%, so that the result holds when analysts miss some frauds. About half of the blocks hit legitimate customers (521 on test, 0.05%).
+- Analyst accuracy and costs are team assumptions. Section 3 of the modeling report gives sources for the costs and limits, and shows how thresholds and cost change with each one. The block threshold is 2%, so that the result holds when analysts miss some frauds. About half of the blocks hit legitimate customers (521 on test, 0.05%).
 
 ## Still to do
 
