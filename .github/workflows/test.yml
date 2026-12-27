@@ -38,4 +38,4 @@ jobs:
       - name: Install serving dependencies
         run: python -m pip install -r deploy/requirements.txt pytest
       - name: Verify API, release inputs and dashboard
-        run: python -m pytest -q tests/test_api_edges.py tests/test_api_consistency.py tests/test_serving_release.py
+        run: python -m pytest -q tests/test_api_edges.py tests/test_api_consistency.py tests/test_serving_release.py tests/test_console_pages.py

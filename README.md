@@ -137,7 +137,11 @@ See the [data architecture](docs/data_architecture.md) for the Bronze, Silver, G
 │   │   ├── schemas.py                # Pydantic v2 pre-authorization schemas
 │   │   └── store.py                  # SQLite analyst review-queue store
 │   └── ui/
-│       ├── streamlit_app.py          # Analyst Console: Review Queue, Try a Transaction, Model Benchmark, Staffing, Monitoring
+│       ├── streamlit_app.py          # Console entry point: page list and navigation
+│       ├── views/                    # Overview, Review queue, Try a payment, Model performance, Staffing, Monitoring
+│       ├── components/               # Interactive parts in JavaScript: payment map, case list, risk scale
+│       ├── theme.py, theme.css       # Look of the console and chart style
+│       ├── assets/world_map.json     # Country outlines from Natural Earth (public domain)
 │       └── explain.py                # SHAP → plain-English reasons, priority bands, SLA/age helpers (unit-tested)
 ├── docs/
 │   ├── data_dictionary.{md,xlsx}     # Module 1
