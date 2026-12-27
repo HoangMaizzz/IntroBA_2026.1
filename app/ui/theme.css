@@ -75,4 +75,9 @@
 .empty{border:1px dashed #b9c3ca;border-radius:10px;padding:44px 20px;text-align:center;color:var(--muted)}
 .empty b{display:block;color:var(--ink);font-size:1.15rem;margin-bottom:4px}
 
+/* Narrow laptop windows: the work list moves above the case file */
+@media(min-width:641px) and (max-width:1200px){
+ .st-key-workbench>[data-testid="stLayoutWrapper"]>[data-testid="stHorizontalBlock"],.st-key-workbench>[data-testid="stHorizontalBlock"]{flex-direction:column}
+ .st-key-workbench>[data-testid="stLayoutWrapper"]>[data-testid="stHorizontalBlock"]>[data-testid="stColumn"],.st-key-workbench>[data-testid="stHorizontalBlock"]>[data-testid="stColumn"]{width:100%;flex:none}
+}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}

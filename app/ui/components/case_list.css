@@ -13,4 +13,5 @@
 .wait i{width:14px;height:14px;border-radius:50%;background:conic-gradient(#5a6772 var(--p),#dde4e8 0)}
 .wait.late{color:#b3282a;font-weight:650}.wait.late i{background:#dc3c3d}
 .why{font-size:13.5px;line-height:1.35;color:#3c4853;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:641px) and (max-width:1200px){.list{max-height:226px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}}
 @media(max-width:640px){.list{max-height:340px}}
