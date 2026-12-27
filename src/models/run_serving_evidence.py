@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from matplotlib.figure import Figure
 
-from src.models.cost_sensitivity import run_grid
+from src.models.cost_sensitivity import run_grid, run_one_way
 from src.models.decision_evidence import operating_metrics
 from src.ops.run_capacity import _load_inputs, _ranking_metrics, _write_json
 
@@ -58,6 +58,13 @@ def run(root, processed):
     _write_json(report / "cost_sensitivity_serving_v3.json", {
         "revision": contract["revision"], "scenarios": rows,
         "scope": "Static cost sensitivity. Thresholds are selected on validation for each scenario.",
+    })
+    holdouts = {name: (arrays[name][2], arrays[name][3], arrays[name][1]) for name in ("test", "oot")}
+    _write_json(report / "cost_one_way_v3.json", {
+        "revision": contract["revision"],
+        "scope": "One assumption changes at a time. Thresholds are chosen on validation. Analysts catch every reviewed fraud.",
+        "deployed_thresholds": {"tau_review": review, "tau_block": block},
+        "scenarios": run_one_way((val_y, val_score, val_amount), holdouts, (review, block)),
     })
 
 

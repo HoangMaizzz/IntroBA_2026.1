@@ -43,7 +43,7 @@ Run stages 9 to 12 and `python -m scripts.make_serving_examples` in the serving 
 | Coverage of the project brief | [Checklist](requirements_coverage.md) |
 | Serving score provenance, guardrails and policy costs | [Serving evaluation](../reports/score_source_check.json) |
 | Precision and recall, confusion matrices, cumulative gain | [Operating evidence](../reports/decision_evidence_v3.json) |
-| Cost sensitivity | [Static cost scenarios](../reports/cost_sensitivity_serving_v3.json) |
+| Cost sensitivity | [Table and sources](modeling_report.md#where-the-cost-assumptions-come-from), [one change at a time](../reports/cost_one_way_v3.json), [combined changes](../reports/cost_sensitivity_serving_v3.json) |
 | Staffing, incremental value and SLA | [Capacity analysis](../reports/ops_capacity_v3.json), [decision memo](decision_memo.md) |
 | Drift, delayed-label performance, retraining rule | [Monitoring report](monitoring_report.md), [OOT metrics](../reports/monitoring/oot_windows.json), [HTML dashboard](../reports/monitoring/oot_dashboard.html) |
 | Data definitions | [Data dictionary](data_dictionary.md) |

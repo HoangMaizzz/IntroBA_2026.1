@@ -62,6 +62,65 @@ The blend is cheapest on validation, which is the only split used to choose, and
 
 ![Business cost by model, training run](../reports/figures/m5_03_business_cost_and_thresholds.png)
 
+### Where the cost assumptions come from
+
+The brief asks for a cost-based evaluation but gives no amounts. The three costs and two limits below are **team assumptions**. The sources show whether each one is plausible. None of them measures our own simulated business. Sources were checked in December 2026.
+
+| Assumption | Value | What we found | Verdict |
+| --- | ---: | --- | --- |
+| Chargeback fee | USD 25 | Stripe charges [USD 15 to receive a dispute in the US and USD 15 more to counter it](https://support.stripe.com/questions/june-2025-pricing-updates-for-disputes). Chargebacks911, a vendor, gives a usual range of [USD 20 to 100](https://chargebacks911.com/chargeback-management/chargeback-fees/how-much-is-a-chargeback-fee/). | Supported |
+| Cost per review | USD 4 | Signifyd, a vendor, reports [USD 3.47 per review](https://www.signifyd.com/blog/manual-fraud-review/). As a cross-check, the US median wage for fraud analysts is [USD 38.99 per hour](https://www.onetonline.org/link/localwages/13-2099.04), or USD 3.90 per case at our 10 cases per hour. | Supported |
+| Cost per wrongly blocked customer | USD 15 | We found no reliable cost per case. A ClearSale survey says [33% of US consumers would not return](https://www.digitalcommerce360.com/2020/07/16/33-of-us-consumers-drop-retailers-after-a-false-decline-heres-how-to-prevent-those-losses/amp/) after a false decline, so the true value depends on margin and customer lifetime value. | **Assumption only**, tested up to USD 500 |
+| Review limit | 5% of payments | Merchants in the [2026 Visa and MRC survey](https://www.visaacceptance.com/content/dam/documents/campaign/fraud-report/2026_Global_eCommerce_PaymentsandFraudReport.pdf) screen 21% of orders by hand (p. 31). | Team limit, stricter than the survey |
+| False-block limit | 1% of legitimate payments | In the same survey about 65% of merchants estimate their false positive rate at 2% to 10% (p. 29). Definitions vary by merchant. | Team limit, stricter than the survey |
+
+Counting the full amount as the loss of a missed fraud follows published work on transfer fraud, which also charges a [fixed cost per investigated payment](https://ar5iv.labs.arxiv.org/html/2005.02488).
+
+### What happens if the assumptions change
+
+One assumption changes at a time, and the value we use is in bold. "Retuned" means the thresholds are chosen again on validation for that value. "Kept" means the deployed thresholds stay. Costs are in USD and assume analysts catch every fraud they review. The kept thresholds break the review limit when it is 1% or less, and the false-block limit when it is 0.001%, so those "kept" costs are for comparison only.
+
+| Assumption | Value | Retuned review / block threshold | Test reviews | Test false blocks | Missed test / OOT | Test cost, retuned | Test cost, kept | OOT cost, retuned | OOT cost, kept |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Chargeback fee | USD 0 | 0.0245% / 70.00% | 1.04% | 16 | 0 / 5 | 41,756 | 41,756 | 313,291 | 313,291 |
+| Chargeback fee | USD 15 | 0.0245% / 70.00% | 1.04% | 16 | 0 / 5 | 41,756 | 41,756 | 313,366 | 313,366 |
+| Chargeback fee | **USD 25** | 0.0245% / 70.00% | 1.04% | 16 | 0 / 5 | 41,756 | 41,756 | 313,416 | 313,416 |
+| Chargeback fee | USD 50 | 0.0245% / 70.00% | 1.04% | 16 | 0 / 5 | 41,756 | 41,756 | 313,541 | 313,541 |
+| Chargeback fee | USD 100 | 0.0245% / 70.00% | 1.04% | 16 | 0 / 5 | 41,756 | 41,756 | 313,791 | 313,791 |
+| Cost per review | USD 1 | 0.0123% / 85.00% | 1.96% | 8 | 0 / 0 | 19,738 | 10,619 | 15,317 | 290,049 |
+| Cost per review | USD 2 | 0.0216% / 85.00% | 1.20% | 8 | 0 / 4 | 24,202 | 20,998 | 164,229 | 297,838 |
+| Cost per review | **USD 4** | 0.0245% / 70.00% | 1.04% | 16 | 0 / 5 | 41,756 | 41,756 | 313,416 | 313,416 |
+| Cost per review | USD 8 | 0.0624% / 35.00% | 0.75% | 45 | 0 / 11 | 60,659 | 83,272 | 636,690 | 344,572 |
+| Cost per review | USD 16 | 0.0624% / 0.06% | 0.00% | 7,443 | 0 / 11 | 111,645 | 166,304 | 666,794 | 406,884 |
+| Cost per wrongly blocked customer | USD 5 | 0.0245% / 20.00% | 1.02% | 85 | 0 / 5 | 41,373 | 41,596 | 311,912 | 313,296 |
+| Cost per wrongly blocked customer | **USD 15** | 0.0245% / 70.00% | 1.04% | 16 | 0 / 5 | 41,756 | 41,756 | 313,416 | 313,416 |
+| Cost per wrongly blocked customer | USD 50 | 0.0245% / 85.00% | 1.04% | 8 | 0 / 5 | 42,156 | 42,316 | 314,538 | 313,836 |
+| Cost per wrongly blocked customer | USD 150 | 0.0245% / 95.00% | 1.05% | 3 | 0 / 5 | 42,354 | 43,916 | 315,544 | 315,036 |
+| Cost per wrongly blocked customer | USD 500 | 0.0245% / 95.00% | 1.05% | 3 | 0 / 5 | 43,404 | 49,516 | 316,244 | 319,236 |
+| Review limit | 0.5% | 0.0624% / 0.17% | 0.39% | 3,547 | 0 / 11 | 68,813 | 41,756 | 637,768 | 313,416 |
+| Review limit | 1.0% | 0.0624% / 70.00% | 0.76% | 16 | 0 / 11 | 30,544 | 41,756 | 615,408 | 313,416 |
+| Review limit | 2.5% | 0.0245% / 70.00% | 1.04% | 16 | 0 / 5 | 41,756 | 41,756 | 313,416 | 313,416 |
+| Review limit | **5.0%** | 0.0245% / 70.00% | 1.04% | 16 | 0 / 5 | 41,756 | 41,756 | 313,416 | 313,416 |
+| Review limit | 10.0% | 0.0245% / 70.00% | 1.04% | 16 | 0 / 5 | 41,756 | 41,756 | 313,416 | 313,416 |
+| False-block limit | 0.001% | 0.0245% / 85.00% | 1.04% | 8 | 0 / 5 | 41,876 | 41,756 | 314,433 | 313,416 |
+| False-block limit | 0.010% | 0.0245% / 70.00% | 1.04% | 16 | 0 / 5 | 41,756 | 41,756 | 313,416 | 313,416 |
+| False-block limit | 0.100% | 0.0245% / 70.00% | 1.04% | 16 | 0 / 5 | 41,756 | 41,756 | 313,416 | 313,416 |
+| False-block limit | **1.000%** | 0.0245% / 70.00% | 1.04% | 16 | 0 / 5 | 41,756 | 41,756 | 313,416 | 313,416 |
+| False-block limit | 2.000% | 0.0245% / 70.00% | 1.04% | 16 | 0 / 5 | 41,756 | 41,756 | 313,416 | 313,416 |
+| Payment amounts multiplied by | 0.0001 | 9.0408% / 70.00% | 0.03% | 16 | 52 / 298 | 3,505 | 41,756 | 15,206 | 31,489 |
+| Payment amounts multiplied by | 0.001 | 2.0000% / 70.00% | 0.06% | 16 | 33 / 152 | 9,191 | 41,756 | 27,252 | 31,743 |
+| Payment amounts multiplied by | 0.01 | 0.5430% / 70.00% | 0.16% | 16 | 13 / 66 | 27,751 | 41,756 | 77,732 | 34,281 |
+| Payment amounts multiplied by | 0.1 | 0.0802% / 70.00% | 0.53% | 16 | 1 / 19 | 26,504 | 41,756 | 138,706 | 59,657 |
+| Payment amounts multiplied by | **1** | 0.0245% / 70.00% | 1.04% | 16 | 0 / 5 | 41,756 | 41,756 | 313,416 | 313,416 |
+
+- **The chargeback fee does not matter here.** From USD 0 to 100 the thresholds do not move, because the median fraud on test is about USD 489,000.
+- **The cost of a wrong block matters little.** From USD 5 to 500, the block threshold rises from 20% to 95% and the retuned test cost changes by about 5%. The weakest assumption is therefore not a risky one.
+- **The cost per review matters most of the three costs.** At USD 8, the kept thresholds cost USD 83,272 on test. Retuning saves money on test but costs more on OOT, where it misses 11 frauds instead of 5. At USD 16, retuning drops reviews and blocks 7,443 legitimate payments on test, which we would not accept in practice.
+- **The two limits have slack.** The policy reviews about 1% of payments and wrongly blocks 0.0016%. A review limit of 2.5% or more, or a false-block limit of 0.01% or more, gives the same policy. A review limit of 1% or less forces a higher review threshold and more missed frauds on OOT.
+- **The size of payments matters more than any fee.** PaySim payments are very large: the median legitimate payment on test is about USD 78,000. Multiplied by 0.001, that becomes USD 78, closer to a shop order. The review threshold should then be 2% instead of 0.0245%, and test cost falls from USD 41,756 to USD 9,191. **A real shop must choose the thresholds again with its own amounts.** Retuning is not always the safer choice: at 0.01 and 0.1 it is cheaper on test but dearer on OOT, because a higher review threshold misses more of the later frauds. The model itself was not retrained for this test.
+
+Two or more assumptions changed together, including analysts who miss 10% or 20% of frauds, are in `reports/cost_sensitivity_serving_v3.json`. This table is in `reports/cost_one_way_v3.json`. Reproduce both with `python -m src.models.run_serving_evidence`.
+
 ### Confusion matrix of the deployed model on test
 
 | Counted as positive | TP | FP | FN | TN | Precision | Recall | Specificity | F1 |
