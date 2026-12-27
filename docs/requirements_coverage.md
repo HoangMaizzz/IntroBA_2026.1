@@ -59,4 +59,3 @@ This page checks each task in the [brief](project_brief.md) against the reposito
 | Final report (PDF) and slides (PPTX) | Planned after the model content is approved |
 | Recorded or live demo | Same |
 | Public link to the API alone | The API runs inside the live app. `render.yaml` is ready, but the service has not been created. |
-| Default branch | `main` holds only the README and the brief. The work is on `de`. |

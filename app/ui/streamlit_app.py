@@ -405,10 +405,14 @@ with tab_try:
             ("Block example", "AUTO_BLOCK"),
         ]):
             if column.button(label):
-                example = next(case for case in cases if case["decision"] == decision)
+                # The clearest case of each kind: the riskiest block, the safest approval, a mid-range review.
+                matching = sorted((case for case in cases if case["decision"] == decision),
+                                  key=lambda case: case["offline_probability"])
+                example = matching[{"AUTO_APPROVE": 0, "MANUAL_REVIEW": len(matching) // 2, "AUTO_BLOCK": -1}[decision]]
                 try:
                     response = api_post("/predict", json_body={"transaction": example["transaction"]})
-                    st.success(f'{response["decision"]} · fraud probability {fmt_prob(response["calibrated_probability"])}')
+                    show = {"AUTO_APPROVE": st.success, "MANUAL_REVIEW": st.warning, "AUTO_BLOCK": st.error}
+                    show[response["decision"]](f'{response["decision"]} · fraud probability {fmt_prob(response["calibrated_probability"])}')
                 except requests.RequestException as exc:
                     st.error(f"Scoring failed: {exc}")
     st.markdown(
