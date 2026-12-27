@@ -1,0 +1,15 @@
+{
+  "data_version": "v2",
+  "created_at": "2026-12-17T14:37:22.055067+00:00",
+  "method": "Sequential in-process HTTP requests via FastAPI TestClient, no queue writes",
+  "requests": 500,
+  "warmup_requests": 10,
+  "model": "gbdt_dl_blend",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "cpu": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+  "logical_cpus": 20,
+  "python": "3.12.16",
+  "p50_ms": 86.195,
+  "p95_ms": 343.117,
+  "p99_ms": 588.451
+}

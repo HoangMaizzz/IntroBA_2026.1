@@ -1,0 +1,14 @@
+{
+  "revision": "v3-serving-replay",
+  "data_version": "v3",
+  "model_name": "gbdt_dl_blend",
+  "model_label": "Blend (80% XGBoost + 20% TabularResNet)",
+  "tau_review": 0.00024512769750500204,
+  "tau_block": 0.02,
+  "comparison_thresholds": {
+    "tau_review": 0.00024512769750500204,
+    "tau_block": 0.7
+  },
+  "test_auc_pr": 0.9396385020242428,
+  "threshold_selection": "Validation only. Review: lowest estimated cost within the limits. Block: smallest worst-case regret when analysts catch 80% to 100% of reviewed fraud and a wrong block costs USD 15 to 500."
+}

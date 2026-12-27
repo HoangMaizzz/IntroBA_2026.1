@@ -1,0 +1,28 @@
+|--- is_high_risk_type <= 0.50
+|   |--- oldbalanceOrg <= 0.50
+|   |   |--- class: 0
+|   |--- oldbalanceOrg >  0.50
+|   |   |--- class: 0
+|--- is_high_risk_type >  0.50
+|   |--- oldbalanceOrg <= 31329.31
+|   |   |--- amount <= 31078.92
+|   |   |   |--- oldbalanceOrg <= 118.50
+|   |   |   |   |--- class: 0
+|   |   |   |--- oldbalanceOrg >  118.50
+|   |   |   |   |--- class: 1
+|   |   |--- amount >  31078.92
+|   |   |   |--- new_device_x_shipping_mismatch <= 0.50
+|   |   |   |   |--- class: 0
+|   |   |   |--- new_device_x_shipping_mismatch >  0.50
+|   |   |   |   |--- class: 0
+|   |--- oldbalanceOrg >  31329.31
+|   |   |--- oldbalanceOrg <= 113269.55
+|   |   |   |--- amount <= 112677.62
+|   |   |   |   |--- class: 1
+|   |   |   |--- amount >  112677.62
+|   |   |   |   |--- class: 0
+|   |   |--- oldbalanceOrg >  113269.55
+|   |   |   |--- amount <= 113251.03
+|   |   |   |   |--- class: 0
+|   |   |   |--- amount >  113251.03
+|   |   |   |   |--- class: 1

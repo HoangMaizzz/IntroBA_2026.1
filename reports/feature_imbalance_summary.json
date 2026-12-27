@@ -1,0 +1,379 @@
+{
+  "data_version": "v3",
+  "winning_strategy": "Unweighted (Baseline)",
+  "winning_val_auc_pr": 0.94501,
+  "imbalance_benchmark": [
+    {
+      "strategy": "Unweighted (Baseline)",
+      "train_rows_used": 3190681,
+      "train_fraud_used": 2719,
+      "fit_seconds": 637.98,
+      "auc_pr": 0.94501,
+      "roc_auc": 0.99978,
+      "recall_at_fpr_1pct": 0.99342,
+      "brier_score": 0.000143,
+      "mean_pred_prob": 0.000622,
+      "window_fraud_rate": 0.000757
+    },
+    {
+      "strategy": "Class Weights (scale_pos_weight)",
+      "train_rows_used": 3190681,
+      "train_fraud_used": 2719,
+      "fit_seconds": 118.02,
+      "auc_pr": 0.94058,
+      "roc_auc": 0.99964,
+      "recall_at_fpr_1pct": 0.99123,
+      "brier_score": 0.000153,
+      "mean_pred_prob": 0.000845,
+      "window_fraud_rate": 0.000757
+    },
+    {
+      "strategy": "Controlled Undersampling (1:20)",
+      "train_rows_used": 57099,
+      "train_fraud_used": 2719,
+      "fit_seconds": 15.12,
+      "auc_pr": 0.92455,
+      "roc_auc": 0.99969,
+      "recall_at_fpr_1pct": 0.98904,
+      "brier_score": 0.00055,
+      "mean_pred_prob": 0.002169,
+      "window_fraud_rate": 0.000757
+    },
+    {
+      "strategy": "SMOTE Hybrid (RUS 1:40 -> SMOTE 1:10)",
+      "train_rows_used": 119636,
+      "train_fraud_used": 10876,
+      "fit_seconds": 21.95,
+      "auc_pr": 0.927,
+      "roc_auc": 0.9997,
+      "recall_at_fpr_1pct": 0.99123,
+      "brier_score": 0.000368,
+      "mean_pred_prob": 0.001585,
+      "window_fraud_rate": 0.000757
+    }
+  ],
+  "total_candidate_features": 49,
+  "total_features": 49,
+  "zero_gain_features": [
+    "is_missing_browser",
+    "is_zero_amount"
+  ],
+  "feature_selection_audit": {
+    "prune_candidates": [
+      "is_missing_browser",
+      "is_zero_amount"
+    ],
+    "val_auc_pr_before": 0.94501,
+    "val_auc_pr_after": 0.94251,
+    "auc_pr_delta": -0.0025,
+    "keep_pruned": false,
+    "pruned_features": [],
+    "pruned_metrics": {
+      "auc_pr": 0.94251,
+      "roc_auc": 0.99976,
+      "recall_at_fpr_1pct": 0.99123,
+      "best_f1": 0.57292,
+      "brier_score": 0.000143,
+      "mean_pred_prob": 0.000622,
+      "window_fraud_rate": 0.000757
+    },
+    "note": "Dropping ['is_missing_browser', 'is_zero_amount'] reduced Tuning AP by -0.00250 (< -0.002); retained full feature set."
+  },
+  "feature_importance_audit": [
+    {
+      "feature": "oldbalanceOrg",
+      "gain_importance": 83516.24,
+      "split_count": 2168,
+      "perm_auc_pr_drop": 0.527538
+    },
+    {
+      "feature": "is_high_risk_type",
+      "gain_importance": 58158.14,
+      "split_count": 198,
+      "perm_auc_pr_drop": 0.172751
+    },
+    {
+      "feature": "amount",
+      "gain_importance": 49489.46,
+      "split_count": 1926,
+      "perm_auc_pr_drop": 0.320988
+    },
+    {
+      "feature": "tx_hour_of_day",
+      "gain_importance": 26470.68,
+      "split_count": 640,
+      "perm_auc_pr_drop": 0.006822
+    },
+    {
+      "feature": "type",
+      "gain_importance": 22036.18,
+      "split_count": 143,
+      "perm_auc_pr_drop": 0.068482
+    },
+    {
+      "feature": "device_age_hours",
+      "gain_importance": 19355.33,
+      "split_count": 842,
+      "perm_auc_pr_drop": 0.018188
+    },
+    {
+      "feature": "time_since_last_tx_hours",
+      "gain_importance": 16133.23,
+      "split_count": 451,
+      "perm_auc_pr_drop": 0.043634
+    },
+    {
+      "feature": "oldbalanceDest",
+      "gain_importance": 10732.15,
+      "split_count": 611,
+      "perm_auc_pr_drop": 0.038769
+    },
+    {
+      "feature": "cust_amount_ratio_to_hist",
+      "gain_importance": 9559.44,
+      "split_count": 906,
+      "perm_auc_pr_drop": 0.001019
+    },
+    {
+      "feature": "dev_other_customers",
+      "gain_importance": 9220.41,
+      "split_count": 148,
+      "perm_auc_pr_drop": 0.002637
+    },
+    {
+      "feature": "is_zero_oldbalance_org",
+      "gain_importance": 8860.9,
+      "split_count": 64,
+      "perm_auc_pr_drop": 0.001012
+    },
+    {
+      "feature": "cust_hist_tx_count",
+      "gain_importance": 8392.91,
+      "split_count": 638,
+      "perm_auc_pr_drop": 0.007074
+    },
+    {
+      "feature": "account_age_days",
+      "gain_importance": 5654.39,
+      "split_count": 1200,
+      "perm_auc_pr_drop": 0.004432
+    },
+    {
+      "feature": "dest_hist_tx_count",
+      "gain_importance": 5431.86,
+      "split_count": 355,
+      "perm_auc_pr_drop": 0.019207
+    },
+    {
+      "feature": "failed_attempts_x_log_amount",
+      "gain_importance": 4115.34,
+      "split_count": 438,
+      "perm_auc_pr_drop": 0.000997
+    },
+    {
+      "feature": "hour_sin",
+      "gain_importance": 4013.59,
+      "split_count": 637,
+      "perm_auc_pr_drop": 0.002658
+    },
+    {
+      "feature": "cust_hist_amount_mean",
+      "gain_importance": 3615.41,
+      "split_count": 964,
+      "perm_auc_pr_drop": 0.001017
+    },
+    {
+      "feature": "ip_to_billing_distance_km",
+      "gain_importance": 3485.84,
+      "split_count": 1127,
+      "perm_auc_pr_drop": -0.000406
+    },
+    {
+      "feature": "velocity_burst_score",
+      "gain_importance": 2771.91,
+      "split_count": 327,
+      "perm_auc_pr_drop": 0.005858
+    },
+    {
+      "feature": "dest_hist_amount_mean",
+      "gain_importance": 2534.53,
+      "split_count": 528,
+      "perm_auc_pr_drop": 0.003497
+    },
+    {
+      "feature": "dev_amount_ratio_to_hist",
+      "gain_importance": 2261.36,
+      "split_count": 556,
+      "perm_auc_pr_drop": 0.001355
+    },
+    {
+      "feature": "failed_payment_attempts_24h",
+      "gain_importance": 2069.27,
+      "split_count": 101,
+      "perm_auc_pr_drop": 0.000136
+    },
+    {
+      "feature": "dev_hist_amount_mean",
+      "gain_importance": 2051.47,
+      "split_count": 507,
+      "perm_auc_pr_drop": -0.000369
+    },
+    {
+      "feature": "shipping_billing_mismatch",
+      "gain_importance": 1829.79,
+      "split_count": 135,
+      "perm_auc_pr_drop": 0.001984
+    },
+    {
+      "feature": "hour_cos",
+      "gain_importance": 1786.12,
+      "split_count": 479,
+      "perm_auc_pr_drop": -0.000169
+    },
+    {
+      "feature": "is_zero_oldbalance_dest",
+      "gain_importance": 1631.13,
+      "split_count": 64,
+      "perm_auc_pr_drop": 0.003267
+    },
+    {
+      "feature": "dev_hist_tx_count",
+      "gain_importance": 1610.71,
+      "split_count": 322,
+      "perm_auc_pr_drop": -1.1e-05
+    },
+    {
+      "feature": "ip_mismatch_div_account_age",
+      "gain_importance": 1449.62,
+      "split_count": 155,
+      "perm_auc_pr_drop": 0.000602
+    },
+    {
+      "feature": "prior_tx_count_1h",
+      "gain_importance": 1254.38,
+      "split_count": 160,
+      "perm_auc_pr_drop": 0.001548
+    },
+    {
+      "feature": "prior_tx_count_24h",
+      "gain_importance": 1231.49,
+      "split_count": 250,
+      "perm_auc_pr_drop": 0.000165
+    },
+    {
+      "feature": "is_extreme_amount",
+      "gain_importance": 677.81,
+      "split_count": 23,
+      "perm_auc_pr_drop": 8e-05
+    },
+    {
+      "feature": "is_merchant_dest",
+      "gain_importance": 594.78,
+      "split_count": 21,
+      "perm_auc_pr_drop": -0.000329
+    },
+    {
+      "feature": "is_new_device",
+      "gain_importance": 568.87,
+      "split_count": 78,
+      "perm_auc_pr_drop": 0.002092
+    },
+    {
+      "feature": "channel",
+      "gain_importance": 442.08,
+      "split_count": 188,
+      "perm_auc_pr_drop": -0.000723
+    },
+    {
+      "feature": "billing_country",
+      "gain_importance": 403.54,
+      "split_count": 138,
+      "perm_auc_pr_drop": -0.00069
+    },
+    {
+      "feature": "ip_country",
+      "gain_importance": 388.24,
+      "split_count": 173,
+      "perm_auc_pr_drop": 3.7e-05
+    },
+    {
+      "feature": "shipping_country",
+      "gain_importance": 292.22,
+      "split_count": 137,
+      "perm_auc_pr_drop": -0.000301
+    },
+    {
+      "feature": "browser_family",
+      "gain_importance": 189.96,
+      "split_count": 75,
+      "perm_auc_pr_drop": -0.000123
+    },
+    {
+      "feature": "ip_billing_mismatch",
+      "gain_importance": 153.04,
+      "split_count": 25,
+      "perm_auc_pr_drop": 1e-05
+    },
+    {
+      "feature": "dest_is_new_counterparty",
+      "gain_importance": 147.62,
+      "split_count": 13,
+      "perm_auc_pr_drop": 0.000253
+    },
+    {
+      "feature": "shipping_country_mismatch",
+      "gain_importance": 123.1,
+      "split_count": 35,
+      "perm_auc_pr_drop": 0.000198
+    },
+    {
+      "feature": "new_device_x_shipping_mismatch",
+      "gain_importance": 98.27,
+      "split_count": 14,
+      "perm_auc_pr_drop": -3.2e-05
+    },
+    {
+      "feature": "dev_tx_prev_step",
+      "gain_importance": 81.15,
+      "split_count": 48,
+      "perm_auc_pr_drop": 1.4e-05
+    },
+    {
+      "feature": "is_first_customer_tx",
+      "gain_importance": 48.67,
+      "split_count": 5,
+      "perm_auc_pr_drop": -1e-06
+    },
+    {
+      "feature": "is_night_tx",
+      "gain_importance": 35.08,
+      "split_count": 4,
+      "perm_auc_pr_drop": 9e-06
+    },
+    {
+      "feature": "is_missing_geoip",
+      "gain_importance": 17.45,
+      "split_count": 8,
+      "perm_auc_pr_drop": 1.7e-05
+    },
+    {
+      "feature": "is_missing_age_sentinel",
+      "gain_importance": 1.31,
+      "split_count": 1,
+      "perm_auc_pr_drop": -6e-06
+    },
+    {
+      "feature": "is_missing_browser",
+      "gain_importance": 0.0,
+      "split_count": 0,
+      "perm_auc_pr_drop": 0.0
+    },
+    {
+      "feature": "is_zero_amount",
+      "gain_importance": 0.0,
+      "split_count": 0,
+      "perm_auc_pr_drop": 0.0
+    }
+  ],
+  "elapsed_seconds": 1097.12
+}

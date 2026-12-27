@@ -1,0 +1,72 @@
+{
+  "data_version": "v3",
+  "created_at": "2026-12-26T15:37:36+00:00",
+  "source": "https://www.kaggle.com/datasets/rupakroy/online-payments-fraud-detection-dataset",
+  "git_commit": "910c2a1192b0402e28908ec6c14812f3e95cc6ae",
+  "seed": 42,
+  "files": [
+    {
+      "path": "data/synthetic/v3/paysim_enriched.parquet",
+      "rows": 6362620,
+      "fraud_count": 8213,
+      "sha256": "33f4229650620e3c7f902886ba641bc867212f9f81d7ca02eb8dda23b09ce78a",
+      "size_bytes": 486985100
+    },
+    {
+      "path": "data/processed/v3/train_clean.parquet",
+      "rows": 3792821,
+      "fraud_count": 3175,
+      "sha256": "810b76b9d94a6a9056cc0cd9b238edb72721e3a043b6456048b028ac80cde11e",
+      "size_bytes": 259182404
+    },
+    {
+      "path": "data/processed/v3/train_features.parquet",
+      "rows": 3792821,
+      "fraud_count": 3175,
+      "sha256": "daaf09d13aa0c3a88a77c20c9d63852bee3a1de837eb7ac9afdd598e38c83209",
+      "size_bytes": 205115690
+    },
+    {
+      "path": "data/processed/v3/val_clean.parquet",
+      "rows": 992823,
+      "fraud_count": 626,
+      "sha256": "b09bdc95a34b9fdcaa9b88df4a75bcf16d92a8a46b54923e057ae075ad0b6117",
+      "size_bytes": 67817026
+    },
+    {
+      "path": "data/processed/v3/val_features.parquet",
+      "rows": 992823,
+      "fraud_count": 626,
+      "sha256": "d5ea6281632706af059d80350d31a456b61fb367f93f49b3402d4eac96050739",
+      "size_bytes": 54905118
+    },
+    {
+      "path": "data/processed/v3/test_in_regime_clean.parquet",
+      "rows": 1001386,
+      "fraud_count": 676,
+      "sha256": "fec8549d4429a30660a9751cf4ef0619f193437d77348d327f2777c68ca73cd6",
+      "size_bytes": 68385222
+    },
+    {
+      "path": "data/processed/v3/test_in_regime_features.parquet",
+      "rows": 1001386,
+      "fraud_count": 676,
+      "sha256": "86f0616b4bc29431a919edda240e3c1f6afca6abb5236fed8c2075ed9235a840",
+      "size_bytes": 55179311
+    },
+    {
+      "path": "data/processed/v3/oot_drift_stream_clean.parquet",
+      "rows": 575590,
+      "fraud_count": 3736,
+      "sha256": "891c54eafadc9e4909bf269decc0b725a48e31cee5c286f421e9f5b61a467b5d",
+      "size_bytes": 39768951
+    },
+    {
+      "path": "data/processed/v3/oot_drift_stream_features.parquet",
+      "rows": 575590,
+      "fraud_count": 3736,
+      "sha256": "a9bd3a0efa670626fa0dd035b3b191b3e51c406a053613540721bfd4b849fcb8",
+      "size_bytes": 33447625
+    }
+  ]
+}
