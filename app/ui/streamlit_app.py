@@ -539,7 +539,8 @@ with tab_health:
         p3.metric("Good customers wrongly blocked", f"{row['auto_block_fpr'] * 100:.4f}%")
         p4.metric("Expected cost on test set", usd(row["total_cost_usd"]))
         st.caption("Held-out test period (≈1.0M transactions, 676 frauds). Cost model: missed fraud = amount + \\$25, review = \\$4, false decline = \\$15. "
-                   "The deployed model uses its final thresholds. The other models use those of the training run.")
+                   "These costs assume that analysts catch every fraud they review. The deployed model uses its final thresholds, "
+                   "which also allow for analysts who miss some. The other models use those of the training run.")
 
         st.markdown("**Model comparison — classical ML vs. deep learning (held-out test)**")
         show = bench.assign(model=bench["model_key"].map(lambda k: MODEL_LABELS.get(k, k)).where(bench["model_key"].isin(MODEL_LABELS), bench["model_label"]))

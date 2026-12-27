@@ -2,7 +2,7 @@ import numpy as np
 
 from src.config import COST_CONFIG
 from src.models.cost_sensitivity import (
-    ABLATIONS, ONE_WAY_VALUES, run_ablation, run_catch_by_false_block, run_grid, run_one_way,
+    ABLATIONS, ONE_WAY_VALUES, choose_block_threshold, run_ablation, run_catch_by_false_block, run_grid, run_one_way,
 )
 from src.models.metrics_and_cost import evaluate_policy, optimize_dual_thresholds
 
@@ -45,10 +45,10 @@ def test_one_way_changes_one_assumption_and_reports_the_deployed_thresholds():
     assert {r["assumption"] for r in base} == set(ONE_WAY_VALUES)
     expected = optimize_dual_thresholds(*data, extra_thresholds=deployed)
     assert all(r["val_policy"] == expected for r in base)
-    assert all(r["deployed"]["test"] == evaluate_policy(*data, *deployed, COST_CONFIG) for r in base)
+    assert all(r["kept"]["test"] == evaluate_policy(*data, *deployed, COST_CONFIG) for r in base)
     for r in rows:
         if r["assumption"] == "amount_scale":
-            assert r["deployed"]["test"] == evaluate_policy(y, score, amounts * r["value"], *deployed, COST_CONFIG)
+            assert r["kept"]["test"] == evaluate_policy(y, score, amounts * r["value"], *deployed, COST_CONFIG)
         limits = {"max_review_rate": .05, "target_max_fpr": .01, r["assumption"]: r["value"]}
         assert r["val_policy"]["review_rate"] <= limits["max_review_rate"]
         assert r["val_policy"]["auto_block_fpr"] <= limits["target_max_fpr"]
@@ -70,5 +70,16 @@ def test_ablation_prices_every_choice_with_the_full_cost():
     pairs = run_catch_by_false_block(data, {"test": data}, (.55, .9))
     assert len(pairs) == 16
     # The thresholds were chosen on this data with the deployed pair among the options.
-    assert all(r["retuned"]["test"]["total_cost_usd"] <= r["deployed"]["test"]["total_cost_usd"] for r in pairs
-               if r["deployed"]["test"]["review_rate"] <= .05 and r["deployed"]["test"]["auto_block_fpr"] <= .01)
+    assert all(r["retuned"]["test"]["total_cost_usd"] <= r["kept"]["test"]["total_cost_usd"] for r in pairs
+               if r["kept"]["test"]["review_rate"] <= .05 and r["kept"]["test"]["auto_block_fpr"] <= .01)
+
+
+def test_block_threshold_has_the_smallest_worst_regret_and_meets_the_limits():
+    rng = np.random.default_rng(5)
+    y = np.arange(2000) % 50 == 0
+    score, amounts = 0.5 * rng.random(2000) ** 4 + 0.5 * y * rng.random(2000), rng.uniform(10, 5000, 2000)
+    review = float(np.quantile(score, .96))
+    tau, choice = choose_block_threshold((y, score, amounts), review)
+    worst = choice["worst_regret_usd"]
+    assert worst[f"{tau:.6g}"] == min(worst.values()) and tau >= review
+    assert evaluate_policy(y, score, amounts, review, tau)["auto_block_fpr"] <= .01

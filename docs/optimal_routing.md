@@ -2,7 +2,9 @@
 
 **Question.** Each hour we have a limited number of analysts. Which payments should get an OTP, and which should also get an analyst, to save the most money?
 
-**Answer.** With the same 15 analysts, the optimised policy cuts simulated operating cost by 33% on test, 32% on validation and 34% on OOT. This assumes that an OTP stops 35% of the frauds that an analyst misses. If it stops none, there is no gain.
+**Answer.** Send an OTP to every reviewed customer. With the same 13 analysts, this cuts simulated operating cost by 31% on test, 17% on validation and 27% on OOT. An hourly optimiser that also chooses who sees an analyst does **not** beat this simpler rule. Both assume that an OTP stops 35% of the frauds that an analyst misses. If it stops none, there is no gain.
+
+**What changed.** An earlier version blocked payments from 70%, and the optimiser then cut test cost by 33%. The block threshold is now 2% (see section 3 of the [modeling report](modeling_report.md#decision-block-from-2-instead-of-70)). Fewer large frauds reach analysts, so there is less left for the optimiser to save. The total is still much lower: on test the deployed queue costs USD 0.62 million instead of USD 4.01 million.
 
 ## Method
 
@@ -21,7 +23,7 @@ Every payment has one key number, the **USD at risk**: `e = p × (amount + 25)`,
 
 Every review uses the same capacity. Taking the cases with the largest gain until the hour is full is therefore the exact optimum. No solver is needed. A test compares it with a full search on small cases.
 
-The gain of the first case left out is the **shadow price**: what one more review slot would be worth. We add analysts while a slot is worth more than its wage of USD 2.50. On validation this gives 29 analysts, where the shadow price has fallen to USD 2.23. This step uses scores and amounts only, never fraud labels.
+The gain of the first case left out is the **shadow price**: what one more review slot would be worth. We add analysts while a slot is worth more than its wage of USD 2.50. On validation this gives 27 analysts, where the shadow price has fallen to USD 2.23. This step uses scores and amounts only, never fraud labels.
 
 The rule for a single payment is simple. Payments below the review threshold are approved and payments above the block threshold are blocked, as today. Of the rest, an OTP pays off from USD 1.43 at risk and an analyst from USD 26.51 at risk.
 
@@ -31,30 +33,30 @@ Total cost in USD million, including payroll. Every case is followed until it is
 
 | Policy | Analysts per hour | Val | Test | OOT | Test difference (95% interval) |
 | --- | ---: | ---: | ---: | ---: | --- |
-| Deployed queue | 15 | 2.76 | 4.01 | 16.98 | reference |
-| Deployed queue, plus OTP for every reviewed customer | 15 | 1.83 | 2.63 | 11.20 | -1.38 (-1.70 to -1.07) |
-| **Optimised routing, same analysts** | 15 | 1.88 | 2.68 | 11.26 | -1.33 (-1.66 to -1.03) |
-| Optimised routing, best staffing | 29 | 1.86 | 2.66 | 11.33 | -1.35 (-1.67 to -1.05) |
-| Optimised routing, lean staffing | 5 | 2.03 | 3.03 | 11.33 | -0.98 (-1.34 to -0.61) |
+| Deployed queue | 13 | 0.226 | 0.621 | 2.335 | reference |
+| **Deployed queue, plus OTP for every reviewed customer** | 13 | 0.188 | 0.429 | 1.695 | -0.192 (-0.305 to -0.102) |
+| Optimised routing, same analysts | 13 | 0.232 | 0.476 | 1.714 | -0.145 (-0.261 to -0.046) |
+| Optimised routing, best staffing | 27 | 0.212 | 0.459 | 1.783 | -0.162 (-0.282 to -0.071) |
 
 ![Cost by staffing level, and sensitivity to the OTP assumption](../reports/figures/m6_13_optimal_routing.png)
 
-- **No waiting past the hour.** In the deployed queue, the 95th percentile wait is 5 hours and 43% of validation cases pass the four-hour limit.
-- **Fewer people can do more.** Five analysts with the new policy cost less than 15 analysts today, on all three splits.
+- **The simple rule wins on every period** with 13 analysts. On validation the optimiser costs 2% more than the deployed queue, and the interval runs from 20% less to 28% more.
+- **No waiting past the hour.** This is what the optimiser still offers. In the deployed queue, the 95th percentile wait is 5 hours and 47% of validation cases pass the four-hour limit.
+- **Very few analysts change the picture.** With 5 analysts on test, the optimiser costs USD 0.65 million, against 0.74 million for the simple rule and 0.89 million for the deployed queue.
 - **The same customers are contacted.** Thresholds do not change, so the 5% review limit still holds.
 
 ## What the gain depends on
 
-The gain comes from giving reviewed customers an OTP as well. Better ordering adds little: the deployed queue plus an OTP for everyone reviewed costs slightly less with 15 analysts, because the optimiser has a hard limit each hour and does not carry cases over. The optimiser adds the exact cut-offs, the staffing rule and no delays.
+The gain comes from giving reviewed customers an OTP as well. The optimiser has a hard limit each hour and does not carry cases over, so with 13 analysts some risky cases get only an OTP. For the optimiser with the same analysts:
 
 | OTP stops this share of the frauds an analyst misses | Test cost change (95% interval) |
 | ---: | --- |
-| 0% | +1.1% (+0.2% to +2.3%) |
-| 10% | -8.7% (-11.2% to -6.3%) |
-| 20% | -18.5% (-23.3% to -14.1%) |
-| 35% | -33.2% (-41.5% to -25.7%) |
-| 50% | -47.9% (-59.5% to -37.2%) |
-| 70% | -67.5% (-83.7% to -52.4%) |
+| 0% | +7.2% (+1.6% to +14.1%) |
+| 10% | -1.6% (-9.2% to +6.7%) |
+| 20% | -10.3% (-21.7% to +0.5%) |
+| 35% | -23.4% (-42.1% to -7.4%) |
+| 50% | -36.5% (-62.5% to -14.6%) |
+| 70% | -53.9% (-89.5% to -25.1%) |
 
 - The 35% is a team assumption: half of the 70% we assume for an OTP alone. Someone who fools an analyst may also control the phone.
 - Intervals show sampling error only. They do not cover the assumed rates.

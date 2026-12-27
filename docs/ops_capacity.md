@@ -39,26 +39,26 @@ For each priority, sweep staffed headcount from zero to enough to review the bus
 
 ## Results
 
-The replay uses 992,823 validation, 1,001,386 test and 575,590 OOT payments. Priority and headcount are chosen on validation.
+The replay uses 992,823 validation, 1,001,386 test and 575,590 OOT payments. Priority and headcount are chosen on validation. The block threshold is 2%. It was 70% in an earlier version, when analysts received more of the large frauds and saved about 20 times as much on validation.
 
 | | A. Highest net savings | B. Meets the 4-hour limit |
 | --- | ---: | ---: |
 | Order of the queue | Highest probability first | First in, first out |
-| Analysts per hour | 15 | 28 |
-| Cases past four hours, validation / test / OOT | 43% / 32% / 8% | 0% / 0% / 0% |
-| 95th percentile wait, validation | 5 h | 4 h |
-| Net savings on validation, USD million | 23.93 | 23.91 |
-| Extra savings per analyst-hour against no analysts, validation / test | USD 5,952 / 14,830 | USD 3,179 / 7,459 |
-| Cases still open at the end of test | 727 | 73 |
+| Analysts per hour | 13 | 27 |
+| Cases past four hours, validation / test / OOT | 47% / 36% / 10% | 0% / 0% / 0% |
+| 95th percentile wait, validation | 5 h | 3 h |
+| Net savings on validation, USD million | 1.134 | 1.116 |
+| Extra savings per analyst-hour against no analysts, validation / test | USD 271 / 2,254 | USD 119 / 1,092 |
+| Cases still open at the end of test | 747 | 44 |
 
 ![Net savings by staffing](../reports/figures/m6_10_capacity_curve.png)
 ![Priority rules on test](../reports/figures/m6_11_priority_rules.png)
 ![Queue by hour on test](../reports/figures/m6_12_queue_backlog_test.png)
 
-- **Order matters more than headcount.** With the riskiest cases first, 5 analysts already reach 99.7% of the best net savings. First in, first out needs 28 analysts to get there.
-- **Probability and expected loss are equivalent here.** They differ by 0.2% on validation and 0.3% on test. The demo queue sorts by expected loss, because a dollar value is easier for an analyst to read.
-- **Meeting the time limit is cheap.** Option B costs about USD 16,341 more over the 60 validation hours.
-- **Analyst accuracy matters most.** Net savings on validation move from USD 21.3 million at an 80% catch rate to USD 26.6 million at 100%. Speed, time limit and OTP rate change them by less than 0.3%.
+- **Order matters more than headcount.** With the riskiest cases first, 8 analysts already reach 98.7% of the best net savings. First in, first out needs 19 analysts to pass 98%.
+- **Probability and expected loss are equivalent here.** They differ by 3.6% on validation and 1.8% on test, with probability ahead on both. The demo queue sorts by expected loss, because a dollar value is easier for an analyst to read.
+- **Meeting the time limit is cheap.** Option B costs about USD 18,171 more over the 60 validation hours.
+- **Analyst accuracy matters most.** Net savings on validation move from USD 1.01 million at an 80% catch rate to USD 1.26 million at 100%. Speed, time limit and OTP rate change them by less than 2%.
 
 Reproduce with `python -m src.ops.run_capacity`, then `python -m src.business.kpi_tree`. Outputs are `reports/ops_capacity_v3.json`, `artifacts/ops_policy.json` and the figures above. The JSON also holds scenario results and a range over 20 random seeds.
 
@@ -66,4 +66,4 @@ See the [decision memo](decision_memo.md) and the [score audit](../reports/score
 
 ## Next step: use OTP and analysts together
 
-This report describes the deployed queue, where an OTP is only a fallback. The [optimised action policy](optimal_routing.md) sends the OTP at once and lowers simulated operating cost by about 33% on test with the same 15 analysts, if the OTP stops 35% of the frauds analysts miss.
+This report describes the deployed queue, where an OTP is only a fallback. The [optimised action policy](optimal_routing.md) compares two ways to send the OTP at once. Sending it to every reviewed customer lowers simulated operating cost by 31% on test with the same 13 analysts, if the OTP stops 35% of the frauds analysts miss.

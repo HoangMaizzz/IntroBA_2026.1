@@ -40,7 +40,8 @@ This page checks each task in the [brief](project_brief.md) against the reposito
 
 ## Beyond the brief
 
-- **Optimised action policy.** A small optimisation decides each hour who gets an OTP and who also gets an analyst. See the [routing document](optimal_routing.md).
+- **Robust block threshold.** Minimax regret on validation chooses the threshold that stays close to the best cost under 16 combinations of analyst accuracy and false-block cost. It moved from 70% to 2%. See section 3 of the [modeling report](modeling_report.md).
+- **Optimised action policy.** A small optimisation decides each hour who gets an OTP and who also gets an analyst. With the new block threshold, a simpler rule (an OTP for every reviewed customer) is cheaper, and the report says so. See the [routing document](optimal_routing.md).
 - **Cost-sensitive learning and SHAP for the blend.** See sections 8 and 9 of the modeling report. Weighting frauds by amount helped on test and hurt on out-of-time data, so it was not deployed. The report says so.
 - **Drill with adaptive fraudsters.** See the monitoring report.
 
@@ -48,8 +49,8 @@ This page checks each task in the [brief](project_brief.md) against the reposito
 
 - Amounts and frauds come from a simulator. All savings are simulated.
 - Part of the ranking quality comes from our own synthetic history. In a like-for-like test, AP is 0.909 with those columns and 0.840 without them.
-- The model depends on amount and balance. When fraudsters halve their payments, automatic blocking falls from 79% to 57%, although 99% are still flagged.
-- Analyst accuracy, OTP effectiveness and costs are team assumptions. Section 3 of the modeling report gives sources for the costs and limits, and shows how thresholds and cost change with each one. The block threshold of 70% was chosen for analysts who miss nothing. Section 3 shows it is too high if they miss 5% or more.
+- The model depends on amount and balance. When fraudsters halve their payments, automatic blocking falls from 96% to 86%, although 99% are still flagged.
+- Analyst accuracy, OTP effectiveness and costs are team assumptions. Section 3 of the modeling report gives sources for the costs and limits, and shows how thresholds and cost change with each one. The block threshold is 2%, so that the result holds when analysts miss some frauds. About half of the blocks hit legitimate customers (521 on test, 0.05%).
 
 ## Still to do
 

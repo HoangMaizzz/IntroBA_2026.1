@@ -13,6 +13,7 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 
 from app.api.predictor import FraudPredictor
 from src.config import COST_CONFIG
+from src.models.cost_sensitivity import choose_block_threshold
 from src.models.metrics_and_cost import evaluate_policy, optimize_dual_thresholds
 
 SPLITS = {
@@ -94,11 +95,14 @@ def evaluate(root, processed):
     training.close()
 
     val = rows["val"]
+    validation = (val["isFraud"].to_numpy(), scores["val"], val["amount"].to_numpy(dtype="float64"))
+    # Lowest cost if analysts never miss. Every model gets thresholds this way, so it is the fair comparison.
     policy = optimize_dual_thresholds(
-        val["isFraud"].to_numpy(), scores["val"], val["amount"].to_numpy(dtype="float64"),
-        extra_thresholds=(*thresholds.values(), 1.0),
+        *validation, extra_thresholds=(*thresholds.values(), 1.0),
     )
-    deployed = {key: min(1.0, policy[key]) for key in ("tau_review", "tau_block")}
+    comparison = {key: min(1.0, policy[key]) for key in ("tau_review", "tau_block")}
+    tau_block, block_choice = choose_block_threshold(validation, comparison["tau_review"])
+    deployed = {"tau_review": comparison["tau_review"], "tau_block": tau_block}
     for split, frame in rows.items():
         result = evaluate_policy(
             frame["isFraud"].to_numpy(), scores[split], frame["amount"].to_numpy(dtype="float64"),
@@ -119,15 +123,20 @@ def evaluate(root, processed):
         "score_archive_sha256": digest(score_path), "artifact_sha256": {
             name: digest(artifacts / name) for name in model_files
         },
-        "training_thresholds": thresholds, "thresholds": deployed, "splits": audits,
+        "training_thresholds": thresholds, "comparison_thresholds": comparison,
+        "thresholds": deployed, "block_threshold_choice": block_choice, "splits": audits,
     }
     (reports / "score_source_check.json").write_text(json.dumps(audit, indent=2) + "\n", encoding="utf-8")
     champion = {
         "revision": REVISION, "data_version": "v3", "model_name": model,
         "model_label": predictor.selection_meta["champion_label"],
         "tau_review": deployed["tau_review"], "tau_block": deployed["tau_block"],
+        "comparison_thresholds": comparison,
         "test_auc_pr": audits["test"]["average_precision"],
-        "threshold_selection": "Lowest estimated cost on validation under review and false-block constraints.",
+        "threshold_selection": (
+            "Validation only. Review: lowest estimated cost within the limits. Block: smallest worst-case regret "
+            "when analysts catch 80% to 100% of reviewed fraud and a wrong block costs USD 15 to 500."
+        ),
     }
     (artifacts / "champion.json").write_text(json.dumps(champion, indent=2) + "\n", encoding="utf-8")
     (reports / "cost_champion_v3.json").write_text(

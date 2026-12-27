@@ -214,6 +214,15 @@ def _validate_cost_assumptions(analyst_catch_rate, fn_multiplier):
         raise ValueError("Expected analyst_catch_rate in [0, 1] and finite fn_multiplier >= 0")
 
 
+def candidate_thresholds(prob: np.ndarray, extra_thresholds: Tuple[float, ...] = ()) -> np.ndarray:
+    """Thresholds worth trying: tail quantiles of the scores plus fixed round values."""
+    return np.unique(np.concatenate([
+        np.quantile(prob, np.linspace(0.92, 0.99995, 110)),
+        np.asarray(extra_thresholds, dtype=float),
+        np.array([0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.35, 0.5, 0.7, 0.85, 0.95, 0.99, 1.0001]),
+    ]))
+
+
 def optimize_dual_thresholds(
     y_val: np.ndarray,
     cal_val_prob: np.ndarray,
@@ -241,15 +250,7 @@ def optimize_dual_thresholds(
     total_fraud_loss = float(cum_fraud_loss[-1])
     total_legit = max(1, int(cum_legit[-1]))
 
-    # Build candidate thresholds from tail quantiles + fixed anchors
-    q_grid = np.linspace(0.92, 0.99995, 110)
-    cand_probs = np.unique(
-        np.concatenate([
-            np.quantile(cal_val_prob, q_grid),
-            np.asarray(extra_thresholds, dtype=float),
-            np.array([0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.35, 0.5, 0.7, 0.85, 0.95, 0.99, 1.0001]),
-        ])
-    )
+    cand_probs = candidate_thresholds(cal_val_prob, extra_thresholds)
     # Count of elements >= t in descending array via searchsorted on -p_sorted
     neg_p = -p_sorted
     counts_ge = np.searchsorted(neg_p, -cand_probs, side="right")

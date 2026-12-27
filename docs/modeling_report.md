@@ -3,10 +3,11 @@
 ## 1. Summary
 
 - **Deployed model:** a blend of 80% XGBoost and 20% TabularResNet, a small neural network. It has the lowest validation cost of the seven saved models, within the limits of 5% reviews and 1% false blocks.
-- **Test result:** average precision (AP) **0.940** at a fraud rate of 0.0675%. It flags all 676 frauds, sends 1.04% of payments to review and wrongly blocks 16 of 1,000,710 legitimate payments.
+- **Test result:** average precision (AP) **0.940** at a fraud rate of 0.0675%. It flags all 676 frauds and blocks 643 of them automatically. It sends 0.97% of payments to review and wrongly blocks 521 of 1,000,710 legitimate payments (0.05%).
+- **Block threshold:** 2%, chosen on validation to stay close to the best cost whether or not analysts are perfect. The first choice, 70%, assumed that they never miss a fraud. See section 3.
 - **What the synthetic history adds:** in a like-for-like test, AP is 0.909 with it and 0.840 without it. This part of the result rests on our own assumptions. See section 7.
-- **Best next improvement:** a new action policy lowers the simulated operating cost by about 33% on test with the same analysts, if an OTP stops 35% of the frauds an analyst misses. See section 10.
-- **Main weakness:** the model leans on amount and balance. When fraudsters halve their payments, automatic blocking falls from 79% to 57%. See the [monitoring report](monitoring_report.md).
+- **Best next improvement:** send an OTP to every reviewed customer. It lowers simulated operating cost by 31% on test, if an OTP stops 35% of the frauds an analyst misses. See section 10.
+- **Main weakness:** the model leans on amount and balance. When fraudsters halve their payments, automatic blocking falls from 96% to 86%. See the [monitoring report](monitoring_report.md).
 
 **How the data is used**
 
@@ -22,7 +23,7 @@ All dollar values are simulated on PaySim. Every number in sections 2 to 4 comes
 
 ## 2. Comparison of models
 
-Thresholds are chosen on validation and then fixed. The brackets are 95% bootstrap intervals. Accuracy is not reported because approving everything is already 99.93% accurate.
+Thresholds are chosen on validation and then fixed. To compare models fairly, every model here gets the cheapest thresholds for analysts who miss nothing. The deployed block threshold is lower, see section 3. The brackets are 95% bootstrap intervals. Accuracy is not reported because approving everything is already 99.93% accurate.
 
 | Model | Val AP | Test AP | Recall at 1% FPR | Flagged: precision / recall / F1 | Auto-block: precision / recall / F1 |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -46,7 +47,7 @@ Thresholds are chosen on validation and then fixed. The brackets are 95% bootstr
 
 ## 3. Choice by business cost
 
-Cost is the amount plus USD 25 for each missed fraud, USD 4 per review and USD 15 per wrongly blocked customer. This table assumes that analysts catch every fraud they review. Section 10 drops that assumption.
+Cost is the amount plus USD 25 for each missed fraud, USD 4 per review and USD 15 per wrongly blocked customer. This table assumes that analysts catch every fraud they review, for every model. The end of this section drops that assumption and lowers the block threshold of the deployed blend.
 
 | Model | Review / block threshold | Val cost | Test cost | OOT cost | Missed frauds val / test / OOT | Review rate val / test / OOT | Limits met val / OOT |
 | --- | --- | ---: | ---: | ---: | --- | --- | --- |
@@ -82,7 +83,7 @@ Each row removes one part of the cost, chooses the thresholds again on validatio
 
 | Removed | Review / block threshold | Test reviews | Test false blocks | Missed test / OOT | Test cost | OOT cost |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| **Nothing (deployed)** | 0.0245% / 70.00% | 1.04% | 16 | 0 / 5 | 41,756 | 313,416 |
+| **Nothing** | 0.0245% / 70.00% | 1.04% | 16 | 0 / 5 | 41,756 | 313,416 |
 | Chargeback fee | 0.0245% / 70.00% | 1.04% | 16 | 0 / 5 | 41,756 | 313,416 |
 | Review cost | 0.0017% / 95.00% | 4.01% | 3 | 0 / 0 | 160,713 | 94,170 |
 | False-block cost | 0.0245% / 0.06% | 0.20% | 8,230 | 0 / 5 | 131,514 | 377,715 |
@@ -98,7 +99,7 @@ Each row removes one part of the cost, chooses the thresholds again on validatio
 
 ### What happens if the assumptions change
 
-One assumption changes at a time, and the value we use is in bold. "Retuned" means the thresholds are chosen again on validation for that value. "Kept" means the deployed thresholds stay. Costs are in USD and, except in the last five rows, assume analysts catch every fraud they review. The kept thresholds break the review limit when it is 1% or less, and the false-block limit when it is 0.001%, so those "kept" costs are for comparison only. "Missed" counts frauds that were approved. Frauds that reach an analyst and slip through are in the cost, not in that column.
+One assumption changes at a time, and the value we use is in bold. "Retuned" means the thresholds are chosen again on validation for that value. "Kept" means the thresholds of the table above stay, with the block at 70%. Costs are in USD and, except in the last five rows, assume analysts catch every fraud they review. The kept thresholds break the review limit when it is 1% or less, and the false-block limit when it is 0.001%, so those "kept" costs are for comparison only. "Missed" counts frauds that were approved. Frauds that reach an analyst and slip through are in the cost, not in that column.
 
 | Assumption | Value | Retuned review / block threshold | Test reviews | Test false blocks | Missed test / OOT | Test cost, retuned | Test cost, kept | OOT cost, retuned | OOT cost, kept |
 | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -140,7 +141,7 @@ One assumption changes at a time, and the value we use is in bold. "Retuned" mea
 
 - **The chargeback fee does not matter here.** From USD 0 to 100 the thresholds do not move, because the median fraud on test is about USD 489,000.
 - **The cost of a wrong block matters little.** From USD 5 to 500, the block threshold rises from 20% to 95% and the retuned test cost changes by about 5%. This holds only while analysts are perfect. See the next table.
-- **Analyst accuracy matters most of all.** Analysts who miss 5% of frauds raise the cost of the deployed thresholds from USD 41,756 to about USD 2.0 million on test. Missing 10% raises it to USD 4.0 million. The model sends 149 of 676 test frauds to review instead of blocking them, and each one an analyst misses costs hundreds of thousands of dollars.
+- **Analyst accuracy matters most of all.** Analysts who miss 5% of frauds raise the cost of the 70% block threshold from USD 41,756 to about USD 2.0 million on test. Missing 10% raises it to USD 4.0 million. It sends 149 of 676 test frauds to review instead of blocking them, and each one an analyst misses costs hundreds of thousands of dollars.
 - **The cost per review matters most of the three fees.** At USD 8, the kept thresholds cost USD 83,272 on test. Retuning saves money on test but costs more on OOT, where it misses 11 frauds instead of 5. At USD 16, retuning drops reviews and blocks 7,443 legitimate payments on test, which we would not accept in practice.
 - **The two limits have slack.** The policy reviews about 1% of payments and wrongly blocks 0.0016%. A review limit of 2.5% or more, or a false-block limit of 0.01% or more, gives the same policy. A review limit of 1% or less forces a higher review threshold and more missed frauds on OOT.
 - **The size of payments matters more than any fee.** PaySim payments are very large: the median legitimate payment on test is about USD 78,000. Multiplied by 0.001, that becomes USD 78, closer to a shop order. The review threshold should then be 2% instead of 0.0245%, and test cost falls from USD 41,756 to USD 9,191. **A real shop must choose the thresholds again with its own amounts.** Retuning is not always the safer choice: at 0.01 and 0.1 it is cheaper on test but dearer on OOT, because a higher review threshold misses more of the later frauds. The model itself was not retrained for this test.
@@ -162,17 +163,44 @@ One assumption changes at a time, and the value we use is in bold. "Retuned" mea
 | 80% | 150 | 0.54% | 1,454 | 671,182 | 7,951,529 |
 | 80% | 500 | 2.00% | 521 | 1,428,023 | 7,957,129 |
 
-- **The deployed block threshold of 70% is right only if analysts are almost perfect.** In every row above, a threshold of 10% or less is cheaper.
-- **The best value depends on the USD 15 that has no source.** At a 90% catch rate it moves from 0.17% to 2% as that cost goes from USD 15 to 500. A pilot should measure both numbers before the threshold is changed for real customers.
+- **A block threshold of 70% is right only if analysts are almost perfect.** In every row above, a threshold of 10% or less is cheaper.
+- **The best value depends on the USD 15 that has no source.** At a 90% catch rate it moves from 0.17% to 2% as that cost goes from USD 15 to 500. A pilot should measure both numbers.
 
 More combinations are in `reports/cost_sensitivity_serving_v3.json`. This table is in `reports/cost_one_way_v3.json`. Reproduce both with `python -m src.models.run_serving_evidence`.
+
+### Decision: block from 2% instead of 70%
+
+Neither analyst accuracy nor the cost of a wrong block is known, so we did not pick one value for each. `choose_block_threshold` prices every candidate on **validation** under 16 combinations: analysts catch 80%, 90%, 95% or 100%, and a wrong block costs USD 15, 50, 150 or 500. It keeps the threshold whose worst extra cost against the best choice is smallest. This is called minimax regret. The answer is **2%**, with a worst regret of USD 0.30 million. For 70% it is USD 5.25 million. The next best are 1% (0.40 million) and 5% (0.42 million). Test and OOT were not used in this step, but we had already seen their results in the tables above, so this is less strict than a choice made blind.
+
+Cost in USD, block at 70% → block at 2%, with the same review threshold:
+
+| Analysts catch | Cost per wrong block | Validation | Test | OOT |
+| ---: | ---: | ---: | ---: | ---: |
+| 100% | 15 | 62,910 → 68,968 | 41,756 → 46,847 | 313,416 → 315,778 |
+| 95% | 15 | 1,396,382 → 135,617 | 2,018,659 → 328,970 | 8,575,802 → 1,249,039 |
+| 90% | 15 | 2,729,853 → 202,265 | 3,995,562 → 611,092 | 16,838,188 → 2,182,301 |
+| 90% | 150 | 2,731,338 → 282,860 | 3,997,722 → 681,427 | 16,839,808 → 2,244,131 |
+| 90% | 500 | 2,735,188 → 491,810 | 4,003,322 → 863,777 | 16,844,008 → 2,404,431 |
+| 80% | 150 | 5,398,280 → 416,157 | 7,951,529 → 1,245,673 | 33,364,580 → 4,110,653 |
+
+| Test period | Block at 70% | Block at 2% |
+| --- | ---: | ---: |
+| Frauds blocked automatically | 527 of 676 (78.0%) | 643 of 676 (95.1%) |
+| Frauds sent to an analyst | 149 | 33 |
+| Legitimate payments blocked | 16 (0.0016%) | 521 (0.0521%) |
+| Precision of a block | 97.1% | 55.2% |
+| Payments reviewed | 1.04% | 0.97% |
+
+- **The price is customer friction.** 505 more legitimate payments are blocked on test, and almost half of all blocks are wrong. This is still far below the 1% limit. A blocked customer needs a quick way to appeal.
+- **If analysts really were perfect, 70% would be cheaper**, by about USD 5,000 on test.
+- **To go back,** set `tau_block` to 0.7 in `artifacts/champion.json` and run stages 11 to 16 again.
 
 ### Confusion matrix of the deployed model on test
 
 | Counted as positive | TP | FP | FN | TN | Precision | Recall | Specificity | F1 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Reviewed or blocked | 676 | 10,246 | 0 | 990,464 | 6.19% | 100.00% | 98.9761% | 0.1166 |
-| Blocked only | 527 | 16 | 149 | 1,000,694 | 97.05% | 77.96% | 99.9984% | 0.8646 |
+| Blocked only | 643 | 521 | 33 | 1,000,189 | 55.24% | 95.12% | 99.9479% | 0.6989 |
 
 ![Confusion matrices](../reports/figures/m5_08_serving_confusion.png)
 
@@ -256,16 +284,16 @@ Mean absolute contribution on test, log-odds, for the eight largest groups (`rep
 
 | Signal group | Fraud (n = 400) | Legitimate sent to review (n = 400) | Legitimate, random (n = 400) |
 | --- | ---: | ---: | ---: |
-| Amount | 5.16 | 1.04 | 0.19 |
-| Transaction type | 5.12 | 2.49 | 0.70 |
-| Sender balance | 3.01 | 0.88 | 0.44 |
-| Device history | 2.27 | 0.78 | 0.23 |
-| Time of day | 1.71 | 0.25 | 0.09 |
-| Transaction pace | 1.51 | 1.30 | 0.24 |
-| Customer history | 1.33 | 0.44 | 0.14 |
-| Recipient profile | 1.26 | 0.70 | 0.48 |
+| Amount | 5.16 | 0.97 | 0.19 |
+| Transaction type | 5.12 | 2.41 | 0.70 |
+| Sender balance | 3.01 | 0.82 | 0.44 |
+| Device history | 2.27 | 0.82 | 0.23 |
+| Time of day | 1.71 | 0.27 | 0.09 |
+| Transaction pace | 1.51 | 1.32 | 0.24 |
+| Customer history | 1.33 | 0.41 | 0.14 |
+| Recipient profile | 1.26 | 0.67 | 0.48 |
 
-Amount, payment type and sender balance account for **58%** of the total on fraud and **50%** on legitimate payments sent to review. Device, pace and customer history make up most of the rest, so analysts now see reasons that they can check with the customer. Contributions describe the model score. They do not show what causes fraud.
+Amount, payment type and sender balance account for **58%** of the total on fraud and **48%** on legitimate payments sent to review. Device, pace and customer history make up most of the rest, so analysts now see reasons that they can check with the customer. Contributions describe the model score. They do not show what causes fraud.
 
 ![Blend SHAP by signal group](../reports/figures/m5_10_blend_shap_global.png)
 ![Blend SHAP for three test cases](../reports/figures/m5_11_blend_shap_cases.png)
@@ -286,7 +314,7 @@ Total cost in USD with tuned thresholds, assuming analysts catch every reviewed 
 | XGBoost, sqrt(amount) | 0.9377 | 85,083 | 76,205 | 478,469 | 2 / 18 |
 | XGBoost, amount | 0.9321 | 130,356 | 96,860 | 542,266 | 4 / 36 |
 | XGBoost, full cost ratio (loss / USD 4) | 0.9218 | 96,248 | 252,652 | 1,498,693 | 1 / 13 |
-| **Deployed blend** (unchanged) | 0.9396 | 62,910 | 41,756 | 313,416 | 0 / 5 |
+| **Deployed blend** (block at 70%) | 0.9396 | 62,910 | 41,756 | 313,416 | 0 / 5 |
 | Blend rebuilt with the unweighted XGBoost | 0.9396 | 90,138 | 84,848 | 66,076 | 0 / 0 |
 | Blend rebuilt with the log(amount) XGBoost | 0.9414 | 91,888 | 36,782 | 487,017 | 0 / 9 |
 
@@ -303,6 +331,8 @@ Cost change against the current approach, with a paired 95% bootstrap interval i
 
 ![Cost change of each cost-sensitive step](../reports/figures/m5_12_cost_sensitive_differences.png)
 
+This comparison uses the 70% block threshold for the 100% rows, and thresholds tuned for each model in the 90% rows.
+
 **Decision: keep the deployed model.** Weighting by log(amount) was chosen on validation. It lowers cost on test but raises it by about USD 420,000 on OOT, where it misses 9 to 12 frauds. The expected-cost rule costs more on both periods. Neither change is reliable enough to deploy.
 
 **Why validation misled.** Each policy misses only a few frauds on validation or test, and one fraud can be worth more than USD 1 million. The lowest validation cost therefore depends on a few cases. The intervals cover which payments occur, not the randomness of training, because each variant was trained once with one seed.
@@ -313,6 +343,16 @@ Reproduce with `python -m src.models.cost_sensitive`. Training takes about 40 mi
 
 ## 10. Optimised use of analysts and OTP
 
-The deployed queue uses an OTP only when a case has waited too long. We replaced it with a small optimisation that runs each hour: maximise the expected money saved, subject to analyst capacity. With the same 15 analysts it lowers simulated operating cost on test from USD 4.01 million to USD 2.68 million (-33%). The 95% interval of the difference is USD -1.66 to -1.03 million.
+The deployed queue uses an OTP only when a case has waited too long. We tested two changes with the same 13 analysts, who catch 90% of the frauds they review. Simulated operating cost, with the block threshold at 2%:
 
-The gain needs an OTP that stops some of the frauds analysts miss. We assume 35%. At 0% there is no gain, and at 10% the cost falls by about 9%. Method, results and limits are in [the routing document](optimal_routing.md).
+| Policy | Val | Test | OOT |
+| --- | ---: | ---: | ---: |
+| Deployed queue | 226,219 | 620,757 | 2,334,688 |
+| Deployed queue, plus an OTP for every reviewed customer | 188,475 | 429,177 | 1,694,524 |
+| Optimised choice of action each hour | 231,525 | 475,627 | 1,713,718 |
+
+- **The extra OTP is the better next step.** It lowers cost on all three periods, by 31% on test.
+- **The optimiser no longer beats it.** It is 23% cheaper than the deployed queue on test, but on validation there is no clear difference. With the block at 70% it saved 33% on test, because many large frauds still went to analysts. The lower block threshold already removes most of that loss.
+- **The lower block threshold is the larger gain.** With the old one, the deployed queue cost USD 4.01 million on test.
+
+Both changes need an OTP that stops some of the frauds analysts miss. We assume 35%. Method, results and limits are in [the routing document](optimal_routing.md).

@@ -162,8 +162,8 @@ def value_recall(y, amount, score, share: float = 0.01) -> float:
 def evaluate_scores(raw: Dict[str, np.ndarray], targets: Dict[str, Dict[str, np.ndarray]], deployed=None):
     """Calibrate on validation, set both decision policies there, then measure every holdout.
 
-    `deployed` holds the live thresholds. Its scores are already calibrated and are used unchanged.
-    Thresholds are the live ones for the first catch rate and are tuned again for the second.
+    `deployed` holds the thresholds used to compare models. Its scores are already calibrated and are used unchanged.
+    Thresholds are those ones for the first catch rate and are tuned again for the second.
     """
     y, amount = targets["val"]["y"], targets["val"]["amount"]
     if deployed:
@@ -323,7 +323,7 @@ def run(root: Path, processed: Path, cache: Path, jobs: int) -> Dict[str, Any]:
     winner = min((n for n in VARIANTS if n not in ("unweighted", "class_weight")), key=val_cost)
     live = dict(np.load(artifacts / "preds/serving_calibrated_v3.npz"))
     models["deployed_blend"], probs["deployed_blend"], actions["deployed_blend"] = evaluate_scores(
-        live, targets, deployed={k: champion[k] for k in ("tau_review", "tau_block")})
+        live, targets, deployed=champion["comparison_thresholds"])
     for label, branch in (("blend_baseline", BASELINE), ("blend_cost_sensitive", winner)):
         blend = {s: weight["xgb"] * probs[branch][s] + weight["dl_tabular_resnet_focal"] * served[f"dl_{s}"]
                  for s in HOLDOUTS}

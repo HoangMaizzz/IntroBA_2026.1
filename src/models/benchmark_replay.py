@@ -130,7 +130,7 @@ def run(root: Path, processed: Path) -> dict:
     models = {}
     for name, label in LABELS.items():
         if name == champion["model_name"]:
-            tau = {k: champion[k] for k in ("tau_review", "tau_block")}
+            tau = champion["comparison_thresholds"]
         else:
             best = optimize_dual_thresholds(targets["val"]["y"], scores["val"][name], targets["val"]["amount"])
             tau = {k: best[k] for k in ("tau_review", "tau_block")}
@@ -140,7 +140,8 @@ def run(root: Path, processed: Path) -> dict:
     eligible = [m for m in models if models[m]["val"]["guardrails_pass"]]
     return {
         "data_version": "v3",
-        "note": "Saved models and calibrators scored on the current v3 files. Thresholds chosen on validation.",
+        "note": "Saved models and calibrators scored on the current v3 files. Thresholds chosen on validation for analysts who miss nothing."
+                " The deployed block threshold is lower, see score_source_check.json.",
         "parquet_sha256": {s: digest(processed / SPLITS[s]) for s in HOLDOUTS},
         "prevalence": {s: float(targets[s]["y"].mean()) for s in HOLDOUTS},
         "lowest_validation_cost": min(eligible, key=lambda m: models[m]["val"]["total_cost_usd"]),

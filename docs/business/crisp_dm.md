@@ -31,6 +31,7 @@ CRISP-DM is a loop, not a straight line. These are the points where a later phas
 | f | Evaluation | Analysts were the bottleneck: 41% of validation cases waited longer than four hours. | Business Understanding / Modeling | The hourly choice of OTP and analyst is now an optimisation problem. (`docs/optimal_routing.md`) |
 | g | Modeling (feature groups) | In data v2 every row had its own random context. A customer had no real history, so adding the synthetic columns lowered AP from 0.845 to 0.824. | Data Understanding / Data Preparation | Data v3: 472,067 persistent customers with devices, spending habits and 4,138 attacks that span linked payments. The label is read only when attacks are placed. In the same test, the synthetic columns now raise AP from 0.840 to 0.909. (`docs/synthetic_data_design.md`, `docs/modeling_report.md` section 7) |
 | h | Modeling | Early stopping used validation, which is also used for calibration and thresholds. | Modeling | Models are tuned on steps 241 to 280, inside train, and then refitted on all of train. Validation is only used for calibration, the blend weight and thresholds. |
+| i | Evaluation | The block threshold of 70% assumed analysts who never miss a fraud. At a 90% catch rate it cost USD 4.0 million on test. | Business Understanding / Evaluation | The cost assumptions are now tested one by one, and the block threshold is 2%, chosen by minimax regret on validation. (`docs/modeling_report.md` section 3) |
 
 ## 3. Evaluation gate before deployment
 
@@ -38,11 +39,11 @@ A model can only move to Deployment if all of these hold on the **validation** s
 
 | Condition | Why | Deployed blend (v3) |
 |---|---|---|
-| Review rate ≤ 5% | Analyst capacity | 1.16% on val, 1.04% on test: passes |
-| Auto-block FPR ≤ 1% | Customer friction guardrail | 0.0011% on val: passes |
-| Total cost below the approve-all baseline | The model must reduce the KPI-tree loss | 62,910 USD against 830 million on val: passes |
-| Total cost below the legacy rule `isFlaggedFraud` | The model must beat the rule already in place | Used alone on test, the rule blocks 1 of 676 frauds and costs 1,155,529,633 USD, against 41,756 for the blend: passes (`reports/eda_findings_facts.json`, finding F06) |
-| Review rate still ≤ 5% on the out-of-time stream | Capacity must hold when the fraud rate rises | 1.35%: passes |
+| Review rate ≤ 5% | Analyst capacity | 1.09% on val, 0.97% on test: passes |
+| Auto-block FPR ≤ 1% | Customer friction guardrail | 0.0602% on val: passes |
+| Total cost below the approve-all baseline | The model must reduce the KPI-tree loss | 68,968 USD against 830 million on val: passes |
+| Total cost below the legacy rule `isFlaggedFraud` | The model must beat the rule already in place | Used alone on test, the rule blocks 1 of 676 frauds and costs 1,155,529,633 USD, against 46,847 for the blend: passes (`reports/eda_findings_facts.json`, finding F06) |
+| Review rate still ≤ 5% on the out-of-time stream | Capacity must hold when the fraud rate rises | 1.17%: passes |
 | Shadow mode before any real blocking | Checks behaviour on live traffic without affecting customers | Not done. Part of the pilot design (task 22). |
 
 Sources: `reports/score_source_check.json`, `reports/kpi_tree.json`, `reports/eda_summary.json`.

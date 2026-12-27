@@ -45,23 +45,23 @@ The performance columns show what is known at the start of the window, so they d
 
 | Steps | Payments | Highest PSI, other features | Score PSI | Review rate | Precision / recall, flagged | Raw AP | Rolling AP at equal fraud rate (upper bound) | Level |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| 401–424 | 209,359 | 0.02 | 0.043 | 1.16% | pending / pending | pending | pending (pending) | operate |
-| 425–448 | 17,118 | 0.02 | 0.047 | 2.58% | 0.114 / 0.990 | 0.945 | 0.920 (0.937) | info |
-| 449–472 | 16,601 | 0.01 | 0.094 | 1.32% | 0.387 / 1.000 | 0.992 | 0.933 (0.948) | info |
-| 473–496 | 25,549 | 0.01 | 0.066 | 1.89% | 0.582 / 1.000 | 0.993 | 0.940 (0.953) | info |
-| 497–520 | 26,350 | 0.01 | 0.095 | 1.28% | 0.348 / 0.996 | 0.982 | 0.937 (0.953) | info |
-| 521–544 | 59,283 | 0.01 | 0.103 | 1.20% | 0.485 / 1.000 | 0.992 | 0.942 (0.954) | info |
-| 545–568 | 45,497 | 0.01 | 0.129 | 1.11% | 0.270 / 1.000 | 0.975 | 0.932 (0.946) | info |
-| 569–592 | 45,713 | 0.02 | 0.103 | 1.50% | 0.371 / 1.000 | 0.990 | 0.943 (0.957) | info |
-| 593–616 | 33,795 | 0.03 | 0.101 | 1.47% | 0.288 / 1.000 | 0.983 | 0.936 (0.949) | info |
-| 617–640 | 11,729 | 0.02 | 0.118 | 1.48% | 0.362 / 1.000 | 0.979 | 0.918 (0.944) | info |
-| 641–664 | 14,324 | 0.02 | 0.049 | 2.82% | 0.702 / 1.000 | 0.996 | 0.901 (0.936) | investigate |
-| 665–688 | 36,519 | 0.02 | 0.128 | 1.10% | 0.430 / 1.000 | 0.985 | 0.876 (0.928) | investigate |
-| 689–712 | 29,199 | 0.03 | 0.148 | 1.21% | 0.397 / 1.000 | 0.980 | 0.919 (0.937) | info |
-| 713–736 | 4,474 | 0.64 | 0.233 | 2.64% | 0.492 / 0.996 | 0.987 | 0.917 (0.934) | investigate |
-| 737–743 | 80 | 3.22 | 12.750 | 28.75% | 0.843 / 1.000 | 0.997 | 0.929 (0.945) | operate |
+| 401–424 | 209,359 | 0.02 | 0.043 | 1.08% | pending / pending | pending | pending (pending) | operate |
+| 425–448 | 17,118 | 0.02 | 0.047 | 2.23% | 0.114 / 0.990 | 0.945 | 0.920 (0.937) | info |
+| 449–472 | 16,601 | 0.01 | 0.094 | 1.08% | 0.387 / 1.000 | 0.992 | 0.933 (0.948) | info |
+| 473–496 | 25,549 | 0.01 | 0.066 | 1.59% | 0.582 / 1.000 | 0.993 | 0.940 (0.953) | info |
+| 497–520 | 26,350 | 0.01 | 0.095 | 1.06% | 0.348 / 0.996 | 0.982 | 0.937 (0.953) | info |
+| 521–544 | 59,283 | 0.01 | 0.103 | 1.07% | 0.485 / 1.000 | 0.992 | 0.942 (0.954) | info |
+| 545–568 | 45,497 | 0.01 | 0.129 | 0.94% | 0.270 / 1.000 | 0.975 | 0.932 (0.946) | info |
+| 569–592 | 45,713 | 0.02 | 0.103 | 1.32% | 0.371 / 1.000 | 0.990 | 0.943 (0.957) | info |
+| 593–616 | 33,795 | 0.03 | 0.101 | 1.25% | 0.288 / 1.000 | 0.983 | 0.936 (0.949) | info |
+| 617–640 | 11,729 | 0.02 | 0.118 | 0.94% | 0.362 / 1.000 | 0.979 | 0.918 (0.944) | info |
+| 641–664 | 14,324 | 0.02 | 0.049 | 2.28% | 0.702 / 1.000 | 0.996 | 0.901 (0.936) | investigate |
+| 665–688 | 36,519 | 0.02 | 0.128 | 0.94% | 0.430 / 1.000 | 0.985 | 0.876 (0.928) | investigate |
+| 689–712 | 29,199 | 0.03 | 0.148 | 0.92% | 0.397 / 1.000 | 0.980 | 0.919 (0.937) | info |
+| 713–736 | 4,474 | 0.64 | 0.233 | 1.41% | 0.492 / 0.996 | 0.987 | 0.917 (0.934) | investigate |
+| 737–743 | 80 | 3.22 | 12.750 | 5.00% | 0.843 / 1.000 | 0.997 | 0.929 (0.945) | healthy |
 
-Levels: 0 retrain, 3 investigate, 2 operate, 10 info. Step 713 is marked for score drift in a window of 4,474 payments. The first window asks for more analysts because traffic is still high. The last window has 80 payments, so its drift values mean nothing.
+Levels: 0 retrain, 3 investigate, 1 operate, 10 info, 1 healthy. Step 713 is marked for score drift in a window of 4,474 payments. The first window asks for more analysts because traffic is still high. The last window has 80 payments, so its values mean nothing, including the level "healthy".
 
 ![Performance over time](../reports/figures/m7_03_oot_performance.png)
 ![Share of cases past the time limit](../reports/figures/m7_04_oot_sla.png)
@@ -72,15 +72,15 @@ The model relies on amount and balance. We simulated the obvious response. From 
 
 | Fraud moves | Frauds flagged | Frauds blocked automatically | Lowest rolling AP | First retraining alert at step |
 | --- | ---: | ---: | ---: | ---: |
-| No change | 99.9% | 79.0% | 0.876 | none |
-| 50% of the amount | 99.0% | 57.0% | 0.724 | 617 |
-| 25% of the amount | 95.4% | 31.9% | 0.498 | 593 |
-| 10% of the amount | 87.2% | 14.4% | 0.288 | 593 |
+| No change | 99.9% | 96.3% | 0.876 | none |
+| 50% of the amount | 99.0% | 85.7% | 0.724 | 617 |
+| 25% of the amount | 95.4% | 71.0% | 0.498 | 593 |
+| 10% of the amount | 87.2% | 52.9% | 0.288 | 593 |
 
 ![Drill](../reports/figures/m7_05_adaptive_fraud_drill.png)
 
 - **Most of these frauds still reach an analyst.** The device and customer history does not depend on the amount, so it keeps pointing at them.
-- **Automatic blocking weakens fast.** Analysts would carry more of the work, so staffing has to follow.
+- **Automatic blocking weakens.** With the block at 2% it still stops 86% when payments are halved. With the earlier 70% it stopped 57%. Analysts would carry more of the work, so staffing has to follow.
 - Each fraud also steals less money, so the loss does not rise in the same proportion.
 - A retrained model should include such cases, and should be tested on them before promotion.
 

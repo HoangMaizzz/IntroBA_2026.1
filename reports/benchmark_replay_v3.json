@@ -1,6 +1,6 @@
 {
   "data_version": "v3",
-  "note": "Saved models and calibrators scored on the current v3 files. Thresholds chosen on validation.",
+  "note": "Saved models and calibrators scored on the current v3 files. Thresholds chosen on validation for analysts who miss nothing. The deployed block threshold is lower, see score_source_check.json.",
   "parquet_sha256": {
     "val": "d5ea6281632706af059d80350d31a456b61fb367f93f49b3402d4eac96050739",
     "test": "86f0616b4bc29431a919edda240e3c1f6afca6abb5236fed8c2075ed9235a840",

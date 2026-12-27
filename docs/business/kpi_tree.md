@@ -33,6 +33,6 @@ The model-only KPI results use the replay of the deployed model and its approve-
 
 `python -m src.business.kpi_tree` records the deployed model's results from `reports/score_source_check.json` and imports queue outcomes when `reports/ops_capacity_v3.json` is available. See the [capacity methodology](../ops_capacity.md) for PaySim assumptions and evidence status. Customer complaints and measured production outcomes need live operational data.
 
-The validation-selected policy produces a simulated queue wait p95 of **5 hours** and **USD 14,830 of extra net savings per analyst-hour against no analysts** on test. Read the KPI alongside the SLA breach rate and assumptions before applying it to staffing (reports/kpi_tree.json, reports/ops_capacity_v3.json).
+The validation-selected policy produces a simulated queue wait p95 of **5 hours** and **USD 2,254 of extra net savings per analyst-hour against no analysts** on test. Read the KPI alongside the SLA breach rate and assumptions before applying it to staffing (reports/kpi_tree.json, reports/ops_capacity_v3.json).
 
-The [optimised action policy](../optimal_routing.md) works on the same outcome. It chooses OTP and analyst cases each hour to maximise expected USD saved, and sets headcount where one more review slot is no longer worth its wage.
+The [optimised action policy](../optimal_routing.md) works on the same outcome. It chooses OTP and analyst cases each hour to maximise expected USD saved. Sending an OTP to every reviewed customer turned out to be cheaper.
