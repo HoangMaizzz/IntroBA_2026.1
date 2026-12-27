@@ -50,6 +50,12 @@ def start_api() -> bool:
     return False
 
 
+@st.cache_resource
+def queue_lock() -> threading.Lock:
+    """One lock for all visitors, so two people who arrive together do not fill the queue twice."""
+    return threading.Lock()
+
+
 def fill_demo_queue() -> None:
     """Give a first-time visitor cases to review: the host wipes the queue whenever the app restarts.
 
@@ -69,7 +75,8 @@ start_api()
 if "demo_queue_checked" not in st.session_state:
     st.session_state["demo_queue_checked"] = True
     try:
-        fill_demo_queue()
+        with queue_lock():
+            fill_demo_queue()
     except requests.RequestException:
         pass  # the console still works, and "Load demo traffic" fills the queue by hand
 runpy.run_path(str(ROOT / "app" / "ui" / "streamlit_app.py"), run_name="__main__")

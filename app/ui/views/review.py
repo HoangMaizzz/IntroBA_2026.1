@@ -174,7 +174,7 @@ def render(health: Dict[str, Any]) -> None:
         found = next((c for c in api_get("/queue", params={"decision": "ALL", "limit": 500}) if c["tx_id"] == wanted), None)
         if found:
             st.session_state["queue_view"] = view_of(found)
-    listing, detail = st.columns([1, 3.1], gap="medium")
+    listing, detail = st.container(key="workbench").columns([1, 3.1], gap="medium")
     with listing:
         view = st.segmented_control("Cases to show", list(VIEWS), key="queue_view", label_visibility="collapsed",
                                     required=True, default=None if "queue_view" in st.session_state else "Waiting",
