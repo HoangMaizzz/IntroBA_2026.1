@@ -76,9 +76,29 @@ The brief asks for a cost-based evaluation but gives no amounts. The three costs
 
 Counting the full amount as the loss of a missed fraud follows published work on transfer fraud, which also charges a [fixed cost per investigated payment](https://ar5iv.labs.arxiv.org/html/2005.02488).
 
+### Ablation: which cost assumption matters
+
+Each row removes one part of the cost, chooses the thresholds again on validation without it, and then prices the result at the full cost. A higher cost than the first row means the removed part was doing useful work.
+
+| Removed | Review / block threshold | Test reviews | Test false blocks | Missed test / OOT | Test cost | OOT cost |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| **Nothing (deployed)** | 0.0245% / 70.00% | 1.04% | 16 | 0 / 5 | 41,756 | 313,416 |
+| Chargeback fee | 0.0245% / 70.00% | 1.04% | 16 | 0 / 5 | 41,756 | 313,416 |
+| Review cost | 0.0017% / 95.00% | 4.01% | 3 | 0 / 0 | 160,713 | 94,170 |
+| False-block cost | 0.0245% / 0.06% | 0.20% | 8,230 | 0 / 5 | 131,514 | 377,715 |
+| 5% review limit | 0.0245% / 70.00% | 1.04% | 16 | 0 / 5 | 41,756 | 313,416 |
+| 1% false-block limit | 0.0245% / 70.00% | 1.04% | 16 | 0 / 5 | 41,756 | 313,416 |
+| Transaction amount (every fraud costs the same) | 0.0123% / 70.00% | 1.95% | 16 | 0 / 0 | 78,472 | 60,116 |
+
+- **The review cost and the false-block cost shape the policy.** Without the first, reviews rise to 4.0% of payments and test cost to almost four times as much. Without the second, 8,230 legitimate payments are blocked on test instead of 16.
+- **The chargeback fee and the two limits change nothing.** The limits are a safety net that this model does not reach.
+- **The transaction amount helps on test only.** Treating every fraud alike costs 88% more on test, but less on OOT, where it misses no fraud instead of 5. So does removing the review cost. Both review more payments, and the few large frauds they catch on OOT pay for it.
+
+![Ablation of the cost assumptions](../reports/figures/m5_07_cost_ablation.png)
+
 ### What happens if the assumptions change
 
-One assumption changes at a time, and the value we use is in bold. "Retuned" means the thresholds are chosen again on validation for that value. "Kept" means the deployed thresholds stay. Costs are in USD and assume analysts catch every fraud they review. The kept thresholds break the review limit when it is 1% or less, and the false-block limit when it is 0.001%, so those "kept" costs are for comparison only.
+One assumption changes at a time, and the value we use is in bold. "Retuned" means the thresholds are chosen again on validation for that value. "Kept" means the deployed thresholds stay. Costs are in USD and, except in the last five rows, assume analysts catch every fraud they review. The kept thresholds break the review limit when it is 1% or less, and the false-block limit when it is 0.001%, so those "kept" costs are for comparison only. "Missed" counts frauds that were approved. Frauds that reach an analyst and slip through are in the cost, not in that column.
 
 | Assumption | Value | Retuned review / block threshold | Test reviews | Test false blocks | Missed test / OOT | Test cost, retuned | Test cost, kept | OOT cost, retuned | OOT cost, kept |
 | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -112,14 +132,40 @@ One assumption changes at a time, and the value we use is in bold. "Retuned" mea
 | Payment amounts multiplied by | 0.01 | 0.5430% / 70.00% | 0.16% | 16 | 13 / 66 | 27,751 | 41,756 | 77,732 | 34,281 |
 | Payment amounts multiplied by | 0.1 | 0.0802% / 70.00% | 0.53% | 16 | 1 / 19 | 26,504 | 41,756 | 138,706 | 59,657 |
 | Payment amounts multiplied by | **1** | 0.0245% / 70.00% | 1.04% | 16 | 0 / 5 | 41,756 | 41,756 | 313,416 | 313,416 |
+| Frauds analysts catch in review | 70% | 0.0245% / 0.08% | 0.51% | 5,150 | 0 / 5 | 112,979 | 11,903,175 | 627,242 | 49,887,732 |
+| Frauds analysts catch in review | 80% | 0.0245% / 0.08% | 0.51% | 5,150 | 0 / 5 | 107,866 | 7,949,369 | 534,595 | 33,362,960 |
+| Frauds analysts catch in review | 90% | 0.0245% / 0.17% | 0.67% | 3,547 | 0 / 5 | 133,421 | 3,995,562 | 526,380 | 16,838,188 |
+| Frauds analysts catch in review | 95% | 0.0245% / 0.54% | 0.88% | 1,454 | 0 / 5 | 161,496 | 2,018,659 | 652,836 | 8,575,802 |
+| Frauds analysts catch in review | **100%** | 0.0245% / 70.00% | 1.04% | 16 | 0 / 5 | 41,756 | 41,756 | 313,416 | 313,416 |
 
 - **The chargeback fee does not matter here.** From USD 0 to 100 the thresholds do not move, because the median fraud on test is about USD 489,000.
-- **The cost of a wrong block matters little.** From USD 5 to 500, the block threshold rises from 20% to 95% and the retuned test cost changes by about 5%. The weakest assumption is therefore not a risky one.
-- **The cost per review matters most of the three costs.** At USD 8, the kept thresholds cost USD 83,272 on test. Retuning saves money on test but costs more on OOT, where it misses 11 frauds instead of 5. At USD 16, retuning drops reviews and blocks 7,443 legitimate payments on test, which we would not accept in practice.
+- **The cost of a wrong block matters little.** From USD 5 to 500, the block threshold rises from 20% to 95% and the retuned test cost changes by about 5%. This holds only while analysts are perfect. See the next table.
+- **Analyst accuracy matters most of all.** Analysts who miss 5% of frauds raise the cost of the deployed thresholds from USD 41,756 to about USD 2.0 million on test. Missing 10% raises it to USD 4.0 million. The model sends 149 of 676 test frauds to review instead of blocking them, and each one an analyst misses costs hundreds of thousands of dollars.
+- **The cost per review matters most of the three fees.** At USD 8, the kept thresholds cost USD 83,272 on test. Retuning saves money on test but costs more on OOT, where it misses 11 frauds instead of 5. At USD 16, retuning drops reviews and blocks 7,443 legitimate payments on test, which we would not accept in practice.
 - **The two limits have slack.** The policy reviews about 1% of payments and wrongly blocks 0.0016%. A review limit of 2.5% or more, or a false-block limit of 0.01% or more, gives the same policy. A review limit of 1% or less forces a higher review threshold and more missed frauds on OOT.
 - **The size of payments matters more than any fee.** PaySim payments are very large: the median legitimate payment on test is about USD 78,000. Multiplied by 0.001, that becomes USD 78, closer to a shop order. The review threshold should then be 2% instead of 0.0245%, and test cost falls from USD 41,756 to USD 9,191. **A real shop must choose the thresholds again with its own amounts.** Retuning is not always the safer choice: at 0.01 and 0.1 it is cheaper on test but dearer on OOT, because a higher review threshold misses more of the later frauds. The model itself was not retrained for this test.
 
-Two or more assumptions changed together, including analysts who miss 10% or 20% of frauds, are in `reports/cost_sensitivity_serving_v3.json`. This table is in `reports/cost_one_way_v3.json`. Reproduce both with `python -m src.models.run_serving_evidence`.
+**Analyst accuracy and the cost of a wrong block together.** These two pull the block threshold in opposite directions. Test period, in USD:
+
+| Analysts catch | Cost per wrong block | Retuned block threshold | False blocks | Cost, retuned | Cost, kept |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 95% | 15 | 0.54% | 1,454 | 161,496 | 2,018,659 |
+| 95% | 50 | 2.00% | 521 | 347,205 | 2,019,219 |
+| 95% | 150 | 2.00% | 521 | 399,305 | 2,020,819 |
+| 95% | 500 | 9.04% | 174 | 600,101 | 2,026,419 |
+| 90% | 15 | 0.17% | 3,547 | 133,421 | 3,995,562 |
+| 90% | 50 | 0.54% | 1,454 | 316,851 | 3,996,122 |
+| 90% | 150 | 2.00% | 521 | 681,427 | 3,997,722 |
+| 90% | 500 | 2.00% | 521 | 863,777 | 4,003,322 |
+| 80% | 15 | 0.08% | 5,150 | 107,866 | 7,949,369 |
+| 80% | 50 | 0.54% | 1,454 | 525,782 | 7,949,929 |
+| 80% | 150 | 0.54% | 1,454 | 671,182 | 7,951,529 |
+| 80% | 500 | 2.00% | 521 | 1,428,023 | 7,957,129 |
+
+- **The deployed block threshold of 70% is right only if analysts are almost perfect.** In every row above, a threshold of 10% or less is cheaper.
+- **The best value depends on the USD 15 that has no source.** At a 90% catch rate it moves from 0.17% to 2% as that cost goes from USD 15 to 500. A pilot should measure both numbers before the threshold is changed for real customers.
+
+More combinations are in `reports/cost_sensitivity_serving_v3.json`. This table is in `reports/cost_one_way_v3.json`. Reproduce both with `python -m src.models.run_serving_evidence`.
 
 ### Confusion matrix of the deployed model on test
 

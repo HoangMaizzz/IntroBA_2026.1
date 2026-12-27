@@ -1,7 +1,9 @@
 import numpy as np
 
 from src.config import COST_CONFIG
-from src.models.cost_sensitivity import ONE_WAY_VALUES, run_grid, run_one_way
+from src.models.cost_sensitivity import (
+    ABLATIONS, ONE_WAY_VALUES, run_ablation, run_catch_by_false_block, run_grid, run_one_way,
+)
 from src.models.metrics_and_cost import evaluate_policy, optimize_dual_thresholds
 
 
@@ -50,3 +52,23 @@ def test_one_way_changes_one_assumption_and_reports_the_deployed_thresholds():
         limits = {"max_review_rate": .05, "target_max_fpr": .01, r["assumption"]: r["value"]}
         assert r["val_policy"]["review_rate"] <= limits["max_review_rate"]
         assert r["val_policy"]["auto_block_fpr"] <= limits["target_max_fpr"]
+
+
+def test_ablation_prices_every_choice_with_the_full_cost():
+    rng = np.random.default_rng(3)
+    y = np.arange(400) % 20 == 0
+    score, amounts = 0.6 * rng.random(400) + 0.4 * y, rng.uniform(10, 5000, 400)
+    data = (y, score, amounts)
+    rows = run_ablation(data, {"test": data})
+    assert [r["removed"] for r in rows] == list(ABLATIONS)
+    assert rows[0]["policies"]["val"] == optimize_dual_thresholds(*data)
+    for r in rows:
+        assert r["policies"]["test"] == evaluate_policy(*data, r["tau_review"], r["tau_block"], COST_CONFIG)
+        # Dropping a cost can never beat the full cost on the data used to choose; dropping a limit can.
+        if not r["removed"].endswith("_limit"):
+            assert r["policies"]["val"]["total_cost_usd"] >= rows[0]["policies"]["val"]["total_cost_usd"]
+    pairs = run_catch_by_false_block(data, {"test": data}, (.55, .9))
+    assert len(pairs) == 16
+    # The thresholds were chosen on this data with the deployed pair among the options.
+    assert all(r["retuned"]["test"]["total_cost_usd"] <= r["deployed"]["test"]["total_cost_usd"] for r in pairs
+               if r["deployed"]["test"]["review_rate"] <= .05 and r["deployed"]["test"]["auto_block_fpr"] <= .01)

@@ -8,9 +8,42 @@ from pathlib import Path
 import numpy as np
 from matplotlib.figure import Figure
 
-from src.models.cost_sensitivity import run_grid, run_one_way
+from src.models.cost_sensitivity import run_ablation, run_catch_by_false_block, run_grid, run_one_way
 from src.models.decision_evidence import operating_metrics
 from src.ops.run_capacity import _load_inputs, _ranking_metrics, _write_json
+
+
+ABLATION_LABELS = {
+    "full": "Full cost (deployed)", "no_chargeback_fee": "No chargeback fee",
+    "no_review_cost": "No review cost", "no_false_block_cost": "No false-block cost",
+    "no_review_limit": "No 5% review limit", "no_false_block_limit": "No 1% false-block limit",
+    "same_loss_per_fraud": "Same loss for every fraud",
+}
+
+
+def _plot_cost_ablation(ablation, one_way, path):
+    fig = Figure(figsize=(12, 4.6), layout="constrained")
+    left, right = fig.subplots(1, 2)
+    costs = [r["policies"]["test"]["total_cost_usd"] / 1e3 for r in ablation]
+    bars = left.barh([ABLATION_LABELS[r["removed"]] for r in ablation], costs, height=.6,
+                     color=["#2a78d6" if r["removed"] == "full" else "#9aa0a6" for r in ablation])
+    left.bar_label(bars, fmt="%.0f", padding=4)
+    left.invert_yaxis()
+    left.set(xlabel="Test cost at the full price (thousand USD)", xlim=(0, max(costs) * 1.12),
+             title="Thresholds chosen without one part of the cost")
+    points = [r for r in one_way if r["assumption"] == "analyst_catch_rate"]
+    rates = [100 * r["value"] for r in points]
+    for key, label, color, below in (("deployed", "Deployed thresholds", "#eb6834", False),
+                                     ("retuned", "Thresholds chosen again", "#2a78d6", True)):
+        values = [r[key]["test"]["total_cost_usd"] / 1e6 for r in points]
+        right.plot(rates, values, marker="o", lw=2, color=color)
+        right.annotate(label, (rates[1], values[1]), xytext=(0, -18 if below else 10),
+                       textcoords="offset points", ha="left")
+    right.set(yscale="log", xticks=rates, xlabel="Frauds that analysts catch in review (%)",
+              ylabel="Test cost (million USD, log scale)", title="If analysts are not perfect")
+    for ax in (left, right):
+        ax.spines[["top", "right"]].set_visible(False)
+    fig.savefig(path, dpi=150)
 
 
 def run(root, processed):
@@ -60,11 +93,18 @@ def run(root, processed):
         "scope": "Static cost sensitivity. Thresholds are selected on validation for each scenario.",
     })
     holdouts = {name: (arrays[name][2], arrays[name][3], arrays[name][1]) for name in ("test", "oot")}
+    validation = (val_y, val_score, val_amount)
+    ablation = run_ablation(validation, holdouts, (review, block))
+    one_way = run_one_way(validation, holdouts, (review, block))
+    _plot_cost_ablation(ablation, one_way, figures / "m5_07_cost_ablation.png")
     _write_json(report / "cost_one_way_v3.json", {
         "revision": contract["revision"],
-        "scope": "One assumption changes at a time. Thresholds are chosen on validation. Analysts catch every reviewed fraud.",
+        "scope": "One assumption changes at a time. Thresholds are chosen on validation. Analysts catch every reviewed fraud unless analyst_catch_rate says otherwise.",
         "deployed_thresholds": {"tau_review": review, "tau_block": block},
-        "scenarios": run_one_way((val_y, val_score, val_amount), holdouts, (review, block)),
+        "ablation_scope": "Thresholds are chosen without one part of the cost, then priced with the full cost.",
+        "ablation": ablation,
+        "scenarios": one_way,
+        "catch_by_false_block": run_catch_by_false_block(validation, holdouts, (review, block)),
     })
 
 
