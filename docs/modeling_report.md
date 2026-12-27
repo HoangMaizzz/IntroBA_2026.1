@@ -59,11 +59,11 @@ They have the highest AP of the single models, so we tested the pair, and all th
 | All three | 0.9510 | 90,360 | 237,395 | 0.9458 | 38,455 | 584,339 | 2,149,527 |
 
 - **XGBoost + LightGBM is not cheaper.** Its validation AP is slightly higher (+0.0025, 95% interval 0.0000 to 0.0050), but its validation cost is higher in all five repeats with perfect analysts and in four of five at 90%. It sends about twice as many payments to review (2.1% against 1.0%).
-- **The two are too alike.** Their scores on validation frauds have a rank correlation of 0.97. For XGBoost and the network it is 0.90, so the network adds more that is new.
+- **The two are very alike.** Their scores on validation frauds have a rank correlation of 0.97. For XGBoost and the network it is 0.90, so the network brings a more different view. That does not show up as a higher AP: the gain from the network is in fewer reviews.
 - **All three together is a tie.** It has the best validation AP (+0.0034, 0.0015 to 0.0056). On validation cost the current blend is ahead with perfect analysts (USD 81,777 against 90,360), and the three-model blend is ahead by about 1% at 90%. That difference is well inside the sampling error.
 - **What test and OOT show.** They were not used to choose. All three together has a higher AP on test and a lower one on OOT. XGBoost + LightGBM costs more on test and less on OOT, where it misses 1 fraud instead of 8.
 
-**Decision: keep the current blend.** No candidate is clearly better on validation, and LightGBM would add a third model and one more library to the API. The blend of all three is the first one to try if more validation data becomes available.
+**Decision: keep the current blend.** No candidate is clearly better on validation, and any blend with LightGBM adds one more library to the API. The blend of all three is the first one to try if more validation data becomes available.
 
 These costs come from the training-run scores with out-of-fold calibration, so they differ from the deployed values in section 3. Reproduce with `python -m src.models.blend_candidates` (about 5 minutes, needs the scores of stages 6 and 7). Results are in `reports/blend_candidates_v3.json`.
 
