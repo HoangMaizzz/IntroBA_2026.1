@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+    <title>Out-of-time fraud monitoring</title><style>
+    body {font: 16px system-ui; max-width: 1100px; margin: 2rem auto; padding: 0 1rem;}
+    table {border-collapse: collapse; width:100%;} th,td {border:1px solid #ccd4df;padding:.5rem;text-align:left}
+    img {width: 100%; height: auto;}</style><h1>Out-of-time fraud monitoring</h1>
+    <p>Drift reference: 50,000 training rows. Label metrics appear one window after the transactions.
+    Queue occupancy carries over across windows. The final window has seven hours and its labels are pending.</p>
+    <img src="../figures/m7_03_oot_performance.png" alt="Delayed performance metrics by window">
+    <img src="../figures/m7_04_oot_sla.png" alt="SLA breaches by staffing option and window">
+    <h2>Drill: fraudsters shrink their payments</h2>
+    <p>Simulated on real out-of-time frauds. It checks that the retraining rule fires when the model stops working.</p>
+    <img src="../figures/m7_05_adaptive_fraud_drill.png" alt="Average precision by window in the drill">
+    <p><a href="evidently_oot_report.html">Evidently drift report, training against out-of-time data</a></p>
+    <h2>Window log</h2>
+    <table><thead><tr><th>Steps</th><th>Rows</th><th>Score PSI</th><th>Review</th>
+    <th>Rolling adjusted AP</th><th>Precision</th><th>Recall</th><th>Level</th><th>Actions</th></tr></thead><tbody><tr><td>401–424</td><td>209,359</td><td>0.043</td><td>1.08%</td><td>Pending</td><td>Pending</td><td>Pending</td><td>operate</td><td>Escalate staffing or send eligible overflow to OTP.</td></tr>
+<tr><td>425–448</td><td>17,118</td><td>0.047</td><td>2.23%</td><td>0.920</td><td>0.114</td><td>0.990</td><td>info</td><td>No model action. Counter features moved as total traffic predicts.</td></tr>
+<tr><td>449–472</td><td>16,601</td><td>0.094</td><td>1.08%</td><td>0.933</td><td>0.387</td><td>1.000</td><td>info</td><td>No model action. Counter features moved as total traffic predicts.</td></tr>
+<tr><td>473–496</td><td>25,549</td><td>0.066</td><td>1.59%</td><td>0.940</td><td>0.582</td><td>1.000</td><td>info</td><td>No model action. Counter features moved as total traffic predicts.</td></tr>
+<tr><td>497–520</td><td>26,350</td><td>0.095</td><td>1.06%</td><td>0.937</td><td>0.348</td><td>0.996</td><td>info</td><td>No model action. Counter features moved as total traffic predicts.</td></tr>
+<tr><td>521–544</td><td>59,283</td><td>0.103</td><td>1.07%</td><td>0.942</td><td>0.485</td><td>1.000</td><td>info</td><td>No model action. Counter features moved as total traffic predicts.</td></tr>
+<tr><td>545–568</td><td>45,497</td><td>0.129</td><td>0.94%</td><td>0.932</td><td>0.270</td><td>1.000</td><td>info</td><td>No model action. Counter features moved as total traffic predicts.</td></tr>
+<tr><td>569–592</td><td>45,713</td><td>0.103</td><td>1.32%</td><td>0.943</td><td>0.371</td><td>1.000</td><td>info</td><td>No model action. Counter features moved as total traffic predicts.</td></tr>
+<tr><td>593–616</td><td>33,795</td><td>0.101</td><td>1.25%</td><td>0.936</td><td>0.288</td><td>1.000</td><td>info</td><td>No model action. Counter features moved as total traffic predicts.</td></tr>
+<tr><td>617–640</td><td>11,729</td><td>0.118</td><td>0.94%</td><td>0.918</td><td>0.362</td><td>1.000</td><td>info</td><td>No model action. Counter features moved as total traffic predicts.</td></tr>
+<tr><td>641–664</td><td>14,324</td><td>0.049</td><td>2.28%</td><td>0.901</td><td>0.702</td><td>1.000</td><td>investigate</td><td>No model action. Counter features moved as total traffic predicts.; Review missed fraud. The drop is not yet statistically confirmed.</td></tr>
+<tr><td>665–688</td><td>36,519</td><td>0.128</td><td>0.94%</td><td>0.876</td><td>0.430</td><td>1.000</td><td>investigate</td><td>No model action. Counter features moved as total traffic predicts.; Review missed fraud. The drop is not yet statistically confirmed.</td></tr>
+<tr><td>689–712</td><td>29,199</td><td>0.148</td><td>0.92%</td><td>0.919</td><td>0.397</td><td>1.000</td><td>info</td><td>No model action. Counter features moved as total traffic predicts.</td></tr>
+<tr><td>713–736</td><td>4,474</td><td>0.233</td><td>1.41%</td><td>0.917</td><td>0.492</td><td>0.996</td><td>investigate</td><td>No model action. Counter features moved as total traffic predicts.; Check the score distribution, calibration and upstream inputs.</td></tr>
+<tr><td>737–743</td><td>80</td><td>12.750</td><td>5.00%</td><td>0.929</td><td>0.843</td><td>1.000</td><td>healthy</td><td>None</td></tr></tbody></table></html>

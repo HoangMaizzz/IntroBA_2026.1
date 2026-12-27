@@ -1,0 +1,3437 @@
+{
+  "data_version": "v3",
+  "current": "xgb+net",
+  "fold_seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "note": "Weights, calibration and thresholds use validation only. Differences are candidate minus current blend, first fold seed, paired 95% bootstrap over payments.",
+  "rank_correlation_on_validation_frauds": {
+    "xgb / lgbm": 0.9683265064632445,
+    "xgb / dl_tabular_resnet_focal": 0.9046508621220994,
+    "lgbm / dl_tabular_resnet_focal": 0.9091443575305725
+  },
+  "candidates": {
+    "xgb": {
+      "summary": {
+        "val": {
+          "average_precision": {
+            "median": 0.9428290110335009,
+            "min": 0.9407277663384472,
+            "max": 0.9431251959693706
+          },
+          "catch_100pct": {
+            "total_cost_usd": {
+              "median": 92654.45,
+              "min": 92161.41,
+              "max": 93060.81
+            },
+            "fn_count": {
+              "median": 2.0,
+              "min": 1.0,
+              "max": 3.0
+            },
+            "review_rate": {
+              "median": 0.018974177673160272,
+              "min": 0.012534963432555451,
+              "max": 0.020780139058019405
+            },
+            "fp_block_count": {
+              "median": 22.0,
+              "min": 20.0,
+              "max": 29.0
+            }
+          },
+          "catch_90pct": {
+            "total_cost_usd": {
+              "median": 252042.2,
+              "min": 249773.64,
+              "max": 253399.26
+            },
+            "fn_count": {
+              "median": 2.0,
+              "min": 1.0,
+              "max": 3.0
+            },
+            "review_rate": {
+              "median": 0.01839502106619206,
+              "min": 0.011979980318747653,
+              "max": 0.020190910162234357
+            },
+            "fp_block_count": {
+              "median": 516.0,
+              "min": 514.0,
+              "max": 516.0
+            }
+          }
+        },
+        "test": {
+          "average_precision": {
+            "median": 0.9304382493364399,
+            "min": 0.9304382493364399,
+            "max": 0.9304382493364399
+          },
+          "catch_100pct": {
+            "total_cost_usd": {
+              "median": 57548.0,
+              "min": 30197.0,
+              "max": 81804.0
+            },
+            "fn_count": {
+              "median": 0.0,
+              "min": 0.0,
+              "max": 0.0
+            },
+            "review_rate": {
+              "median": 0.014262232545691672,
+              "min": 0.007407732882225236,
+              "max": 0.02031783947448836
+            },
+            "fp_block_count": {
+              "median": 28.0,
+              "min": 28.0,
+              "max": 35.0
+            }
+          },
+          "catch_90pct": {
+            "total_cost_usd": {
+              "median": 653969.47,
+              "min": 626581.47,
+              "max": 678225.47
+            },
+            "fn_count": {
+              "median": 0.0,
+              "min": 0.0,
+              "max": 0.0
+            },
+            "review_rate": {
+              "median": 0.013752938427339708,
+              "min": 0.006915415234485004,
+              "max": 0.019808545356136395
+            },
+            "fp_block_count": {
+              "median": 453.0,
+              "min": 453.0,
+              "max": 453.0
+            }
+          }
+        },
+        "oot": {
+          "average_precision": {
+            "median": 0.9773560889138393,
+            "min": 0.9773560889138393,
+            "max": 0.9773560889138393
+          },
+          "catch_100pct": {
+            "total_cost_usd": {
+              "median": 172955.58,
+              "min": 64734.0,
+              "max": 482446.76
+            },
+            "fn_count": {
+              "median": 3.0,
+              "min": 0.0,
+              "max": 9.0
+            },
+            "review_rate": {
+              "median": 0.019963863166490035,
+              "min": 0.010441460067061623,
+              "max": 0.027920915929741656
+            },
+            "fp_block_count": {
+              "median": 30.0,
+              "min": 30.0,
+              "max": 39.0
+            }
+          },
+          "catch_90pct": {
+            "total_cost_usd": {
+              "median": 2349302.76,
+              "min": 2253735.33,
+              "max": 2625758.92
+            },
+            "fn_count": {
+              "median": 3.0,
+              "min": 0.0,
+              "max": 9.0
+            },
+            "review_rate": {
+              "median": 0.018431522437846383,
+              "min": 0.009008148161017391,
+              "max": 0.026388575201098004
+            },
+            "fp_block_count": {
+              "median": 416.0,
+              "min": 416.0,
+              "max": 416.0
+            }
+          }
+        }
+      },
+      "runs": [
+        {
+          "fold_seed": 42,
+          "weights": {
+            "xgb": 1.0
+          },
+          "thresholds": {
+            "catch_100pct": [
+              9.082652134423252e-05,
+              0.7
+            ],
+            "catch_90pct": [
+              9.082652134423252e-05,
+              0.01
+            ]
+          },
+          "val": {
+            "average_precision": 0.9430960280531436,
+            "catch_100pct": {
+              "total_cost_usd": 92875.81,
+              "fn_count": 1,
+              "review_rate": 0.020729777613935213,
+              "fp_block_count": 21,
+              "auto_block_fpr": 2.1165151678547707e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 253201.26,
+              "fn_count": 1,
+              "review_rate": 0.020148606549203633,
+              "fp_block_count": 514,
+              "auto_block_fpr": 0.0005180422839415963,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9304382493364399,
+            "catch_100pct": {
+              "total_cost_usd": 81804.0,
+              "fn_count": 0,
+              "review_rate": 0.02031783947448836,
+              "fp_block_count": 28,
+              "auto_block_fpr": 2.7980134104785602e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 678225.47,
+              "fn_count": 0,
+              "review_rate": 0.019808545356136395,
+              "fp_block_count": 453,
+              "auto_block_fpr": 0.0004526785981952814,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.9773560889138393,
+            "catch_100pct": {
+              "total_cost_usd": 64734.0,
+              "fn_count": 0,
+              "review_rate": 0.027920915929741656,
+              "fp_block_count": 30,
+              "auto_block_fpr": 5.2460942828064504e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 2253735.33,
+              "fn_count": 0,
+              "review_rate": 0.026388575201098004,
+              "fp_block_count": 416,
+              "auto_block_fpr": 0.0007274584072158278,
+              "guardrails_pass": true
+            }
+          }
+        },
+        {
+          "fold_seed": 43,
+          "weights": {
+            "xgb": 1.0
+          },
+          "thresholds": {
+            "catch_100pct": [
+              0.00029099374363451185,
+              0.5
+            ],
+            "catch_90pct": [
+              0.00029099374363451185,
+              0.02
+            ]
+          },
+          "val": {
+            "average_precision": 0.9407277663384472,
+            "catch_100pct": {
+              "total_cost_usd": 92654.45,
+              "fn_count": 3,
+              "review_rate": 0.012534963432555451,
+              "fp_block_count": 29,
+              "auto_block_fpr": 2.922806660370874e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 249773.64,
+              "fn_count": 3,
+              "review_rate": 0.011979980318747653,
+              "fp_block_count": 516,
+              "auto_block_fpr": 0.0005200580126728865,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9304382493364399,
+            "catch_100pct": {
+              "total_cost_usd": 30197.0,
+              "fn_count": 0,
+              "review_rate": 0.007407732882225236,
+              "fp_block_count": 35,
+              "auto_block_fpr": 3.4975167630982e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 626581.47,
+              "fn_count": 0,
+              "review_rate": 0.006915415234485004,
+              "fp_block_count": 453,
+              "auto_block_fpr": 0.0004526785981952814,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.9773560889138393,
+            "catch_100pct": {
+              "total_cost_usd": 482446.76,
+              "fn_count": 9,
+              "review_rate": 0.010441460067061623,
+              "fp_block_count": 39,
+              "auto_block_fpr": 6.819922567648386e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 2625758.92,
+              "fn_count": 9,
+              "review_rate": 0.009008148161017391,
+              "fp_block_count": 416,
+              "auto_block_fpr": 0.0007274584072158278,
+              "guardrails_pass": true
+            }
+          }
+        },
+        {
+          "fold_seed": 44,
+          "weights": {
+            "xgb": 1.0
+          },
+          "thresholds": {
+            "catch_100pct": [
+              0.0001699235344095157,
+              0.7
+            ],
+            "catch_90pct": [
+              0.0001699235344095157,
+              0.02
+            ]
+          },
+          "val": {
+            "average_precision": 0.9425801188623953,
+            "catch_100pct": {
+              "total_cost_usd": 92335.41,
+              "fn_count": 2,
+              "review_rate": 0.018974177673160272,
+              "fp_block_count": 22,
+              "auto_block_fpr": 2.2173016044192836e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 252042.2,
+              "fn_count": 2,
+              "review_rate": 0.01839502106619206,
+              "fp_block_count": 516,
+              "auto_block_fpr": 0.0005200580126728865,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9304382493364399,
+            "catch_100pct": {
+              "total_cost_usd": 57548.0,
+              "fn_count": 0,
+              "review_rate": 0.014262232545691672,
+              "fp_block_count": 28,
+              "auto_block_fpr": 2.7980134104785602e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 653969.47,
+              "fn_count": 0,
+              "review_rate": 0.013752938427339708,
+              "fp_block_count": 453,
+              "auto_block_fpr": 0.0004526785981952814,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.9773560889138393,
+            "catch_100pct": {
+              "total_cost_usd": 172955.58,
+              "fn_count": 3,
+              "review_rate": 0.019963863166490035,
+              "fp_block_count": 30,
+              "auto_block_fpr": 5.2460942828064504e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 2349302.76,
+              "fn_count": 3,
+              "review_rate": 0.018431522437846383,
+              "fp_block_count": 416,
+              "auto_block_fpr": 0.0007274584072158278,
+              "guardrails_pass": true
+            }
+          }
+        },
+        {
+          "fold_seed": 45,
+          "weights": {
+            "xgb": 1.0
+          },
+          "thresholds": {
+            "catch_100pct": [
+              0.00016626485992185552,
+              0.7
+            ],
+            "catch_90pct": [
+              0.00016626485992185552,
+              0.02
+            ]
+          },
+          "val": {
+            "average_precision": 0.9428290110335009,
+            "catch_100pct": {
+              "total_cost_usd": 92161.41,
+              "fn_count": 2,
+              "review_rate": 0.018922809000194395,
+              "fp_block_count": 24,
+              "auto_block_fpr": 2.4188744775483093e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 251831.2,
+              "fn_count": 2,
+              "review_rate": 0.018345666850989553,
+              "fp_block_count": 515,
+              "auto_block_fpr": 0.0005190501483072414,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9304382493364399,
+            "catch_100pct": {
+              "total_cost_usd": 57548.0,
+              "fn_count": 0,
+              "review_rate": 0.014262232545691672,
+              "fp_block_count": 28,
+              "auto_block_fpr": 2.7980134104785602e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 653969.47,
+              "fn_count": 0,
+              "review_rate": 0.013752938427339708,
+              "fp_block_count": 453,
+              "auto_block_fpr": 0.0004526785981952814,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.9773560889138393,
+            "catch_100pct": {
+              "total_cost_usd": 172955.58,
+              "fn_count": 3,
+              "review_rate": 0.019963863166490035,
+              "fp_block_count": 30,
+              "auto_block_fpr": 5.2460942828064504e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 2349302.76,
+              "fn_count": 3,
+              "review_rate": 0.018431522437846383,
+              "fp_block_count": 416,
+              "auto_block_fpr": 0.0007274584072158278,
+              "guardrails_pass": true
+            }
+          }
+        },
+        {
+          "fold_seed": 46,
+          "weights": {
+            "xgb": 1.0
+          },
+          "thresholds": {
+            "catch_100pct": [
+              9.04649900488511e-05,
+              0.7
+            ],
+            "catch_90pct": [
+              9.04649900488511e-05,
+              0.01
+            ]
+          },
+          "val": {
+            "average_precision": 0.9431251959693706,
+            "catch_100pct": {
+              "total_cost_usd": 93060.81,
+              "fn_count": 1,
+              "review_rate": 0.020780139058019405,
+              "fp_block_count": 20,
+              "auto_block_fpr": 2.015728731290258e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 253399.26,
+              "fn_count": 1,
+              "review_rate": 0.020190910162234357,
+              "fp_block_count": 516,
+              "auto_block_fpr": 0.0005200580126728865,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9304382493364399,
+            "catch_100pct": {
+              "total_cost_usd": 81804.0,
+              "fn_count": 0,
+              "review_rate": 0.02031783947448836,
+              "fp_block_count": 28,
+              "auto_block_fpr": 2.7980134104785602e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 678225.47,
+              "fn_count": 0,
+              "review_rate": 0.019808545356136395,
+              "fp_block_count": 453,
+              "auto_block_fpr": 0.0004526785981952814,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.9773560889138393,
+            "catch_100pct": {
+              "total_cost_usd": 64734.0,
+              "fn_count": 0,
+              "review_rate": 0.027920915929741656,
+              "fp_block_count": 30,
+              "auto_block_fpr": 5.2460942828064504e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 2253735.33,
+              "fn_count": 0,
+              "review_rate": 0.026388575201098004,
+              "fp_block_count": 416,
+              "auto_block_fpr": 0.0007274584072158278,
+              "guardrails_pass": true
+            }
+          }
+        }
+      ]
+    },
+    "lgbm": {
+      "summary": {
+        "val": {
+          "average_precision": {
+            "median": 0.9446926984361534,
+            "min": 0.9441525173442268,
+            "max": 0.9507486883905121
+          },
+          "catch_100pct": {
+            "total_cost_usd": {
+              "median": 154348.45,
+              "min": 119449.45,
+              "max": 210975.0
+            },
+            "fn_count": {
+              "median": 3.0,
+              "min": 3.0,
+              "max": 5.0
+            },
+            "review_rate": {
+              "median": 0.019323686095104566,
+              "min": 0.009489103294343503,
+              "max": 0.028163126760761988
+            },
+            "fp_block_count": {
+              "median": 24.0,
+              "min": 18.0,
+              "max": 27.0
+            }
+          },
+          "catch_90pct": {
+            "total_cost_usd": {
+              "median": 316178.06,
+              "min": 250719.48,
+              "max": 359785.96
+            },
+            "fn_count": {
+              "median": 3.0,
+              "min": 3.0,
+              "max": 5.0
+            },
+            "review_rate": {
+              "median": 0.018706254790632367,
+              "min": 0.00894117078270749,
+              "max": 0.027611165333599242
+            },
+            "fp_block_count": {
+              "median": 490.0,
+              "min": 486.0,
+              "max": 535.0
+            }
+          }
+        },
+        "test": {
+          "average_precision": {
+            "median": 0.9390816371178358,
+            "min": 0.9390816371178358,
+            "max": 0.9465635526177297
+          },
+          "catch_100pct": {
+            "total_cost_usd": {
+              "median": 67526.0,
+              "min": 35731.0,
+              "max": 111211.0
+            },
+            "fn_count": {
+              "median": 0.0,
+              "min": 0.0,
+              "max": 0.0
+            },
+            "review_rate": {
+              "median": 0.016790728050921425,
+              "min": 0.008826766102182375,
+              "max": 0.02767064848120505
+            },
+            "fp_block_count": {
+              "median": 25.0,
+              "min": 18.0,
+              "max": 25.0
+            }
+          },
+          "catch_90pct": {
+            "total_cost_usd": {
+              "median": 600229.27,
+              "min": 579526.31,
+              "max": 655017.31
+            },
+            "fn_count": {
+              "median": 0.0,
+              "min": 0.0,
+              "max": 0.0
+            },
+            "review_rate": {
+              "median": 0.01622451282522424,
+              "min": 0.008324462295258772,
+              "max": 0.027168344674281447
+            },
+            "fp_block_count": {
+              "median": 443.0,
+              "min": 442.0,
+              "max": 465.0
+            }
+          }
+        },
+        "oot": {
+          "average_precision": {
+            "median": 0.9711287313333988,
+            "min": 0.9711287313333988,
+            "max": 0.9753970447645981
+          },
+          "catch_100pct": {
+            "total_cost_usd": {
+              "median": 296108.12,
+              "min": 114901.71,
+              "max": 1015057.79
+            },
+            "fn_count": {
+              "median": 3.0,
+              "min": 1.0,
+              "max": 10.0
+            },
+            "review_rate": {
+              "median": 0.0277089595024236,
+              "min": 0.01822999009711774,
+              "max": 0.038482252992581525
+            },
+            "fp_block_count": {
+              "median": 44.0,
+              "min": 31.0,
+              "max": 44.0
+            }
+          },
+          "catch_90pct": {
+            "total_cost_usd": {
+              "median": 2419660.99,
+              "min": 2303738.4,
+              "max": 3109216.07
+            },
+            "fn_count": {
+              "median": 3.0,
+              "min": 1.0,
+              "max": 10.0
+            },
+            "review_rate": {
+              "median": 0.02558939522924304,
+              "min": 0.016339755728904254,
+              "max": 0.03659201862436804
+            },
+            "fp_block_count": {
+              "median": 595.0,
+              "min": 591.0,
+              "max": 612.0
+            }
+          }
+        }
+      },
+      "runs": [
+        {
+          "fold_seed": 42,
+          "weights": {
+            "lgbm": 1.0
+          },
+          "thresholds": {
+            "catch_100pct": [
+              5.795085767269355e-05,
+              0.7
+            ],
+            "catch_90pct": [
+              5.795085767269355e-05,
+              0.01
+            ]
+          },
+          "val": {
+            "average_precision": 0.9442615576792621,
+            "catch_100pct": {
+              "total_cost_usd": 154643.45,
+              "fn_count": 3,
+              "review_rate": 0.028163126760761988,
+              "fp_block_count": 24,
+              "auto_block_fpr": 2.4188744775483093e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 316546.06,
+              "fn_count": 3,
+              "review_rate": 0.027611165333599242,
+              "fp_block_count": 490,
+              "auto_block_fpr": 0.0004938535391661132,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9390816371178358,
+            "catch_100pct": {
+              "total_cost_usd": 111211.0,
+              "fn_count": 0,
+              "review_rate": 0.02767064848120505,
+              "fp_block_count": 25,
+              "auto_block_fpr": 2.4982262593558574e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 655017.31,
+              "fn_count": 0,
+              "review_rate": 0.027167346058363108,
+              "fp_block_count": 443,
+              "auto_block_fpr": 0.00044268569315785794,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.9711287313333988,
+            "catch_100pct": {
+              "total_cost_usd": 114901.71,
+              "fn_count": 1,
+              "review_rate": 0.038482252992581525,
+              "fp_block_count": 44,
+              "auto_block_fpr": 7.694271614782794e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 2303782.4,
+              "fn_count": 1,
+              "review_rate": 0.03658506923330843,
+              "fp_block_count": 595,
+              "auto_block_fpr": 0.001040475366089946,
+              "guardrails_pass": true
+            }
+          }
+        },
+        {
+          "fold_seed": 43,
+          "weights": {
+            "lgbm": 1.0
+          },
+          "thresholds": {
+            "catch_100pct": [
+              6.032818532818533e-05,
+              0.7
+            ],
+            "catch_90pct": [
+              6.032818532818533e-05,
+              0.02
+            ]
+          },
+          "val": {
+            "average_precision": 0.9441525173442268,
+            "catch_100pct": {
+              "total_cost_usd": 154348.45,
+              "fn_count": 3,
+              "review_rate": 0.028077512305818862,
+              "fp_block_count": 27,
+              "auto_block_fpr": 2.7212337872418482e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 316178.06,
+              "fn_count": 3,
+              "review_rate": 0.027533608709709587,
+              "fp_block_count": 486,
+              "auto_block_fpr": 0.0004898220817035326,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9390816371178358,
+            "catch_100pct": {
+              "total_cost_usd": 111211.0,
+              "fn_count": 0,
+              "review_rate": 0.02767064848120505,
+              "fp_block_count": 25,
+              "auto_block_fpr": 2.4982262593558574e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 655006.31,
+              "fn_count": 0,
+              "review_rate": 0.027168344674281447,
+              "fp_block_count": 442,
+              "auto_block_fpr": 0.00044168640265411556,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.9711287313333988,
+            "catch_100pct": {
+              "total_cost_usd": 114901.71,
+              "fn_count": 1,
+              "review_rate": 0.038482252992581525,
+              "fp_block_count": 44,
+              "auto_block_fpr": 7.694271614782794e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 2303738.4,
+              "fn_count": 1,
+              "review_rate": 0.03659201862436804,
+              "fp_block_count": 591,
+              "auto_block_fpr": 0.0010334805737128709,
+              "guardrails_pass": true
+            }
+          }
+        },
+        {
+          "fold_seed": 44,
+          "weights": {
+            "lgbm": 1.0
+          },
+          "thresholds": {
+            "catch_100pct": [
+              4.264405722281131e-05,
+              0.7
+            ],
+            "catch_90pct": [
+              4.264405722281131e-05,
+              0.02
+            ]
+          },
+          "val": {
+            "average_precision": 0.9507486883905121,
+            "catch_100pct": {
+              "total_cost_usd": 119449.45,
+              "fn_count": 3,
+              "review_rate": 0.019323686095104566,
+              "fp_block_count": 18,
+              "auto_block_fpr": 1.814155858161232e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 250719.48,
+              "fn_count": 3,
+              "review_rate": 0.018706254790632367,
+              "fp_block_count": 533,
+              "auto_block_fpr": 0.0005371917068888537,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9465635526177297,
+            "catch_100pct": {
+              "total_cost_usd": 67526.0,
+              "fn_count": 0,
+              "review_rate": 0.016790728050921425,
+              "fp_block_count": 18,
+              "auto_block_fpr": 1.7987229067362174e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 600229.27,
+              "fn_count": 0,
+              "review_rate": 0.01622451282522424,
+              "fp_block_count": 465,
+              "auto_block_fpr": 0.00046467008424018946,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.9753970447645981,
+            "catch_100pct": {
+              "total_cost_usd": 296312.12,
+              "fn_count": 3,
+              "review_rate": 0.0277089595024236,
+              "fp_block_count": 31,
+              "auto_block_fpr": 5.420964092233332e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 2419864.99,
+              "fn_count": 3,
+              "review_rate": 0.02558939522924304,
+              "fp_block_count": 612,
+              "auto_block_fpr": 0.001070203233692516,
+              "guardrails_pass": true
+            }
+          }
+        },
+        {
+          "fold_seed": 45,
+          "weights": {
+            "lgbm": 1.0
+          },
+          "thresholds": {
+            "catch_100pct": [
+              0.00019615535504119262,
+              0.7
+            ],
+            "catch_90pct": [
+              0.00019615535504119262,
+              0.02
+            ]
+          },
+          "val": {
+            "average_precision": 0.9446926984361534,
+            "catch_100pct": {
+              "total_cost_usd": 210975.0,
+              "fn_count": 5,
+              "review_rate": 0.009489103294343503,
+              "fp_block_count": 25,
+              "auto_block_fpr": 2.5196609141128225e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 359785.96,
+              "fn_count": 5,
+              "review_rate": 0.00894117078270749,
+              "fp_block_count": 487,
+              "auto_block_fpr": 0.0004908299460691778,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9390816371178358,
+            "catch_100pct": {
+              "total_cost_usd": 35731.0,
+              "fn_count": 0,
+              "review_rate": 0.008826766102182375,
+              "fp_block_count": 25,
+              "auto_block_fpr": 2.4982262593558574e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 579526.31,
+              "fn_count": 0,
+              "review_rate": 0.008324462295258772,
+              "fp_block_count": 442,
+              "auto_block_fpr": 0.00044168640265411556,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.9711287313333988,
+            "catch_100pct": {
+              "total_cost_usd": 1015057.79,
+              "fn_count": 10,
+              "review_rate": 0.01822999009711774,
+              "fp_block_count": 44,
+              "auto_block_fpr": 7.694271614782794e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 3109216.07,
+              "fn_count": 10,
+              "review_rate": 0.016339755728904254,
+              "fp_block_count": 591,
+              "auto_block_fpr": 0.0010334805737128709,
+              "guardrails_pass": true
+            }
+          }
+        },
+        {
+          "fold_seed": 46,
+          "weights": {
+            "lgbm": 1.0
+          },
+          "thresholds": {
+            "catch_100pct": [
+              4.30687751263973e-05,
+              0.7
+            ],
+            "catch_90pct": [
+              4.30687751263973e-05,
+              0.02
+            ]
+          },
+          "val": {
+            "average_precision": 0.9506818059971442,
+            "catch_100pct": {
+              "total_cost_usd": 119449.45,
+              "fn_count": 3,
+              "review_rate": 0.019323686095104566,
+              "fp_block_count": 18,
+              "auto_block_fpr": 1.814155858161232e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 250741.48,
+              "fn_count": 3,
+              "review_rate": 0.018704240332869,
+              "fp_block_count": 535,
+              "auto_block_fpr": 0.000539207435620144,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9465635526177297,
+            "catch_100pct": {
+              "total_cost_usd": 67094.0,
+              "fn_count": 0,
+              "review_rate": 0.016682877531741008,
+              "fp_block_count": 18,
+              "auto_block_fpr": 1.7987229067362174e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 599797.27,
+              "fn_count": 0,
+              "review_rate": 0.016116662306043823,
+              "fp_block_count": 465,
+              "auto_block_fpr": 0.00046467008424018946,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.9753970447645981,
+            "catch_100pct": {
+              "total_cost_usd": 296108.12,
+              "fn_count": 3,
+              "review_rate": 0.027620354766413592,
+              "fp_block_count": 31,
+              "auto_block_fpr": 5.420964092233332e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 2419660.99,
+              "fn_count": 3,
+              "review_rate": 0.02550079049323303,
+              "fp_block_count": 612,
+              "auto_block_fpr": 0.001070203233692516,
+              "guardrails_pass": true
+            }
+          }
+        }
+      ]
+    },
+    "xgb+net": {
+      "summary": {
+        "val": {
+          "average_precision": {
+            "median": 0.9471700192462941,
+            "min": 0.946035487583947,
+            "max": 0.9479088920455047
+          },
+          "catch_100pct": {
+            "total_cost_usd": {
+              "median": 81777.45,
+              "min": 78953.45,
+              "max": 91877.26
+            },
+            "fn_count": {
+              "median": 3.0,
+              "min": 3.0,
+              "max": 4.0
+            },
+            "review_rate": {
+              "median": 0.009824510511944223,
+              "min": 0.009126500896937319,
+              "max": 0.009853720149513055
+            },
+            "fp_block_count": {
+              "median": 15.0,
+              "min": 14.0,
+              "max": 18.0
+            }
+          },
+          "catch_90pct": {
+            "total_cost_usd": {
+              "median": 239716.64,
+              "min": 236720.64,
+              "max": 248915.76
+            },
+            "fn_count": {
+              "median": 3.0,
+              "min": 3.0,
+              "max": 4.0
+            },
+            "review_rate": {
+              "median": 0.009141609330162576,
+              "min": 0.008462737063907665,
+              "max": 0.009190963545365085
+            },
+            "fp_block_count": {
+              "median": 596.0,
+              "min": 577.0,
+              "max": 599.0
+            }
+          }
+        },
+        "test": {
+          "average_precision": {
+            "median": 0.9396026379336562,
+            "min": 0.9395557945376325,
+            "max": 0.9402623562756254
+          },
+          "catch_100pct": {
+            "total_cost_usd": {
+              "median": 36220.0,
+              "min": 33574.0,
+              "max": 36220.0
+            },
+            "fn_count": {
+              "median": 0.0,
+              "min": 0.0,
+              "max": 0.0
+            },
+            "review_rate": {
+              "median": 0.008982550185442976,
+              "min": 0.008314476136075399,
+              "max": 0.008982550185442976
+            },
+            "fp_block_count": {
+              "median": 16.0,
+              "min": 16.0,
+              "max": 18.0
+            }
+          },
+          "catch_90pct": {
+            "total_cost_usd": {
+              "median": 605578.43,
+              "min": 602796.43,
+              "max": 605578.43
+            },
+            "fn_count": {
+              "median": 0.0,
+              "min": 0.0,
+              "max": 0.0
+            },
+            "review_rate": {
+              "median": 0.00836041246831891,
+              "min": 0.0077183024328281,
+              "max": 0.00836041246831891
+            },
+            "fp_block_count": {
+              "median": 523.0,
+              "min": 509.0,
+              "max": 523.0
+            }
+          }
+        },
+        "oot": {
+          "average_precision": {
+            "median": 0.9833400051831229,
+            "min": 0.9833135587361844,
+            "max": 0.9833400605965508
+          },
+          "catch_100pct": {
+            "total_cost_usd": {
+              "median": 485268.76,
+              "min": 484284.76,
+              "max": 485268.76
+            },
+            "fn_count": {
+              "median": 8.0,
+              "min": 8.0,
+              "max": 8.0
+            },
+            "review_rate": {
+              "median": 0.011853923799927031,
+              "min": 0.011400476033287582,
+              "max": 0.011853923799927031
+            },
+            "fp_block_count": {
+              "median": 12.0,
+              "min": 12.0,
+              "max": 16.0
+            }
+          },
+          "catch_90pct": {
+            "total_cost_usd": {
+              "median": 2336596.48,
+              "min": 2335690.48,
+              "max": 2336596.48
+            },
+            "fn_count": {
+              "median": 8.0,
+              "min": 8.0,
+              "max": 8.0
+            },
+            "review_rate": {
+              "median": 0.00997411351830296,
+              "min": 0.00961969457426293,
+              "max": 0.00997411351830296
+            },
+            "fp_block_count": {
+              "median": 459.0,
+              "min": 453.0,
+              "max": 459.0
+            }
+          }
+        }
+      },
+      "runs": [
+        {
+          "fold_seed": 42,
+          "weights": {
+            "xgb": 0.8,
+            "dl_tabular_resnet_focal": 0.2
+          },
+          "thresholds": {
+            "catch_100pct": [
+              0.00032938380918199153,
+              0.7
+            ],
+            "catch_90pct": [
+              0.00032938380918199153,
+              0.02
+            ]
+          },
+          "val": {
+            "average_precision": 0.9479088920455047,
+            "catch_100pct": {
+              "total_cost_usd": 91877.26,
+              "fn_count": 4,
+              "review_rate": 0.009814438223127385,
+              "fp_block_count": 15,
+              "auto_block_fpr": 1.5117965484676934e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 248915.76,
+              "fn_count": 4,
+              "review_rate": 0.009130529812464054,
+              "fp_block_count": 599,
+              "auto_block_fpr": 0.0006037107550214322,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9396026379336562,
+            "catch_100pct": {
+              "total_cost_usd": 36220.0,
+              "fn_count": 0,
+              "review_rate": 0.008982550185442976,
+              "fp_block_count": 16,
+              "auto_block_fpr": 1.5988648059877487e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 605578.43,
+              "fn_count": 0,
+              "review_rate": 0.00836041246831891,
+              "fp_block_count": 523,
+              "auto_block_fpr": 0.0005226289334572453,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.9833400051831229,
+            "catch_100pct": {
+              "total_cost_usd": 485268.76,
+              "fn_count": 8,
+              "review_rate": 0.011853923799927031,
+              "fp_block_count": 12,
+              "auto_block_fpr": 2.0984377131225802e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 2336596.48,
+              "fn_count": 8,
+              "review_rate": 0.00997411351830296,
+              "fp_block_count": 459,
+              "auto_block_fpr": 0.0008026524252693869,
+              "guardrails_pass": true
+            }
+          }
+        },
+        {
+          "fold_seed": 43,
+          "weights": {
+            "xgb": 0.8,
+            "dl_tabular_resnet_focal": 0.2
+          },
+          "thresholds": {
+            "catch_100pct": [
+              0.00033407948629094055,
+              0.7
+            ],
+            "catch_90pct": [
+              0.00033407948629094055,
+              0.02
+            ]
+          },
+          "val": {
+            "average_precision": 0.946035487583947,
+            "catch_100pct": {
+              "total_cost_usd": 81695.45,
+              "fn_count": 3,
+              "review_rate": 0.009824510511944223,
+              "fp_block_count": 16,
+              "auto_block_fpr": 1.6125829850322064e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 239716.64,
+              "fn_count": 3,
+              "review_rate": 0.009141609330162576,
+              "fp_block_count": 597,
+              "auto_block_fpr": 0.000601695026290142,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9396026379336562,
+            "catch_100pct": {
+              "total_cost_usd": 36220.0,
+              "fn_count": 0,
+              "review_rate": 0.008982550185442976,
+              "fp_block_count": 16,
+              "auto_block_fpr": 1.5988648059877487e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 605578.43,
+              "fn_count": 0,
+              "review_rate": 0.00836041246831891,
+              "fp_block_count": 523,
+              "auto_block_fpr": 0.0005226289334572453,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.9833400051831229,
+            "catch_100pct": {
+              "total_cost_usd": 485268.76,
+              "fn_count": 8,
+              "review_rate": 0.011853923799927031,
+              "fp_block_count": 12,
+              "auto_block_fpr": 2.0984377131225802e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 2336596.48,
+              "fn_count": 8,
+              "review_rate": 0.00997411351830296,
+              "fp_block_count": 459,
+              "auto_block_fpr": 0.0008026524252693869,
+              "guardrails_pass": true
+            }
+          }
+        },
+        {
+          "fold_seed": 44,
+          "weights": {
+            "xgb": 0.8,
+            "dl_tabular_resnet_focal": 0.2
+          },
+          "thresholds": {
+            "catch_100pct": [
+              0.00033613093984811705,
+              0.7
+            ],
+            "catch_90pct": [
+              0.00033613093984811705,
+              0.02
+            ]
+          },
+          "val": {
+            "average_precision": 0.9471700192462941,
+            "catch_100pct": {
+              "total_cost_usd": 81777.45,
+              "fn_count": 3,
+              "review_rate": 0.009852712920631371,
+              "fp_block_count": 14,
+              "auto_block_fpr": 1.4110101119031805e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 239825.64,
+              "fn_count": 3,
+              "review_rate": 0.009172833425494777,
+              "fp_block_count": 596,
+              "auto_block_fpr": 0.0006006871619244968,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9395557945376325,
+            "catch_100pct": {
+              "total_cost_usd": 36220.0,
+              "fn_count": 0,
+              "review_rate": 0.008982550185442976,
+              "fp_block_count": 16,
+              "auto_block_fpr": 1.5988648059877487e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 605578.43,
+              "fn_count": 0,
+              "review_rate": 0.00836041246831891,
+              "fp_block_count": 523,
+              "auto_block_fpr": 0.0005226289334572453,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.9833400605965508,
+            "catch_100pct": {
+              "total_cost_usd": 485268.76,
+              "fn_count": 8,
+              "review_rate": 0.011853923799927031,
+              "fp_block_count": 12,
+              "auto_block_fpr": 2.0984377131225802e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 2336596.48,
+              "fn_count": 8,
+              "review_rate": 0.00997411351830296,
+              "fp_block_count": 459,
+              "auto_block_fpr": 0.0008026524252693869,
+              "guardrails_pass": true
+            }
+          }
+        },
+        {
+          "fold_seed": 45,
+          "weights": {
+            "xgb": 0.8,
+            "dl_tabular_resnet_focal": 0.2
+          },
+          "thresholds": {
+            "catch_100pct": [
+              0.00033483488846586837,
+              0.7
+            ],
+            "catch_90pct": [
+              0.00033483488846586837,
+              0.02
+            ]
+          },
+          "val": {
+            "average_precision": 0.9470991985141113,
+            "catch_100pct": {
+              "total_cost_usd": 81781.45,
+              "fn_count": 3,
+              "review_rate": 0.009853720149513055,
+              "fp_block_count": 14,
+              "auto_block_fpr": 1.4110101119031805e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 239627.64,
+              "fn_count": 3,
+              "review_rate": 0.009190963545365085,
+              "fp_block_count": 578,
+              "auto_block_fpr": 0.0005825456033428845,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9396026379336562,
+            "catch_100pct": {
+              "total_cost_usd": 36220.0,
+              "fn_count": 0,
+              "review_rate": 0.008982550185442976,
+              "fp_block_count": 16,
+              "auto_block_fpr": 1.5988648059877487e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 605578.43,
+              "fn_count": 0,
+              "review_rate": 0.00836041246831891,
+              "fp_block_count": 523,
+              "auto_block_fpr": 0.0005226289334572453,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.9833400051831229,
+            "catch_100pct": {
+              "total_cost_usd": 485268.76,
+              "fn_count": 8,
+              "review_rate": 0.011853923799927031,
+              "fp_block_count": 12,
+              "auto_block_fpr": 2.0984377131225802e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 2336596.48,
+              "fn_count": 8,
+              "review_rate": 0.00997411351830296,
+              "fp_block_count": 459,
+              "auto_block_fpr": 0.0008026524252693869,
+              "guardrails_pass": true
+            }
+          }
+        },
+        {
+          "fold_seed": 46,
+          "weights": {
+            "xgb": 0.9,
+            "dl_tabular_resnet_focal": 0.1
+          },
+          "thresholds": {
+            "catch_100pct": [
+              0.0003289084552411694,
+              0.7
+            ],
+            "catch_90pct": [
+              0.0003289084552411694,
+              0.02
+            ]
+          },
+          "val": {
+            "average_precision": 0.9475636860738933,
+            "catch_100pct": {
+              "total_cost_usd": 78953.45,
+              "fn_count": 3,
+              "review_rate": 0.009126500896937319,
+              "fp_block_count": 18,
+              "auto_block_fpr": 1.814155858161232e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 236720.64,
+              "fn_count": 3,
+              "review_rate": 0.008462737063907665,
+              "fp_block_count": 577,
+              "auto_block_fpr": 0.0005815377389772395,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9402623562756254,
+            "catch_100pct": {
+              "total_cost_usd": 33574.0,
+              "fn_count": 0,
+              "review_rate": 0.008314476136075399,
+              "fp_block_count": 18,
+              "auto_block_fpr": 1.7987229067362174e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 602796.43,
+              "fn_count": 0,
+              "review_rate": 0.0077183024328281,
+              "fp_block_count": 509,
+              "auto_block_fpr": 0.0005086388664048525,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.9833135587361844,
+            "catch_100pct": {
+              "total_cost_usd": 484284.76,
+              "fn_count": 8,
+              "review_rate": 0.011400476033287582,
+              "fp_block_count": 16,
+              "auto_block_fpr": 2.797916950830107e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 2335690.48,
+              "fn_count": 8,
+              "review_rate": 0.00961969457426293,
+              "fp_block_count": 453,
+              "auto_block_fpr": 0.0007921602367037741,
+              "guardrails_pass": true
+            }
+          }
+        }
+      ]
+    },
+    "lgbm+net": {
+      "summary": {
+        "val": {
+          "average_precision": {
+            "median": 0.9494311728805119,
+            "min": 0.9448207959252894,
+            "max": 0.9513869444538089
+          },
+          "catch_100pct": {
+            "total_cost_usd": {
+              "median": 100277.26,
+              "min": 92410.86,
+              "max": 101917.86
+            },
+            "fn_count": {
+              "median": 4.0,
+              "min": 4.0,
+              "max": 5.0
+            },
+            "review_rate": {
+              "median": 0.011290028534794218,
+              "min": 0.008291508154021411,
+              "max": 0.012091782724614558
+            },
+            "fp_block_count": {
+              "median": 17.0,
+              "min": 15.0,
+              "max": 27.0
+            }
+          },
+          "catch_90pct": {
+            "total_cost_usd": {
+              "median": 251283.33,
+              "min": 232986.74,
+              "max": 304657.53
+            },
+            "fn_count": {
+              "median": 4.0,
+              "min": 4.0,
+              "max": 5.0
+            },
+            "review_rate": {
+              "median": 0.010633315303936351,
+              "min": 0.0076589684163239575,
+              "max": 0.011433055035993324
+            },
+            "fp_block_count": {
+              "median": 564.0,
+              "min": 548.0,
+              "max": 578.0
+            }
+          }
+        },
+        "test": {
+          "average_precision": {
+            "median": 0.9444543437002877,
+            "min": 0.9314331119589231,
+            "max": 0.9464064732904113
+          },
+          "catch_100pct": {
+            "total_cost_usd": {
+              "median": 41396.0,
+              "min": 41396.0,
+              "max": 118767.13
+            },
+            "fn_count": {
+              "median": 0.0,
+              "min": 0.0,
+              "max": 2.0
+            },
+            "review_rate": {
+              "median": 0.010259779944996236,
+              "min": 0.007557525269975813,
+              "max": 0.01074410866538977
+            },
+            "fp_block_count": {
+              "median": 20.0,
+              "min": 20.0,
+              "max": 26.0
+            }
+          },
+          "catch_90pct": {
+            "total_cost_usd": {
+              "median": 566040.76,
+              "min": 566040.76,
+              "max": 634651.38
+            },
+            "fn_count": {
+              "median": 0.0,
+              "min": 0.0,
+              "max": 2.0
+            },
+            "review_rate": {
+              "median": 0.009684577176034017,
+              "min": 0.007017274058155397,
+              "max": 0.010180889287447597
+            },
+            "fp_block_count": {
+              "median": 484.0,
+              "min": 484.0,
+              "max": 491.0
+            }
+          }
+        },
+        "oot": {
+          "average_precision": {
+            "median": 0.979189523193922,
+            "min": 0.9729235670715348,
+            "max": 0.979189523193922
+          },
+          "catch_100pct": {
+            "total_cost_usd": {
+              "median": 421129.05,
+              "min": 399318.88,
+              "max": 535330.32
+            },
+            "fn_count": {
+              "median": 7.0,
+              "min": 6.0,
+              "max": 10.0
+            },
+            "review_rate": {
+              "median": 0.019539950311853925,
+              "min": 0.014885595649681197,
+              "max": 0.01992390416789729
+            },
+            "fp_block_count": {
+              "median": 8.0,
+              "min": 8.0,
+              "max": 43.0
+            }
+          },
+          "catch_90pct": {
+            "total_cost_usd": {
+              "median": 2382882.56,
+              "min": 2253353.89,
+              "max": 2414339.4
+            },
+            "fn_count": {
+              "median": 7.0,
+              "min": 6.0,
+              "max": 10.0
+            },
+            "review_rate": {
+              "median": 0.017422123386438264,
+              "min": 0.01300231067252732,
+              "max": 0.017920742194965165
+            },
+            "fp_block_count": {
+              "median": 576.0,
+              "min": 576.0,
+              "max": 613.0
+            }
+          }
+        }
+      },
+      "runs": [
+        {
+          "fold_seed": 42,
+          "weights": {
+            "lgbm": 0.8,
+            "dl_tabular_resnet_focal": 0.2
+          },
+          "thresholds": {
+            "catch_100pct": [
+              0.00018584090052114962,
+              0.7
+            ],
+            "catch_90pct": [
+              0.00018584090052114962,
+              0.02
+            ]
+          },
+          "val": {
+            "average_precision": 0.9494450279187959,
+            "catch_100pct": {
+              "total_cost_usd": 97767.26,
+              "fn_count": 4,
+              "review_rate": 0.011290028534794218,
+              "fp_block_count": 17,
+              "auto_block_fpr": 1.7133694215967193e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 248621.33,
+              "fn_count": 4,
+              "review_rate": 0.010633315303936351,
+              "fp_block_count": 564,
+              "auto_block_fpr": 0.0005684355022238527,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9444543437002877,
+            "catch_100pct": {
+              "total_cost_usd": 41396.0,
+              "fn_count": 0,
+              "review_rate": 0.010259779944996236,
+              "fp_block_count": 20,
+              "auto_block_fpr": 1.998581007484686e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 566040.76,
+              "fn_count": 0,
+              "review_rate": 0.009684577176034017,
+              "fp_block_count": 484,
+              "auto_block_fpr": 0.000483656603811294,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.979189523193922,
+            "catch_100pct": {
+              "total_cost_usd": 421129.05,
+              "fn_count": 7,
+              "review_rate": 0.019539950311853925,
+              "fp_block_count": 8,
+              "auto_block_fpr": 1.3989584754150535e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 2382882.56,
+              "fn_count": 7,
+              "review_rate": 0.017422123386438264,
+              "fp_block_count": 576,
+              "auto_block_fpr": 0.0010072501022988386,
+              "guardrails_pass": true
+            }
+          }
+        },
+        {
+          "fold_seed": 43,
+          "weights": {
+            "lgbm": 0.8,
+            "dl_tabular_resnet_focal": 0.2
+          },
+          "thresholds": {
+            "catch_100pct": [
+              0.00030219960556405545,
+              0.7
+            ],
+            "catch_90pct": [
+              0.00030219960556405545,
+              0.02
+            ]
+          },
+          "val": {
+            "average_precision": 0.949146341230697,
+            "catch_100pct": {
+              "total_cost_usd": 101917.86,
+              "fn_count": 5,
+              "review_rate": 0.010726987589932948,
+              "fp_block_count": 15,
+              "auto_block_fpr": 1.5117965484676934e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 304657.53,
+              "fn_count": 5,
+              "review_rate": 0.010084375563418655,
+              "fp_block_count": 548,
+              "auto_block_fpr": 0.0005523096723735306,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9444543437002877,
+            "catch_100pct": {
+              "total_cost_usd": 41396.0,
+              "fn_count": 0,
+              "review_rate": 0.010259779944996236,
+              "fp_block_count": 20,
+              "auto_block_fpr": 1.998581007484686e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 566040.76,
+              "fn_count": 0,
+              "review_rate": 0.009684577176034017,
+              "fp_block_count": 484,
+              "auto_block_fpr": 0.000483656603811294,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.979189523193922,
+            "catch_100pct": {
+              "total_cost_usd": 421129.05,
+              "fn_count": 7,
+              "review_rate": 0.019539950311853925,
+              "fp_block_count": 8,
+              "auto_block_fpr": 1.3989584754150535e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 2382882.56,
+              "fn_count": 7,
+              "review_rate": 0.017422123386438264,
+              "fp_block_count": 576,
+              "auto_block_fpr": 0.0010072501022988386,
+              "guardrails_pass": true
+            }
+          }
+        },
+        {
+          "fold_seed": 44,
+          "weights": {
+            "lgbm": 0.9,
+            "dl_tabular_resnet_focal": 0.1
+          },
+          "thresholds": {
+            "catch_100pct": [
+              0.00026886837552869735,
+              0.5
+            ],
+            "catch_90pct": [
+              0.00026886837552869735,
+              0.02
+            ]
+          },
+          "val": {
+            "average_precision": 0.9513869444538089,
+            "catch_100pct": {
+              "total_cost_usd": 92410.86,
+              "fn_count": 5,
+              "review_rate": 0.008291508154021411,
+              "fp_block_count": 26,
+              "auto_block_fpr": 2.6204473506773354e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 232986.74,
+              "fn_count": 5,
+              "review_rate": 0.0076589684163239575,
+              "fp_block_count": 578,
+              "auto_block_fpr": 0.0005825456033428845,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9464064732904113,
+            "catch_100pct": {
+              "total_cost_usd": 118767.13,
+              "fn_count": 2,
+              "review_rate": 0.007557525269975813,
+              "fp_block_count": 26,
+              "auto_block_fpr": 2.5981553097300918e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 634651.38,
+              "fn_count": 2,
+              "review_rate": 0.007017274058155397,
+              "fp_block_count": 484,
+              "auto_block_fpr": 0.000483656603811294,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.9776757396999861,
+            "catch_100pct": {
+              "total_cost_usd": 535330.32,
+              "fn_count": 10,
+              "review_rate": 0.014885595649681197,
+              "fp_block_count": 43,
+              "auto_block_fpr": 7.519401805355912e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 2414339.4,
+              "fn_count": 10,
+              "review_rate": 0.01300231067252732,
+              "fp_block_count": 602,
+              "auto_block_fpr": 0.0010527162527498278,
+              "guardrails_pass": true
+            }
+          }
+        },
+        {
+          "fold_seed": 45,
+          "weights": {
+            "lgbm": 0.8,
+            "dl_tabular_resnet_focal": 0.2
+          },
+          "thresholds": {
+            "catch_100pct": [
+              0.00015246041510820452,
+              0.7
+            ],
+            "catch_90pct": [
+              0.00015246041510820452,
+              0.02
+            ]
+          },
+          "val": {
+            "average_precision": 0.9494311728805119,
+            "catch_100pct": {
+              "total_cost_usd": 100951.26,
+              "fn_count": 4,
+              "review_rate": 0.012091782724614558,
+              "fp_block_count": 17,
+              "auto_block_fpr": 1.7133694215967193e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 251767.33,
+              "fn_count": 4,
+              "review_rate": 0.011433055035993324,
+              "fp_block_count": 562,
+              "auto_block_fpr": 0.0005664197734925625,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9444543437002877,
+            "catch_100pct": {
+              "total_cost_usd": 41396.0,
+              "fn_count": 0,
+              "review_rate": 0.010259779944996236,
+              "fp_block_count": 20,
+              "auto_block_fpr": 1.998581007484686e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 566040.76,
+              "fn_count": 0,
+              "review_rate": 0.009684577176034017,
+              "fp_block_count": 484,
+              "auto_block_fpr": 0.000483656603811294,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.979189523193922,
+            "catch_100pct": {
+              "total_cost_usd": 421129.05,
+              "fn_count": 7,
+              "review_rate": 0.019539950311853925,
+              "fp_block_count": 8,
+              "auto_block_fpr": 1.3989584754150535e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 2382882.56,
+              "fn_count": 7,
+              "review_rate": 0.017422123386438264,
+              "fp_block_count": 576,
+              "auto_block_fpr": 0.0010072501022988386,
+              "guardrails_pass": true
+            }
+          }
+        },
+        {
+          "fold_seed": 46,
+          "weights": {
+            "lgbm": 0.9,
+            "dl_tabular_resnet_focal": 0.1
+          },
+          "thresholds": {
+            "catch_100pct": [
+              0.0002906131938390003,
+              0.7
+            ],
+            "catch_90pct": [
+              0.0002906131938390003,
+              0.01
+            ]
+          },
+          "val": {
+            "average_precision": 0.9448207959252894,
+            "catch_100pct": {
+              "total_cost_usd": 100277.26,
+              "fn_count": 4,
+              "review_rate": 0.011884293574987687,
+              "fp_block_count": 27,
+              "auto_block_fpr": 2.7212337872418482e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 251283.33,
+              "fn_count": 4,
+              "review_rate": 0.011250746608408548,
+              "fp_block_count": 578,
+              "auto_block_fpr": 0.0005825456033428845,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9314331119589231,
+            "catch_100pct": {
+              "total_cost_usd": 43381.0,
+              "fn_count": 0,
+              "review_rate": 0.01074410866538977,
+              "fp_block_count": 23,
+              "auto_block_fpr": 2.2983681586073886e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 568133.76,
+              "fn_count": 0,
+              "review_rate": 0.010180889287447597,
+              "fp_block_count": 491,
+              "auto_block_fpr": 0.0004906516373374903,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.9729235670715348,
+            "catch_100pct": {
+              "total_cost_usd": 399318.88,
+              "fn_count": 6,
+              "review_rate": 0.01992390416789729,
+              "fp_block_count": 39,
+              "auto_block_fpr": 6.819922567648386e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 2253353.89,
+              "fn_count": 6,
+              "review_rate": 0.017920742194965165,
+              "fp_block_count": 613,
+              "auto_block_fpr": 0.0010719519317867847,
+              "guardrails_pass": true
+            }
+          }
+        }
+      ]
+    },
+    "xgb+lgbm": {
+      "summary": {
+        "val": {
+          "average_precision": {
+            "median": 0.9503988507954411,
+            "min": 0.9452692635684499,
+            "max": 0.9515321219817745
+          },
+          "catch_100pct": {
+            "total_cost_usd": {
+              "median": 106478.41,
+              "min": 99433.41,
+              "max": 115703.41
+            },
+            "fn_count": {
+              "median": 2.0,
+              "min": 2.0,
+              "max": 3.0
+            },
+            "review_rate": {
+              "median": 0.020769059540320885,
+              "min": 0.01488986455793228,
+              "max": 0.024843300366732036
+            },
+            "fp_block_count": {
+              "median": 25.0,
+              "min": 20.0,
+              "max": 27.0
+            }
+          },
+          "catch_90pct": {
+            "total_cost_usd": {
+              "median": 258042.79,
+              "min": 245245.36,
+              "max": 281223.63
+            },
+            "fn_count": {
+              "median": 2.0,
+              "min": 2.0,
+              "max": 3.0
+            },
+            "review_rate": {
+              "median": 0.020104288478409546,
+              "min": 0.01426135373576156,
+              "max": 0.024201695569099426
+            },
+            "fp_block_count": {
+              "median": 585.0,
+              "min": 576.0,
+              "max": 591.0
+            }
+          }
+        },
+        "test": {
+          "average_precision": {
+            "median": 0.9441580356280627,
+            "min": 0.9348576592747186,
+            "max": 0.9462940546898708
+          },
+          "catch_100pct": {
+            "total_cost_usd": {
+              "median": 74658.0,
+              "min": 50956.0,
+              "max": 96927.0
+            },
+            "fn_count": {
+              "median": 0.0,
+              "min": 0.0,
+              "max": 0.0
+            },
+            "review_rate": {
+              "median": 0.018524325285154776,
+              "min": 0.012616513512271992,
+              "max": 0.024104591036822963
+            },
+            "fp_block_count": {
+              "median": 25.0,
+              "min": 22.0,
+              "max": 33.0
+            }
+          },
+          "catch_90pct": {
+            "total_cost_usd": {
+              "median": 629916.47,
+              "min": 629198.81,
+              "max": 653606.55
+            },
+            "fn_count": {
+              "median": 0.0,
+              "min": 0.0,
+              "max": 0.0
+            },
+            "review_rate": {
+              "median": 0.01795511421170258,
+              "min": 0.012062281677594853,
+              "max": 0.0235174048768407
+            },
+            "fp_block_count": {
+              "median": 528.0,
+              "min": 505.0,
+              "max": 529.0
+            }
+          }
+        },
+        "oot": {
+          "average_precision": {
+            "median": 0.9780371250633075,
+            "min": 0.972122135547625,
+            "max": 0.9783789618977982
+          },
+          "catch_100pct": {
+            "total_cost_usd": {
+              "median": 90620.71,
+              "min": 80914.0,
+              "max": 313413.81
+            },
+            "fn_count": {
+              "median": 1.0,
+              "min": 0.0,
+              "max": 4.0
+            },
+            "review_rate": {
+              "median": 0.027794089542903803,
+              "min": 0.02179502771069685,
+              "max": 0.03484424677287653
+            },
+            "fp_block_count": {
+              "median": 46.0,
+              "min": 21.0,
+              "max": 50.0
+            }
+          },
+          "catch_90pct": {
+            "total_cost_usd": {
+              "median": 1935573.9,
+              "min": 1871993.74,
+              "max": 2231785.52
+            },
+            "fn_count": {
+              "median": 1.0,
+              "min": 0.0,
+              "max": 4.0
+            },
+            "review_rate": {
+              "median": 0.026056741778001703,
+              "min": 0.020015983599437098,
+              "max": 0.03290884136277559
+            },
+            "fp_block_count": {
+              "median": 586.0,
+              "min": 552.0,
+              "max": 636.0
+            }
+          }
+        }
+      },
+      "runs": [
+        {
+          "fold_seed": 42,
+          "weights": {
+            "xgb": 0.5,
+            "lgbm": 0.5
+          },
+          "thresholds": {
+            "catch_100pct": [
+              0.0001560463711206564,
+              0.7
+            ],
+            "catch_90pct": [
+              0.0001560463711206564,
+              0.02
+            ]
+          },
+          "val": {
+            "average_precision": 0.950421316905418,
+            "catch_100pct": {
+              "total_cost_usd": 107271.45,
+              "fn_count": 3,
+              "review_rate": 0.016249623548205472,
+              "fp_block_count": 20,
+              "auto_block_fpr": 2.015728731290258e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 245245.36,
+              "fn_count": 3,
+              "review_rate": 0.015596939232874339,
+              "fp_block_count": 576,
+              "auto_block_fpr": 0.0005805298746115943,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9439231190924625,
+            "catch_100pct": {
+              "total_cost_usd": 57926.0,
+              "fn_count": 0,
+              "review_rate": 0.014379070608137121,
+              "fp_block_count": 22,
+              "auto_block_fpr": 2.1984391082331546e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 653606.55,
+              "fn_count": 0,
+              "review_rate": 0.013800871991419892,
+              "fp_block_count": 508,
+              "auto_block_fpr": 0.0005076395759011102,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.9783789618977982,
+            "catch_100pct": {
+              "total_cost_usd": 181627.58,
+              "fn_count": 3,
+              "review_rate": 0.023782553553744853,
+              "fp_block_count": 22,
+              "auto_block_fpr": 3.847135807391397e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 2137467.74,
+              "fn_count": 3,
+              "review_rate": 0.021850622839173717,
+              "fp_block_count": 552,
+              "auto_block_fpr": 0.0009652813480363869,
+              "guardrails_pass": true
+            }
+          }
+        },
+        {
+          "fold_seed": 43,
+          "weights": {
+            "xgb": 0.4,
+            "lgbm": 0.6
+          },
+          "thresholds": {
+            "catch_100pct": [
+              8.377997660248284e-05,
+              0.7
+            ],
+            "catch_90pct": [
+              8.377997660248284e-05,
+              0.02
+            ]
+          },
+          "val": {
+            "average_precision": 0.9495658907226254,
+            "catch_100pct": {
+              "total_cost_usd": 99433.41,
+              "fn_count": 2,
+              "review_rate": 0.020769059540320885,
+              "fp_block_count": 20,
+              "auto_block_fpr": 2.015728731290258e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 265026.63,
+              "fn_count": 2,
+              "review_rate": 0.020104288478409546,
+              "fp_block_count": 590,
+              "auto_block_fpr": 0.0005946399757306261,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9441580356280627,
+            "catch_100pct": {
+              "total_cost_usd": 74658.0,
+              "fn_count": 0,
+              "review_rate": 0.018556280994541565,
+              "fp_block_count": 22,
+              "auto_block_fpr": 2.1984391082331546e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 629198.81,
+              "fn_count": 0,
+              "review_rate": 0.01795511421170258,
+              "fp_block_count": 528,
+              "auto_block_fpr": 0.000527625385975957,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.9780371250633075,
+            "catch_100pct": {
+              "total_cost_usd": 90620.71,
+              "fn_count": 1,
+              "review_rate": 0.028085963967407358,
+              "fp_block_count": 21,
+              "auto_block_fpr": 3.672265997964515e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 1935573.9,
+              "fn_count": 1,
+              "review_rate": 0.026056741778001703,
+              "fp_block_count": 586,
+              "auto_block_fpr": 0.0010247370832415267,
+              "guardrails_pass": true
+            }
+          }
+        },
+        {
+          "fold_seed": 44,
+          "weights": {
+            "xgb": 0.2,
+            "lgbm": 0.8
+          },
+          "thresholds": {
+            "catch_100pct": [
+              0.00010938525486764385,
+              0.7
+            ],
+            "catch_90pct": [
+              0.00010938525486764385,
+              0.01
+            ]
+          },
+          "val": {
+            "average_precision": 0.9452692635684499,
+            "catch_100pct": {
+              "total_cost_usd": 115703.41,
+              "fn_count": 2,
+              "review_rate": 0.024843300366732036,
+              "fp_block_count": 26,
+              "auto_block_fpr": 2.6204473506773354e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 281223.63,
+              "fn_count": 2,
+              "review_rate": 0.024201695569099426,
+              "fp_block_count": 585,
+              "auto_block_fpr": 0.0005896006539024005,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9348576592747186,
+            "catch_100pct": {
+              "total_cost_usd": 96927.0,
+              "fn_count": 0,
+              "review_rate": 0.024104591036822963,
+              "fp_block_count": 25,
+              "auto_block_fpr": 2.4982262593558574e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 629916.47,
+              "fn_count": 0,
+              "review_rate": 0.0235174048768407,
+              "fp_block_count": 529,
+              "auto_block_fpr": 0.0005286246764796994,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.972122135547625,
+            "catch_100pct": {
+              "total_cost_usd": 80914.0,
+              "fn_count": 0,
+              "review_rate": 0.03484424677287653,
+              "fp_block_count": 46,
+              "auto_block_fpr": 8.044011233636557e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 1871993.74,
+              "fn_count": 0,
+              "review_rate": 0.03290884136277559,
+              "fp_block_count": 636,
+              "auto_block_fpr": 0.0011121719879549675,
+              "guardrails_pass": true
+            }
+          }
+        },
+        {
+          "fold_seed": 45,
+          "weights": {
+            "xgb": 0.4,
+            "lgbm": 0.6
+          },
+          "thresholds": {
+            "catch_100pct": [
+              7.603720851964921e-05,
+              0.5
+            ],
+            "catch_90pct": [
+              7.603720851964921e-05,
+              0.02
+            ]
+          },
+          "val": {
+            "average_precision": 0.9503988507954411,
+            "catch_100pct": {
+              "total_cost_usd": 106478.41,
+              "fn_count": 2,
+              "review_rate": 0.022516601650042354,
+              "fp_block_count": 27,
+              "auto_block_fpr": 2.7212337872418482e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 258042.79,
+              "fn_count": 2,
+              "review_rate": 0.02188104022569985,
+              "fp_block_count": 591,
+              "auto_block_fpr": 0.0005956478400962712,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9441580356280627,
+            "catch_100pct": {
+              "total_cost_usd": 74695.0,
+              "fn_count": 0,
+              "review_rate": 0.018524325285154776,
+              "fp_block_count": 33,
+              "auto_block_fpr": 3.2976586623497314e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 629198.81,
+              "fn_count": 0,
+              "review_rate": 0.01795511421170258,
+              "fp_block_count": 528,
+              "auto_block_fpr": 0.000527625385975957,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.9780371250633075,
+            "catch_100pct": {
+              "total_cost_usd": 90383.71,
+              "fn_count": 1,
+              "review_rate": 0.027794089542903803,
+              "fp_block_count": 50,
+              "auto_block_fpr": 8.743490471344085e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 1935573.9,
+              "fn_count": 1,
+              "review_rate": 0.026056741778001703,
+              "fp_block_count": 586,
+              "auto_block_fpr": 0.0010247370832415267,
+              "guardrails_pass": true
+            }
+          }
+        },
+        {
+          "fold_seed": 46,
+          "weights": {
+            "xgb": 0.3,
+            "lgbm": 0.7
+          },
+          "thresholds": {
+            "catch_100pct": [
+              0.00010922880209182833,
+              0.5
+            ],
+            "catch_90pct": [
+              0.00010922880209182833,
+              0.02
+            ]
+          },
+          "val": {
+            "average_precision": 0.9515321219817745,
+            "catch_100pct": {
+              "total_cost_usd": 101946.45,
+              "fn_count": 3,
+              "review_rate": 0.01488986455793228,
+              "fp_block_count": 25,
+              "auto_block_fpr": 2.5196609141128225e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 250795.22,
+              "fn_count": 3,
+              "review_rate": 0.01426135373576156,
+              "fp_block_count": 578,
+              "auto_block_fpr": 0.0005825456033428845,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9462940546898708,
+            "catch_100pct": {
+              "total_cost_usd": 50956.0,
+              "fn_count": 0,
+              "review_rate": 0.012616513512271992,
+              "fp_block_count": 28,
+              "auto_block_fpr": 2.7980134104785602e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 631234.35,
+              "fn_count": 0,
+              "review_rate": 0.012062281677594853,
+              "fp_block_count": 505,
+              "auto_block_fpr": 0.0005046417043898832,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.9779931946094456,
+            "catch_100pct": {
+              "total_cost_usd": 313413.81,
+              "fn_count": 4,
+              "review_rate": 0.02179502771069685,
+              "fp_block_count": 46,
+              "auto_block_fpr": 8.044011233636557e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 2231785.52,
+              "fn_count": 4,
+              "review_rate": 0.020015983599437098,
+              "fp_block_count": 574,
+              "auto_block_fpr": 0.001003752706110301,
+              "guardrails_pass": true
+            }
+          }
+        }
+      ]
+    },
+    "xgb+lgbm+net": {
+      "summary": {
+        "val": {
+          "average_precision": {
+            "median": 0.9510181082752863,
+            "min": 0.9460188389366891,
+            "max": 0.9517358049494901
+          },
+          "catch_100pct": {
+            "total_cost_usd": {
+              "median": 90360.45,
+              "min": 85980.26,
+              "max": 93958.26
+            },
+            "fn_count": {
+              "median": 4.0,
+              "min": 3.0,
+              "max": 4.0
+            },
+            "review_rate": {
+              "median": 0.010387551456805493,
+              "min": 0.008295537069548147,
+              "max": 0.012002139354144696
+            },
+            "fp_block_count": {
+              "median": 24.0,
+              "min": 2.0,
+              "max": 29.0
+            }
+          },
+          "catch_90pct": {
+            "total_cost_usd": {
+              "median": 237395.33,
+              "min": 224687.27,
+              "max": 242989.2
+            },
+            "fn_count": {
+              "median": 4.0,
+              "min": 3.0,
+              "max": 4.0
+            },
+            "review_rate": {
+              "median": 0.00958479003810347,
+              "min": 0.007632780465400177,
+              "max": 0.011297079136966004
+            },
+            "fp_block_count": {
+              "median": 628.0,
+              "min": 610.0,
+              "max": 666.0
+            }
+          }
+        },
+        "test": {
+          "average_precision": {
+            "median": 0.9457697358627205,
+            "min": 0.9301574218401849,
+            "max": 0.9462258783460087
+          },
+          "catch_100pct": {
+            "total_cost_usd": {
+              "median": 38455.0,
+              "min": 29482.0,
+              "max": 46232.0
+            },
+            "fn_count": {
+              "median": 0.0,
+              "min": 0.0,
+              "max": 0.0
+            },
+            "review_rate": {
+              "median": 0.009566740497670229,
+              "min": 0.007262933574066344,
+              "max": 0.011463112126592543
+            },
+            "fp_block_count": {
+              "median": 26.0,
+              "min": 9.0,
+              "max": 32.0
+            }
+          },
+          "catch_90pct": {
+            "total_cost_usd": {
+              "median": 584339.01,
+              "min": 552375.92,
+              "max": 599727.01
+            },
+            "fn_count": {
+              "median": 0.0,
+              "min": 0.0,
+              "max": 0.0
+            },
+            "review_rate": {
+              "median": 0.008829761949937388,
+              "min": 0.006682737725512439,
+              "max": 0.010851959184570185
+            },
+            "fp_block_count": {
+              "median": 544.0,
+              "min": 522.0,
+              "max": 586.0
+            }
+          }
+        },
+        "oot": {
+          "average_precision": {
+            "median": 0.9801217208035167,
+            "min": 0.9740501257163641,
+            "max": 0.9806154915249513
+          },
+          "catch_100pct": {
+            "total_cost_usd": {
+              "median": 400675.88,
+              "min": 393932.88,
+              "max": 603922.5
+            },
+            "fn_count": {
+              "median": 6.0,
+              "min": 6.0,
+              "max": 11.0
+            },
+            "review_rate": {
+              "median": 0.01780607724248163,
+              "min": 0.013765006341319342,
+              "max": 0.02070223596657343
+            },
+            "fp_block_count": {
+              "median": 38.0,
+              "min": 5.0,
+              "max": 42.0
+            }
+          },
+          "catch_90pct": {
+            "total_cost_usd": {
+              "median": 2149527.41,
+              "min": 2000226.28,
+              "max": 2343928.56
+            },
+            "fn_count": {
+              "median": 6.0,
+              "min": 6.0,
+              "max": 11.0
+            },
+            "review_rate": {
+              "median": 0.015107976163588666,
+              "min": 0.011987699577824492,
+              "max": 0.018608731909866397
+            },
+            "fp_block_count": {
+              "median": 587.0,
+              "min": 580.0,
+              "max": 665.0
+            }
+          }
+        }
+      },
+      "runs": [
+        {
+          "fold_seed": 42,
+          "weights": {
+            "xgb": 0.4,
+            "lgbm": 0.5,
+            "dl_tabular_resnet_focal": 0.1
+          },
+          "thresholds": {
+            "catch_100pct": [
+              0.00041400569503318303,
+              0.5
+            ],
+            "catch_90pct": [
+              0.00041400569503318303,
+              0.02
+            ]
+          },
+          "val": {
+            "average_precision": 0.9512946226453158,
+            "catch_100pct": {
+              "total_cost_usd": 89267.26,
+              "fn_count": 4,
+              "review_rate": 0.009104341861540275,
+              "fp_block_count": 29,
+              "auto_block_fpr": 2.922806660370874e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 240837.33,
+              "fn_count": 4,
+              "review_rate": 0.008431512968575467,
+              "fp_block_count": 628,
+              "auto_block_fpr": 0.000632938821625141,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9457697358627205,
+            "catch_100pct": {
+              "total_cost_usd": 30844.0,
+              "fn_count": 0,
+              "review_rate": 0.007580493436097568,
+              "fp_block_count": 32,
+              "auto_block_fpr": 3.1977296119754974e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 584339.01,
+              "fn_count": 0,
+              "review_rate": 0.006993307276115304,
+              "fp_block_count": 544,
+              "auto_block_fpr": 0.0005436140340358346,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.9806154915249513,
+            "catch_100pct": {
+              "total_cost_usd": 478690.23,
+              "fn_count": 8,
+              "review_rate": 0.013765006341319342,
+              "fp_block_count": 38,
+              "auto_block_fpr": 6.645052758221505e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 2173561.67,
+              "fn_count": 8,
+              "review_rate": 0.011987699577824492,
+              "fp_block_count": 580,
+              "auto_block_fpr": 0.0010142448946759137,
+              "guardrails_pass": true
+            }
+          }
+        },
+        {
+          "fold_seed": 43,
+          "weights": {
+            "xgb": 0.3,
+            "lgbm": 0.6,
+            "dl_tabular_resnet_focal": 0.1
+          },
+          "thresholds": {
+            "catch_100pct": [
+              0.00023100995132390196,
+              0.7
+            ],
+            "catch_90pct": [
+              0.00023100995132390196,
+              0.02
+            ]
+          },
+          "val": {
+            "average_precision": 0.9505627139018237,
+            "catch_100pct": {
+              "total_cost_usd": 90403.45,
+              "fn_count": 3,
+              "review_rate": 0.012002139354144696,
+              "fp_block_count": 20,
+              "auto_block_fpr": 2.015728731290258e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 242989.2,
+              "fn_count": 3,
+              "review_rate": 0.011297079136966004,
+              "fp_block_count": 627,
+              "auto_block_fpr": 0.0006319309572594958,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9458960083242682,
+            "catch_100pct": {
+              "total_cost_usd": 46216.0,
+              "fn_count": 0,
+              "review_rate": 0.011463112126592543,
+              "fp_block_count": 20,
+              "auto_block_fpr": 1.998581007484686e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 595947.65,
+              "fn_count": 0,
+              "review_rate": 0.010851959184570185,
+              "fp_block_count": 527,
+              "auto_block_fpr": 0.0005266260954722148,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.9801217208035167,
+            "catch_100pct": {
+              "total_cost_usd": 400675.88,
+              "fn_count": 6,
+              "review_rate": 0.02070223596657343,
+              "fp_block_count": 10,
+              "auto_block_fpr": 1.7486980942688167e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 2149527.41,
+              "fn_count": 6,
+              "review_rate": 0.018580934345627964,
+              "fp_block_count": 594,
+              "auto_block_fpr": 0.0010387266679956772,
+              "guardrails_pass": true
+            }
+          }
+        },
+        {
+          "fold_seed": 44,
+          "weights": {
+            "xgb": 0.2,
+            "lgbm": 0.7,
+            "dl_tabular_resnet_focal": 0.1
+          },
+          "thresholds": {
+            "catch_100pct": [
+              0.000318775900541919,
+              0.85
+            ],
+            "catch_90pct": [
+              0.000318775900541919,
+              0.01
+            ]
+          },
+          "val": {
+            "average_precision": 0.9460188389366891,
+            "catch_100pct": {
+              "total_cost_usd": 93958.26,
+              "fn_count": 4,
+              "review_rate": 0.010387551456805493,
+              "fp_block_count": 2,
+              "auto_block_fpr": 2.015728731290258e-06,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 224687.27,
+              "fn_count": 4,
+              "review_rate": 0.00958479003810347,
+              "fp_block_count": 666,
+              "auto_block_fpr": 0.0006712376675196559,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9301574218401849,
+            "catch_100pct": {
+              "total_cost_usd": 38455.0,
+              "fn_count": 0,
+              "review_rate": 0.009566740497670229,
+              "fp_block_count": 9,
+              "auto_block_fpr": 8.993614533681087e-06,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 552375.92,
+              "fn_count": 0,
+              "review_rate": 0.008829761949937388,
+              "fp_block_count": 586,
+              "auto_block_fpr": 0.000585584235193013,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.9740501257163641,
+            "catch_100pct": {
+              "total_cost_usd": 393932.88,
+              "fn_count": 6,
+              "review_rate": 0.01780607724248163,
+              "fp_block_count": 5,
+              "auto_block_fpr": 8.743490471344083e-06,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 2000226.28,
+              "fn_count": 6,
+              "review_rate": 0.015107976163588666,
+              "fp_block_count": 665,
+              "auto_block_fpr": 0.0011628842326887633,
+              "guardrails_pass": true
+            }
+          }
+        },
+        {
+          "fold_seed": 45,
+          "weights": {
+            "xgb": 0.4,
+            "lgbm": 0.5,
+            "dl_tabular_resnet_focal": 0.1
+          },
+          "thresholds": {
+            "catch_100pct": [
+              0.00023016428415478915,
+              0.5
+            ],
+            "catch_90pct": [
+              0.00023016428415478915,
+              0.02
+            ]
+          },
+          "val": {
+            "average_precision": 0.9510181082752863,
+            "catch_100pct": {
+              "total_cost_usd": 90360.45,
+              "fn_count": 3,
+              "review_rate": 0.011964871885522393,
+              "fp_block_count": 27,
+              "auto_block_fpr": 2.7212337872418482e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 228979.36,
+              "fn_count": 3,
+              "review_rate": 0.011281970703740747,
+              "fp_block_count": 634,
+              "auto_block_fpr": 0.0006389860078190117,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9457697358627205,
+            "catch_100pct": {
+              "total_cost_usd": 46232.0,
+              "fn_count": 0,
+              "review_rate": 0.011422168873940718,
+              "fp_block_count": 32,
+              "auto_block_fpr": 3.1977296119754974e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 599727.01,
+              "fn_count": 0,
+              "review_rate": 0.010834982713958453,
+              "fp_block_count": 544,
+              "auto_block_fpr": 0.0005436140340358346,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.9806154915249513,
+            "catch_100pct": {
+              "total_cost_usd": 400367.88,
+              "fn_count": 6,
+              "review_rate": 0.020386038673361247,
+              "fp_block_count": 38,
+              "auto_block_fpr": 6.645052758221505e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 2104595.96,
+              "fn_count": 6,
+              "review_rate": 0.018608731909866397,
+              "fp_block_count": 580,
+              "auto_block_fpr": 0.0010142448946759137,
+              "guardrails_pass": true
+            }
+          }
+        },
+        {
+          "fold_seed": 46,
+          "weights": {
+            "xgb": 0.2,
+            "lgbm": 0.7,
+            "dl_tabular_resnet_focal": 0.1
+          },
+          "thresholds": {
+            "catch_100pct": [
+              0.0003285772297284189,
+              0.5
+            ],
+            "catch_90pct": [
+              0.0003285772297284189,
+              0.02
+            ]
+          },
+          "val": {
+            "average_precision": 0.9517358049494901,
+            "catch_100pct": {
+              "total_cost_usd": 85980.26,
+              "fn_count": 4,
+              "review_rate": 0.008295537069548147,
+              "fp_block_count": 24,
+              "auto_block_fpr": 2.4188744775483093e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 237395.33,
+              "fn_count": 4,
+              "review_rate": 0.007632780465400177,
+              "fp_block_count": 610,
+              "auto_block_fpr": 0.0006147972630435286,
+              "guardrails_pass": true
+            }
+          },
+          "test": {
+            "average_precision": 0.9462258783460087,
+            "catch_100pct": {
+              "total_cost_usd": 29482.0,
+              "fn_count": 0,
+              "review_rate": 0.007262933574066344,
+              "fp_block_count": 26,
+              "auto_block_fpr": 2.5981553097300918e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 556115.76,
+              "fn_count": 0,
+              "review_rate": 0.006682737725512439,
+              "fp_block_count": 522,
+              "auto_block_fpr": 0.0005216296429535031,
+              "guardrails_pass": true
+            }
+          },
+          "oot": {
+            "average_precision": 0.9792905297837563,
+            "catch_100pct": {
+              "total_cost_usd": 603922.5,
+              "fn_count": 11,
+              "review_rate": 0.014103789155475251,
+              "fp_block_count": 42,
+              "auto_block_fpr": 7.34453199592903e-05,
+              "guardrails_pass": true
+            },
+            "catch_90pct": {
+              "total_cost_usd": 2343928.56,
+              "fn_count": 11,
+              "review_rate": 0.012262200524679025,
+              "fp_block_count": 587,
+              "auto_block_fpr": 0.0010264857813357955,
+              "guardrails_pass": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  "cost_difference_vs_current": {
+    "xgb": {
+      "val_catch_100pct": {
+        "difference_usd": 998.5500000000029,
+        "low": -65867.93500000001,
+        "high": 43355.2
+      },
+      "val_catch_90pct": {
+        "difference_usd": 4285.494999999995,
+        "low": -58135.689775000006,
+        "high": 42498.174999999996
+      },
+      "test_catch_100pct": {
+        "difference_usd": 45584.0,
+        "low": 44773.925,
+        "high": 46499.125
+      },
+      "test_catch_90pct": {
+        "difference_usd": 72647.04299999999,
+        "low": 44906.925,
+        "high": 108589.36099999999
+      },
+      "oot_catch_100pct": {
+        "difference_usd": -420534.75999999995,
+        "low": -848254.536,
+        "high": -98050.57550000018
+      },
+      "oot_catch_90pct": {
+        "difference_usd": -82861.14200000005,
+        "low": -484623.13517499994,
+        "high": 260918.47777499957
+      }
+    },
+    "lgbm": {
+      "val_catch_100pct": {
+        "difference_usd": 62766.19,
+        "low": 41592.395,
+        "high": 73784.525
+      },
+      "val_catch_90pct": {
+        "difference_usd": 67630.29999999999,
+        "low": 14030.026174999994,
+        "high": 120620.65789999992
+      },
+      "test_catch_100pct": {
+        "difference_usd": 74991.0,
+        "low": 73867.9,
+        "high": 76121.075
+      },
+      "test_catch_90pct": {
+        "difference_usd": 49438.882,
+        "low": -30765.305099999998,
+        "high": 115356.03527499993
+      },
+      "oot_catch_100pct": {
+        "difference_usd": -370367.05,
+        "low": -801691.9765,
+        "high": -46416.494500000415
+      },
+      "oot_catch_90pct": {
+        "difference_usd": -32814.07600000008,
+        "low": -514615.6683,
+        "high": 465232.9112999998
+      }
+    },
+    "lgbm+net": {
+      "val_catch_100pct": {
+        "difference_usd": 5890.0,
+        "low": 5384.875,
+        "high": 6392.025
+      },
+      "val_catch_90pct": {
+        "difference_usd": -294.4310000000005,
+        "low": -50166.277,
+        "high": 45320.20199999999
+      },
+      "test_catch_100pct": {
+        "difference_usd": 5176.0,
+        "low": 4689.825,
+        "high": 5674.025
+      },
+      "test_catch_90pct": {
+        "difference_usd": -39537.66099999999,
+        "low": -115394.493575,
+        "high": 16625.917
+      },
+      "oot_catch_100pct": {
+        "difference_usd": -64139.70999999999,
+        "low": -241780.34374999997,
+        "high": 64206.53999999999
+      },
+      "oot_catch_90pct": {
+        "difference_usd": 46286.08599999996,
+        "low": -270755.9067499999,
+        "high": 380879.8453749997
+      }
+    },
+    "xgb+lgbm": {
+      "val_catch_100pct": {
+        "difference_usd": 15394.19,
+        "low": -5589.780000000001,
+        "high": 26173.1
+      },
+      "val_catch_90pct": {
+        "difference_usd": -3670.399999999998,
+        "low": -50463.39187500001,
+        "high": 25392.025
+      },
+      "test_catch_100pct": {
+        "difference_usd": 21706.0,
+        "low": 20995.9,
+        "high": 22374.175
+      },
+      "test_catch_90pct": {
+        "difference_usd": 48028.12799999999,
+        "low": 20442.01,
+        "high": 85580.88599999998
+      },
+      "oot_catch_100pct": {
+        "difference_usd": -303641.18,
+        "low": -706217.4664999999,
+        "high": -12255.475000000053
+      },
+      "oot_catch_90pct": {
+        "difference_usd": -199128.73800000004,
+        "low": -579199.5592499999,
+        "high": 125324.98122499978
+      }
+    },
+    "xgb+lgbm+net": {
+      "val_catch_100pct": {
+        "difference_usd": -2610.0,
+        "low": -3017.05,
+        "high": -2165.9750000000004
+      },
+      "val_catch_90pct": {
+        "difference_usd": -8078.4310000000005,
+        "low": -57651.602,
+        "high": 37738.50199999999
+      },
+      "test_catch_100pct": {
+        "difference_usd": -5376.0,
+        "low": -5785.025,
+        "high": -4979.950000000001
+      },
+      "test_catch_90pct": {
+        "difference_usd": -21239.411,
+        "low": -84737.832,
+        "high": 25732.523999999987
+      },
+      "oot_catch_100pct": {
+        "difference_usd": -6578.529999999999,
+        "low": -98807.62499999999,
+        "high": 74270.78499999999
+      },
+      "oot_catch_90pct": {
+        "difference_usd": -163034.80299999996,
+        "low": -305215.29945,
+        "high": -41967.88687500001
+      }
+    }
+  },
+  "ap_difference_vs_current": {
+    "xgb": {
+      "val": {
+        "difference": -0.004812863992360805,
+        "low": -0.0084786267546095,
+        "high": -0.0017363652049565022
+      },
+      "test": {
+        "difference": -0.009164388597216244,
+        "low": -0.012173756655621218,
+        "high": -0.0058976090901480946
+      },
+      "oot": {
+        "difference": -0.005983916269283962,
+        "low": -0.007331800448231044,
+        "high": -0.005079240207411781
+      }
+    },
+    "lgbm": {
+      "val": {
+        "difference": -0.0036473343662423163,
+        "low": -0.00957416737617157,
+        "high": 0.0014563814615884026
+      },
+      "test": {
+        "difference": -0.0005210008158202939,
+        "low": -0.005107928627632299,
+        "high": 0.004784185250115569
+      },
+      "oot": {
+        "difference": -0.012211273849724202,
+        "low": -0.014113996488061501,
+        "high": -0.010438307463846738
+      }
+    },
+    "lgbm+net": {
+      "val": {
+        "difference": 0.0015361358732913777,
+        "low": -0.0013109017031417564,
+        "high": 0.004302968612812413
+      },
+      "test": {
+        "difference": 0.004851705766631742,
+        "low": 0.001655963110271755,
+        "high": 0.009063856697527389
+      },
+      "oot": {
+        "difference": -0.004150481989201427,
+        "low": -0.00534483881840773,
+        "high": -0.003030193355435587
+      }
+    },
+    "xgb+lgbm": {
+      "val": {
+        "difference": 0.0025124248599140975,
+        "low": 2.7506471288268892e-05,
+        "high": 0.005048746388774084
+      },
+      "test": {
+        "difference": 0.004320481158806566,
+        "low": 0.0008723195685641256,
+        "high": 0.008989296398478674
+      },
+      "oot": {
+        "difference": -0.004961043285324984,
+        "low": -0.006311745873672334,
+        "high": -0.003556755200076919
+      }
+    },
+    "xgb+lgbm+net": {
+      "val": {
+        "difference": 0.0033857305998113985,
+        "low": 0.0015494074022230021,
+        "high": 0.005582896168633641
+      },
+      "test": {
+        "difference": 0.006167097929064114,
+        "low": 0.0033252478569243656,
+        "high": 0.010092757307527803
+      },
+      "oot": {
+        "difference": -0.0027245136581718343,
+        "low": -0.0036093773871204494,
+        "high": -0.0017632304629766587
+      }
+    }
+  }
+}

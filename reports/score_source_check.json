@@ -1,0 +1,171 @@
+{
+  "revision": "v3-serving-replay",
+  "data_version": "v3",
+  "model_name": "gbdt_dl_blend",
+  "score_archive_sha256": "3ac63d324591a2349f0e25c9d7b23c377fbd5655ab1c04308b6cd3686ca21d18",
+  "artifact_sha256": {
+    "xgb.ubj": "2b895d3e486d724dcd2a55996794869edf9422d30c6266c7a361a12d24def08e",
+    "tabular_resnet.onnx": "b25f2d2114ca62d27369f2a3578e3d40ad66bb7fc39b6b5d93c7edc603089e8a",
+    "calibrators.joblib": "58fda7a7a8c6ace2fe08591749bfc8972bebb5cb7d48a3c9ba5f8d1f71042ab9",
+    "dl_scaler.joblib": "3a86b3dfdf0196207cea6386145e7964734579221899b2280211bc2b6247caef",
+    "feature_spec.json": "7aff88b9d8a386cf50946f474a152b56d3623a4440aa4d1781f14fac37c75e2e",
+    "cleaning_imputers.json": "ac6a231497fbca558486413c57a98bcb97e579ca4830701037cdd0b4603814a0",
+    "model_selection_metadata.json": "d3816bc13ef658454ff4f10a56df2c1604f2370041e11a34183392d7dfa3c357"
+  },
+  "training_thresholds": {
+    "tau_review": 0.00032938380918199153,
+    "tau_block": 0.7
+  },
+  "comparison_thresholds": {
+    "tau_review": 0.00024512769750500204,
+    "tau_block": 0.7
+  },
+  "thresholds": {
+    "tau_review": 0.00024512769750500204,
+    "tau_block": 0.02
+  },
+  "block_threshold_choice": {
+    "rule": "Smallest worst-case regret on validation",
+    "analyst_catch_rates": [
+      1.0,
+      0.95,
+      0.9,
+      0.8
+    ],
+    "false_block_costs": [
+      15.0,
+      50.0,
+      150.0,
+      500.0
+    ],
+    "worst_regret_usd": {
+      "0.000609037": 4492404.0,
+      "0.000623815": 4057908.0,
+      "0.000629032": 3698312.0,
+      "0.000646787": 3404188.0,
+      "0.000713067": 2973660.0,
+      "0.000802066": 2826348.0,
+      "0.00162867": 2297120.0,
+      "0.00166167": 1937028.0,
+      "0.0018026": 1568008.0,
+      "0.00305326": 1174696.0,
+      "0.005": 945048.0,
+      "0.00543034": 811128.0,
+      "0.00885796": 468916.0,
+      "0.01": 402952.0,
+      "0.02": 295320.0,
+      "0.05": 418908.95,
+      "0.0904078": 874630.94,
+      "0.1": 914671.44,
+      "0.2": 1763844.18,
+      "0.35": 2967268.52,
+      "0.5": 3433761.48,
+      "0.7": 5253697.38,
+      "0.85": 8673574.57,
+      "0.95": 11340274.64,
+      "0.99": 17444931.37,
+      "0.999999": 17606313.03
+    }
+  },
+  "splits": {
+    "val": {
+      "rows": 992823,
+      "row_sha256": "fcd99f8e86f87d2bcd899e3250f5d703c8323623729fba1733ae3b54ca1fd271",
+      "parquet_sha256": "d5ea6281632706af059d80350d31a456b61fb367f93f49b3402d4eac96050739",
+      "average_precision": 0.9522489315351627,
+      "roc_auc": 0.999833706404686,
+      "training_run_average_precision": 0.9479010482623812,
+      "training_vs_api_largest_score_gap": 0.15585776007425745,
+      "training_vs_api_decision_changes": 606,
+      "policy": {
+        "tau_review": 0.00024512769750500204,
+        "tau_block": 0.02,
+        "total_cost_usd": 68968.41,
+        "missed_fraud_cost_usd": 16653.41,
+        "review_cost_usd": 43360.0,
+        "false_decline_cost_usd": 8955.0,
+        "do_nothing_loss_usd": 830133625.66,
+        "net_loss_avoided_usd": 830064657.25,
+        "fraud_dollars_prevented_pct": 100.0,
+        "auto_block_fpr": 0.000601695026290142,
+        "review_rate": 0.010918361077452879,
+        "auto_block_rate": 0.001212,
+        "fraud_catch_rate_combined": 0.99681,
+        "fraud_catch_rate_auto_block": 0.96805,
+        "precision_auto_block": 0.50374,
+        "auto_block_count": 1203,
+        "manual_review_count": 10840,
+        "auto_approve_count": 980780,
+        "fn_count": 2,
+        "fp_block_count": 597
+      },
+      "guardrails_pass": true
+    },
+    "test": {
+      "rows": 1001386,
+      "row_sha256": "c489701847d593741d215dde4f80eebcbf5c0ca49d12a5ca81f3e884b4540180",
+      "parquet_sha256": "86f0616b4bc29431a919edda240e3c1f6afca6abb5236fed8c2075ed9235a840",
+      "average_precision": 0.9396385020242428,
+      "roc_auc": 0.999884336558913,
+      "training_run_average_precision": 0.9395557945376325,
+      "training_vs_api_largest_score_gap": 0.028706964548096143,
+      "training_vs_api_decision_changes": 110,
+      "policy": {
+        "tau_review": 0.00024512769750500204,
+        "tau_block": 0.02,
+        "total_cost_usd": 46847.0,
+        "missed_fraud_cost_usd": 0.0,
+        "review_cost_usd": 39032.0,
+        "false_decline_cost_usd": 7815.0,
+        "do_nothing_loss_usd": 1160421851.25,
+        "net_loss_avoided_usd": 1160375004.25,
+        "fraud_dollars_prevented_pct": 100.0,
+        "auto_block_fpr": 0.0005206303524497607,
+        "review_rate": 0.009744494131134249,
+        "auto_block_rate": 0.001162,
+        "fraud_catch_rate_combined": 1.0,
+        "fraud_catch_rate_auto_block": 0.95118,
+        "precision_auto_block": 0.55241,
+        "auto_block_count": 1164,
+        "manual_review_count": 9758,
+        "auto_approve_count": 990464,
+        "fn_count": 0,
+        "fp_block_count": 521
+      },
+      "guardrails_pass": true
+    },
+    "oot": {
+      "rows": 575590,
+      "row_sha256": "80df35f1b46320cca15e9229e7db0c0670eb32fa21b25714cda46b52282e4086",
+      "parquet_sha256": "a9bd3a0efa670626fa0dd035b3b191b3e51c406a053613540721bfd4b849fcb8",
+      "average_precision": 0.9832682930053753,
+      "roc_auc": 0.9998387757461251,
+      "training_run_average_precision": 0.9833400605965508,
+      "training_vs_api_largest_score_gap": 0.10615377115009283,
+      "training_vs_api_decision_changes": 343,
+      "policy": {
+        "tau_review": 0.00024512769750500204,
+        "tau_block": 0.02,
+        "total_cost_usd": 315778.16,
+        "missed_fraud_cost_usd": 282080.16,
+        "review_cost_usd": 26828.0,
+        "false_decline_cost_usd": 6870.0,
+        "do_nothing_loss_usd": 5773065766.57,
+        "net_loss_avoided_usd": 5772749988.41,
+        "fraud_dollars_prevented_pct": 100.0,
+        "auto_block_fpr": 0.0008009037271751181,
+        "review_rate": 0.011652391459198387,
+        "auto_block_rate": 0.007022,
+        "fraud_catch_rate_combined": 0.99866,
+        "fraud_catch_rate_auto_block": 0.95931,
+        "precision_auto_block": 0.88669,
+        "auto_block_count": 4042,
+        "manual_review_count": 6707,
+        "auto_approve_count": 564841,
+        "fn_count": 5,
+        "fp_block_count": 458
+      },
+      "guardrails_pass": true
+    }
+  }
+}
