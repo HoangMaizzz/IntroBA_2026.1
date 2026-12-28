@@ -1,11 +1,12 @@
 # Streamlit Community Cloud puts an app to sleep after 12 hours without a visit.
-# This opens the demo like a visitor every 2 hours, wakes it if needed, and fails if it does not load.
+# This opens the demo like a visitor, wakes it if needed, and fails if it does not load.
+# It is asked to run every hour because GitHub delays or skips many scheduled runs.
 # Scheduled workflows only run from the default branch, so this file has to live on `main`.
 name: Keep demo awake
 
 on:
   schedule:
-    - cron: "17 */2 * * *"
+    - cron: "41 * * * *"
   workflow_dispatch:
   pull_request:
     paths:
