@@ -1,0 +1,39 @@
+# Streamlit Community Cloud puts an app to sleep after 12 hours without a visit.
+# This opens the demo like a visitor every 2 hours, wakes it if needed, and fails if it does not load.
+# Scheduled workflows only run from the default branch, so this file has to live on `main`.
+name: Keep demo awake
+
+on:
+  schedule:
+    - cron: "17 */2 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/keep-demo-awake.yml
+      - .github/scripts/visit_demo.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keep-demo-awake
+
+jobs:
+  visit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright
+      - name: Open the demo and wait until it works
+        run: python .github/scripts/visit_demo.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: demo-screenshot
+          path: demo.png
+          if-no-files-found: ignore
+          retention-days: 7
