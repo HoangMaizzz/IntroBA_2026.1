@@ -119,7 +119,7 @@ def write_eda_report(s: Dict[str, Any], report_path: str) -> None:
 
 - The two risky types have almost the same number of frauds, but the rate is {kind['TRANSFER']['fraud_rate_pct'] / kind['CASH_OUT']['fraud_rate_pct']:.1f} times higher for TRANSFER.
 - The other three types are {risky['zero_fraud_types_share_pct']:.0f}% of payments and have no fraud. A model that only learns the type already looks good, so section 4 also measures each signal inside the two risky types.
-- The median fraud is {s2['fraud_amount_quantiles']['median']:,.0f} USD and the mean is {s2['fraud_amount_quantiles']['mean']:,.0f}. One missed large fraud costs more than thousands of reviews at 4 USD. This is why analysts work in order of expected loss.
+- The median fraud is {s2['fraud_amount_quantiles']['median']:,.0f} USD and the mean is {s2['fraud_amount_quantiles']['mean']:,.0f}. One missed large fraud costs more than thousands of reviews at 4 USD. This is why thresholds are chosen by cost in USD and every review case shows its expected loss.
 
 ![Imbalance and exposure](../reports/figures/eda_02_imbalance_and_type_exposure.png)
 

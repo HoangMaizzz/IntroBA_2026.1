@@ -25,7 +25,7 @@ This page checks each task in the [brief](project_brief.md) against the reposito
 | 3 | Decisions with before and after | Cleaning report section 2, `reports/audit_log.csv` |
 | 4 | Velocity, address mismatch, new device, time since last purchase | [Feature report](feature_engineering_report.md) section 2 |
 | 4 | Encoding and scaling | Feature report section 3 |
-| 4 | Class imbalance: SMOTE, undersampling, class weights | Feature report section 4, focal loss in `src/models/train_dl.py` |
+| 4 | Class imbalance: SMOTE, undersampling, class weights | Feature report section 4, [six models by six strategies](imbalance_matrix.md), focal loss in `src/models/train_dl.py` |
 | 4 | Feature selection | Feature report section 5, [leakage checklist](feature_leakage_checklist.md), feature groups in [modeling report](modeling_report.md) section 7 |
 | 5 | Logistic Regression, Random Forest, XGBoost, LightGBM | Modeling report section 2, plus a decision tree, a neural network and a blend |
 | 5 | AUC-PR, precision, recall, F1, cost | Modeling report sections 2 and 3 |

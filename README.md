@@ -142,7 +142,7 @@ See the [data architecture](docs/data_architecture.md) for the Bronze, Silver, G
 │       ├── components/               # Interactive parts in JavaScript: payment map, case list, risk scale
 │       ├── theme.py, theme.css       # Look of the console and chart style
 │       ├── assets/world_map.json     # Country outlines from Natural Earth (public domain)
-│       └── explain.py                # SHAP → plain-English reasons, priority bands, SLA/age helpers (unit-tested)
+│       └── explain.py                # SHAP → plain-English reasons, expected-loss levels, SLA/age helpers (unit-tested)
 ├── docs/
 │   ├── data_dictionary.{md,xlsx}     # Module 1
 │   ├── eda_report.md                 # Module 2
@@ -186,7 +186,7 @@ See the [data architecture](docs/data_architecture.md) for the Bronze, Silver, G
 - **Module 1 (Business Understanding, Synthetic Data & Data Dictionary):** Complete. 6,362,620 payments with 19 synthetic columns for 472,067 customers. The label is read only when attacks are placed. The synthetic columns alone reach ROC-AUC 0.906 on test ([design](docs/synthetic_data_design.md), [leakage report](reports/leakage_multivariate.json)).
 - **Module 2 (Exploratory Data Analysis):** Complete. Fraud by type, channel, device, location and time, hypothesis tests, RFM, and a log of 12 findings.
 - **Module 3 (Data Cleaning & Split):** Complete. No missing values left, no fraud row lost, time-based split.
-- **Module 4 (Feature Engineering & Imbalance):** Complete. 49 features known before approval, four imbalance strategies compared.
+- **Module 4 (Feature Engineering & Imbalance):** Complete. 49 features known before approval, six imbalance strategies compared on six models (34 of 36 cells, `docs/imbalance_matrix.md`).
 - **Module 5 (Modeling):** Complete. Test AP is 0.940 for the deployed blend, 0.939 for LightGBM, 0.930 for XGBoost, 0.891 for the network, 0.845 for Random Forest and 0.626 for Logistic Regression. Includes calibration, cost thresholds, SHAP, cost-sensitive learning and an ablation of the cost assumptions.
   - **Main optimisation:** the block threshold moved from 70% to 2%. Compared with 70% on the 17 days after validation, fraud that depends on an analyst falls by 88%, from USD 205 million to USD 24.6 million. The price is 951 more legitimate payments blocked, 0.06% of the total. It is [measured with labels and amounts only](docs/modeling_report.md#10-threshold-optimisation-measured-on-the-data).
   - **Extension:** an [adaptive threshold](docs/modeling_report.md#11-extension-an-adaptive-threshold) chosen again each day. In a replay it lowers that figure to USD 11.2 million for 806 more wrong blocks, if labels arrive within a day. The deployed threshold stays fixed.

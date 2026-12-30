@@ -301,7 +301,7 @@ COLUMN_SPECS: List[Dict[str, str]] = [
         "unit": "count (1h)",
         "valid_range": "0 to 30",
         "generation_logic_and_assumptions": (
-            f"Earlier payments by the same customer in the same hour. Rows of one hour keep their PaySim order. Counted, never drawn."
+            f"Earlier payments by the same customer in the same or the previous hour, because the data has whole hours only. Rows of one hour keep their PaySim order. Counted, never drawn."
         ),
     },
     {
