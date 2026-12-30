@@ -20,6 +20,30 @@ We use the minimax regret rule \cite{savage}. Regret is the extra cost of a thre
 \end{equation}
 The answer is \textbf{2\%}, with a worst regret of USD 0.30 million against USD 5.25 million for 70\%. In other words, 2\% is never far from the best choice, while 70\% can be very wrong.
 
+\Cref{tab:thresholdcost} shows what each threshold costs. A lower threshold loses money on wrong blocks, a higher one on fraud that analysts miss, and the total is lowest around 2\% to 3\%. The value 3\% was not among the candidates of the rule. It is 2 thousand USD cheaper on average, less than 1\%, so we treat the two as equal.
+
+\begin{table}[!ht]
+\centering\small
+\caption{Cost of each block threshold on validation, in thousand USD. Costs are averages over the 16 combinations of $c$ and $k$.}\label{tab:thresholdcost}
+\footnotesize\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}l r r r r r@{}}
+\toprule
+\textbf{Block from} & \textbf{Missed fraud} & \textbf{Wrong blocks} & \textbf{Reviews} & \textbf{Total cost} & \textbf{Worst regret} \\ \midrule
+0.1\% & 25 & 924 & 25 & 973 & 2,562 \\
+0.5\% & 64 & 341 & 38 & 443 & 945 \\
+1\% & 133 & 146 & 42 & 321 & 403 \\
+\textbf{2\% (deployed)} & \textbf{133} & \textbf{107} & \textbf{43} & \textbf{283} & \textbf{295} \\
+3\% & 133 & 105 & 43 & 282 & 290 \\
+5\% & 233 & 80 & 44 & 357 & 425 \\
+10\% & 451 & 32 & 45 & 528 & 921 \\
+50\% & 1,554 & 5 & 46 & 1,605 & 3,440 \\
+70\% & 2,350 & 2 & 46 & 2,398 & 5,260 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The threshold was not changed after validation. On later data a lower one would have been cheaper: about 0.5\% on test (USD 523 thousand against 626 thousand). \Cref{sec:adaptive} therefore tests a threshold that follows new labels.
+
 This result still depends on the ranges we chose, so we checked it with fewer assumptions. Reviewing costs aside, $c$ and $k$ combine into one exchange rate \mbox{$R=k/(1-c)$}: the fraud, in USD, that is worth one wrong block. With $k=15$ and $c=90\%$, for example, stopping USD 150 of fraud justifies one wrong block. A threshold is then judged by
 \begin{equation}
 L_R(\tau)=\text{fraud not blocked automatically}(\tau)+R\cdot\text{wrong blocks}(\tau).

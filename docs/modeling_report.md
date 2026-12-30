@@ -240,6 +240,25 @@ Cost in USD, block at 70% → block at 2%, with the same review threshold:
 | Precision of a block | 97.1% | 55.2% |
 | Payments reviewed | 1.04% | 0.97% |
 
+**Cost of every threshold.** Average over the 16 combinations, in USD. The first five cost columns are validation, where the choice was made.
+
+| Block from | Fraud that gets through | Wrong blocks | Reviews | Total | Worst regret | Test, total | OOT, total |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.1% | 24,553 | 923,780 | 25,016 | 973,349 | 2,562,476 | 866,263 | 968,823 |
+| 0.25% | 63,766 | 435,792 | 35,964 | 535,523 | 1,208,424 | 584,999 | 1,080,356 |
+| 0.5% | 63,766 | 340,876 | 38,088 | 442,731 | 945,048 | 522,866 | 1,071,742 |
+| 1% | 133,288 | 145,502 | 42,492 | 321,283 | 402,952 | 583,396 | 1,830,564 |
+| **2%, deployed** | 133,288 | 106,714 | 43,360 | 283,362 | 295,320 | 625,876 | 2,023,983 |
+| 3% | 133,288 | 104,926 | 43,400 | 281,614 | 290,360 | 624,478 | 2,023,633 |
+| 5% | 233,066 | 80,080 | 43,976 | 357,122 | 424,761 | 690,836 | 2,374,824 |
+| 10% | 451,234 | 31,818 | 45,120 | 528,171 | 920,523 | 974,068 | 5,091,644 |
+| 20% | 823,168 | 15,194 | 45,552 | 883,914 | 1,769,696 | 1,324,037 | 6,998,442 |
+| 31% | 1,178,403 | 7,865 | 45,756 | 1,232,024 | 2,581,251 | 1,630,556 | 8,639,119 |
+| 50% | 1,553,986 | 4,648 | 45,912 | 1,604,546 | 3,439,613 | 2,171,911 | 11,353,946 |
+| 70% | 2,350,228 | 1,966 | 46,092 | 2,398,286 | 5,259,549 | 3,503,957 | 14,774,557 |
+
+- **2% sits at the bottom of the cost curve on validation.** Below it, wrong blocks cost more. Above it, fraud that analysts miss costs more. 3% was not among the candidates of the rule. It is 1,748 USD cheaper on average, which is less than 1%, so we treat the two as equal and keep 2%.
+- **It is not the cheapest on later data.** Test and OOT would have preferred a lower threshold, about 0.5% and 0.1%. We did not move it after seeing that. Section 11 tests a threshold that follows new labels.
 - **The price is customer friction.** 505 more legitimate payments are blocked on test, and almost half of all blocks are wrong. This is still far below the 1% limit. A blocked customer needs a quick way to appeal.
 - **If analysts really were perfect, 70% would be cheaper**, by about USD 5,000 on test.
 - **To go back,** set `tau_block` to 0.7 in `artifacts/champion.json` and run stages 11 to 15 again.
