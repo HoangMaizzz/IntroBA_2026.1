@@ -61,7 +61,9 @@ This team gives the highest net savings on validation and also keeps every case 
 - **Slow reviews are the main risk.** At 6 cases per analyst-hour, net savings fall from USD 1.116 million to USD 0.751 million, because 27% of cases pass the limit. Faster reviews add nothing.
 - **Analyst accuracy also matters.** Net savings move from USD 0.983 million at an 80% catch rate to USD 1.249 million at 100%.
 
-The demo queue sorts by expected loss, because a dollar value is easier for an analyst to read.
+**Why first in, first out.** With 27 analysts it has the highest net savings on validation, and no case passes the four-hour limit in any period. The difference in money is small. On validation it leads expected loss by USD 29,017, about the value of two frauds. On test it is USD 116 behind, and on OOT USD 156 behind, out of millions. So we do not claim that this order always saves more. It is recommended because it is practically as good, no customer waits behind later cases, and it is easy to follow. When the team cannot clear the queue, the highest probability first is better.
+
+The demo queue follows this rule: it reads `priority_rule` from `artifacts/ops_policy.json`. Each case still shows its expected loss, so the analyst sees what is at stake, and the page can switch to the highest probability first for a short-staffed shift.
 
 Reproduce with `python -m src.ops.run_capacity`, then `python -m src.business.kpi_tree`. Outputs are `reports/ops_capacity_v3.json`, `artifacts/ops_policy.json` and the figures above. The JSON also holds scenario results and a range over 20 random seeds.
 

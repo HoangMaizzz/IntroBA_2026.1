@@ -97,6 +97,24 @@ def test_review_queue_and_disposition(serving):
     assert client.get("/queue", params={"disposition": "PENDING"}).json() == []
 
 
+def test_queue_order(serving):
+    client, predictor, _ = serving
+    ids = {}
+    for name, prob, amount in (("oldest", 0.4, 100), ("large", 0.3, 9000), ("likely", 0.7, 200)):
+        predictor.probability = prob
+        ids[client.post("/predict", json={"transaction": {**TRANSACTION, "amount": amount}}).json()["tx_id"]] = name
+
+    def order(**params):
+        return [ids[row["tx_id"]] for row in client.get("/queue", params=params).json()]
+
+    # Waiting cases follow the rule in artifacts/ops_policy.json, which is first in, first out
+    assert order(disposition="PENDING") == ["oldest", "large", "likely"]
+    assert order(disposition="PENDING", order="prob") == ["likely", "oldest", "large"]
+    assert order(disposition="PENDING", order="expected_loss") == ["large", "likely", "oldest"]
+    assert order(decision="ALL") == ["likely", "large", "oldest"]
+    assert client.get("/queue", params={"order": "random"}).status_code == 422
+
+
 def test_unknown_disposition_id(serving):
     client, _, _ = serving
     response = client.post("/queue/unknown/disposition", json={"disposition": "CONFIRMED_FRAUD"})

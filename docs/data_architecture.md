@@ -34,7 +34,7 @@ flowchart LR
   K -->|"operate level"| G
 ```
 
-The capacity analysis uses the same transactions and score order as model evaluation to estimate how many analysts are needed by hour. The demo orders the review queue by expected loss. In the simulation, a case is released without a check when it passes the four-hour limit. Net USD saved per analyst-hour is the main operating KPI. Analyst speed, accuracy and costs are assumptions of the group.
+The capacity analysis uses the same transactions and score order as model evaluation to estimate how many analysts are needed by hour. The demo queue uses the order that this analysis recommends, first in, first out, and shows the expected loss of each case. In the simulation, a case is released without a check when it passes the four-hour limit. Net USD saved per analyst-hour is the main operating KPI. Analyst speed, accuracy and costs are assumptions of the group.
 
 ## Components
 

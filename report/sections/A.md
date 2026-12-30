@@ -1,6 +1,6 @@
 # Module 1-2: Data Foundation (P1: data engineering)
 
-> **Older draft.** Written for data v2 and not updated for v3. Take numbers from the [modeling report](../../docs/modeling_report.md) and the other files in `docs/` when the final report is written.
+> **Older draft.** Written for data v2 and not updated for v3. The current report is in [report/final](../final/main.tex). Take numbers from the [modeling report](../../docs/modeling_report.md) and the other files in `docs/` when the final report is written.
 
 Data version: **v2**. All numbers are quoted from files in `reports/`; the source is given in brackets.
 

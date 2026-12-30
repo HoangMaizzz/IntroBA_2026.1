@@ -1,0 +1,9 @@
+\usepackage[T1]{fontenc}\usepackage[scaled=.9]{helvet}\usepackage{courier}\renewcommand{\familydefault}{\sfdefault}
+\usepackage{tikz}\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,fit,backgrounds}
+\definecolor{navy}{HTML}{1F4E79}\definecolor{red2}{HTML}{C1272D}\definecolor{amber}{HTML}{E09F3E}
+\definecolor{teal2}{HTML}{2A8C82}\definecolor{grey2}{HTML}{8B95A1}\definecolor{ink}{HTML}{27303A}
+\tikzset{every node/.style={font=\footnotesize,text=ink},
+ box/.style={draw=#1,fill=#1!9,rounded corners=2pt,line width=.6pt,align=center,inner sep=4.5pt},
+ box/.default=navy, solidbox/.style={fill=#1,text=white,rounded corners=2pt,align=center,inner sep=5pt},
+ solidbox/.default=navy, arr/.style={-{Stealth[length=4.5pt]},line width=.7pt,draw=grey2},
+ lab/.style={font=\scriptsize,text=ink}}

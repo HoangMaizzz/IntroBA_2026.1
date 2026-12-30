@@ -659,6 +659,8 @@ Weights and resampling change the mean score, so raw scores are not probabilitie
 
 An earlier version of this table gave wrong conclusions because of two training defects. Early stopping followed log-loss instead of AP, and leaves with only legitimate rows received extreme values. Both are fixed for every strategy.
 
+This table covers LightGBM only. [The imbalance matrix](imbalance_matrix.md) repeats the comparison for six models and six strategies. The best strategy depends on the model: a single tree and a random forest need help with the imbalance, while boosted trees, logistic regression and the network are as good or better without it.
+
 ## 5. Feature selection
 
 A feature is a candidate for removal only if the model never gains from it and shuffling it does not lower AP. We then retrain without the candidates and accept the change if AP falls by less than 0.002.

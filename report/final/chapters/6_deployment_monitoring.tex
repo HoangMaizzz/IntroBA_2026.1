@@ -1,0 +1,79 @@
+\chapter{Deployment and Monitoring}
+
+\section{Architecture and Analyst Console}
+The system has two parts that share one saved model release (\cref{fig:architecture}). A FastAPI service scores payments, and a Streamlit console lets analysts work with the results. An automated test checks that the service returns the same scores as the offline pipeline, so the results in this report also hold for the live system.
+
+\begin{figure}[!ht]
+\centering\includegraphics[width=\linewidth]{architecture}
+\caption{System architecture. The upper row runs offline; the lower row handles payments and feeds confirmed labels back.}
+\label{fig:architecture}
+\end{figure}
+
+The endpoint \code{POST /predict} receives one payment and returns the probability, the decision, the reasons and the expected loss. In 500 sequential in-process requests on a 4-core cloud machine, the median response took 71 ms and the 95th percentile 88 ms, fast enough to answer during checkout. The console runs for free on Streamlit Community Cloud at \url{https://introba-fraud-detection.streamlit.app}. After 12 hours without visitors the app sleeps, and the first visitor has to press the wake button.
+
+The overview page replays real test payments and shows each decision live (\cref{fig:overview}). Analysts work in the review queue (\cref{fig:queue}). The case that has waited longest is on top, the order recommended in \cref{sec:staffing}. Each case shows its waiting time, its main reasons and its expected loss, which is probability times amount plus fee, so the analyst sees what is at stake. For a short-staffed shift, the list can switch to the highest probability first. The analyst's answer is stored as a label and can be used to retrain the model. A third page lets the user change any detail of a payment and see the score respond (\cref{fig:try}).
+
+\begin{figure}[!ht]
+\centering\includegraphics[width=.86\linewidth]{demo_overview}
+\caption{Overview page. Each line is a payment leaving the customer's country and ending in one of three decisions.}
+\label{fig:overview}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering\includegraphics[width=.86\linewidth]{demo_review_queue}
+\caption{Review queue. This cash-out of USD 208,277 has a fraud probability of 1.6\%, just under the block threshold, because of a burst of payments, its type and its size. It is on top because it has waited longest.}
+\label{fig:queue}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering\includegraphics[width=.86\linewidth]{demo_try_payment}
+\caption{``Try a payment'' page, starting from a real test payment that the model holds for review.}
+\label{fig:try}
+\end{figure}
+
+\section{Staffing the Review Queue}\label{sec:staffing}
+A review only helps if someone does it in time, so we simulated the queue hour by hour. An analyst handles 10 cases per hour, costs USD 25 per hour and catches 90\% of the frauds reviewed. A case that waits more than four hours is released without a check, so any fraud in it is lost. All of these are team assumptions.
+
+\begin{figure}[!ht]
+\centering\includegraphics[width=\linewidth]{staffing}
+\caption{Staffing on validation. The red point is the recommended team.}
+\label{fig:staffing}
+\end{figure}
+
+\textbf{We recommend 27 analysts per hour, first in, first out.} This saves the most, USD 1.116 million after wages over the 60 validation hours, and no case waits over four hours (\cref{fig:staffing}). The order itself matters little in such a team. First in, first out leads expected loss by USD 29,000 on validation, about the value of two frauds, and is USD 116 behind on test. We prefer it because it is practically as good, no customer waits behind later cases, and it is easy to follow. In a small team the order does matter: with 13 analysts, taking the highest probability first saves USD 1.08 million against 0.60 million. However, 47\% of cases are then released without a check, so this is a rule for short-staffed shifts and not a target.
+
+The result is most sensitive to speed. If an analyst handles only 6 cases per hour, savings fall to USD 0.75 million, because 27\% of cases then come too late. Accuracy matters less: savings range from USD 0.98 million at a catch rate of 80\% to 1.25 million at 100\%. A real team should therefore measure handling time first.
+
+\section{Monitoring}\label{sec:monitoring}
+A deployed model loses value when customers or fraudsters change. We followed it through the OOT period in 15 daily windows, with fraud labels arriving one day late. Three things are tracked: drift of nine inputs and of the score, performance, and the queue. Input drift is measured with an Evidently report \cite{evidently} and the population stability index, which compares the share $e_b$ of training payments in each bin $b$ with the new share $o_b$:
+\begin{equation}
+\mathrm{PSI}=\sum_b (o_b-e_b)\ln\frac{o_b}{e_b}.
+\end{equation}
+
+Two corrections avoid false conclusions. First, AP rises with the fraud rate, so the raw value climbs to 0.983 on OOT although the model did not improve. We reweight legitimate payments to the validation fraud rate before comparing. AP then falls slowly: \textbf{0.952 on validation, 0.937 on test and 0.928 on OOT}. Second, two features count a customer's recent payments and fall whenever total traffic falls. We predict that effect from traffic and do not count it as drift.
+
+\Cref{tab:triggers} turns the measurements into four alert levels, each with its own action.
+
+\begin{table}[!ht]
+\centering\small
+\caption{Alert levels and what happened on 15 days}\label{tab:triggers}
+\begin{tabularx}{\linewidth}{@{}l L L r@{}}
+\toprule
+ \textbf{Level} & \textbf{Rule} & \textbf{Action} & \textbf{Days} \\ \midrule
+Retrain & Upper bound of three-day AP below 0.905, which is 95\% of the validation AP & Retrain on confirmed labels, compare in shadow mode & 0 \\
+Investigate & AP below 0.905 but not confirmed; two inputs drift for two days; score PSI above 0.20; or false blocks above 1\% & Check inputs and missed frauds, prepare a candidate & 3 \\
+Operate & Reviews above 5\%, over 10\% of cases late, or a growing backlog & Change staffing or thresholds & 0 \\
+Info or healthy & Only traffic-related changes, or none & None & 12 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+No day asks for retraining. AP dips below the floor on days 11 and 12, but its upper bound stays above, and it recovers (\cref{fig:monitoring}a). The right response is to investigate, not to retrain. No staffing alert fires either, since with 27 analysts no case waits over four hours. We revised the rules after seeing this period, so it cannot prove how they will behave on new data.
+
+\begin{figure}[!ht]
+\centering\includegraphics[width=\linewidth]{monitoring}
+\caption{(a) Rolling AP on the day it becomes known, with the alert level of each day. (b) Drill in which fraudsters move only part of the original amount from day 8, by day of the payments. The dotted line is the retraining floor.}
+\label{fig:monitoring}
+\end{figure}
+
+A quiet month does not show that the alarm works, so we also tested it. The model leans on amount and balance, and the obvious counter-move is to take less money per payment (\cref{fig:monitoring}b). When fraudsters halve their amounts, the retraining alert fires two days later, or one day later for larger cuts. Automatic blocking falls from 96\% to 86\%, while 99\% of frauds are still blocked or reviewed, since device and customer history do not depend on the amount.

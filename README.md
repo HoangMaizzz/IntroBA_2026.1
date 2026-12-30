@@ -142,7 +142,7 @@ See the [data architecture](docs/data_architecture.md) for the Bronze, Silver, G
 │       ├── components/               # Interactive parts in JavaScript: payment map, case list, risk scale
 │       ├── theme.py, theme.css       # Look of the console and chart style
 │       ├── assets/world_map.json     # Country outlines from Natural Earth (public domain)
-│       └── explain.py                # SHAP → plain-English reasons, priority bands, SLA/age helpers (unit-tested)
+│       └── explain.py                # SHAP → plain-English reasons, expected-loss levels, SLA/age helpers (unit-tested)
 ├── docs/
 │   ├── data_dictionary.{md,xlsx}     # Module 1
 │   ├── eda_report.md                 # Module 2
@@ -151,8 +151,8 @@ See the [data architecture](docs/data_architecture.md) for the Bronze, Silver, G
 │   ├── modeling_report.md            # Module 5
 │   ├── monitoring_report.md          # Module 7
 │   ├── requirements_coverage.md      # Brief, requirement by requirement
-│   ├── final_report.tex              # Module 8 (LaTeX final technical & business report)
-│   └── presentation_slide_outline.md # Module 8 (12-slide presentation blueprint)
+│   ├── final_report.tex              # Older draft; the current report is report/final/main.tex
+│   └── presentation_slide_outline.md # Older draft of the slides
 ├── notebooks/
 │   └── 01_eda.ipynb                  # EDA of the original PaySim columns, with outputs
 ├── reports/
@@ -176,7 +176,7 @@ See the [data architecture](docs/data_architecture.md) for the Bronze, Silver, G
 | 1. Business understanding, synthetic data, data dictionary | `src/data/generate_synthetic.py`, `src/data/build_data_dictionary.py`, `docs/data_dictionary.*` |
 | 2. EDA | `src/eda/run_eda.py`, `docs/eda_report.md` |
 | 3. Cleaning and split | `src/data/clean.py`, `docs/cleaning_report.md` |
-| 4. Feature engineering and imbalance | `src/features/build_features.py`, `src/features/imbalance_benchmark.py`, `docs/feature_engineering_report.md` |
+| 4. Feature engineering and imbalance | `src/features/build_features.py`, `src/features/imbalance_benchmark.py`, `docs/feature_engineering_report.md`, `src/models/imbalance_matrix.py`, `docs/imbalance_matrix.md` |
 | 5. Modeling | `src/models/train_classical.py`, `train_dl.py`, `evaluate_and_explain.py`, `benchmark_replay.py`, `threshold_exchange.py`, `docs/modeling_report.md` |
 | 6. Deployment | `app/`, `Dockerfile`, `docker-compose.yml` |
 | 7. Monitoring | `src/monitoring/run_oot_monitoring.py`, `docs/monitoring_report.md` |
@@ -186,10 +186,11 @@ See the [data architecture](docs/data_architecture.md) for the Bronze, Silver, G
 - **Module 1 (Business Understanding, Synthetic Data & Data Dictionary):** Complete. 6,362,620 payments with 19 synthetic columns for 472,067 customers. The label is read only when attacks are placed. The synthetic columns alone reach ROC-AUC 0.906 on test ([design](docs/synthetic_data_design.md), [leakage report](reports/leakage_multivariate.json)).
 - **Module 2 (Exploratory Data Analysis):** Complete. Fraud by type, channel, device, location and time, hypothesis tests, RFM, and a log of 12 findings.
 - **Module 3 (Data Cleaning & Split):** Complete. No missing values left, no fraud row lost, time-based split.
-- **Module 4 (Feature Engineering & Imbalance):** Complete. 49 features known before approval, four imbalance strategies compared.
+- **Module 4 (Feature Engineering & Imbalance):** Complete. 49 features known before approval, six imbalance strategies compared on six models (34 of 36 cells, `docs/imbalance_matrix.md`).
 - **Module 5 (Modeling):** Complete. Test AP is 0.940 for the deployed blend, 0.939 for LightGBM, 0.930 for XGBoost, 0.891 for the network, 0.845 for Random Forest and 0.626 for Logistic Regression. Includes calibration, cost thresholds, SHAP, cost-sensitive learning and an ablation of the cost assumptions.
   - **Main optimisation:** the block threshold moved from 70% to 2%. Compared with 70% on the 17 days after validation, fraud that depends on an analyst falls by 88%, from USD 205 million to USD 24.6 million. The price is 951 more legitimate payments blocked, 0.06% of the total. It is [measured with labels and amounts only](docs/modeling_report.md#10-threshold-optimisation-measured-on-the-data).
+  - **Check with the imbalance matrix:** 25 single models and blends built from its best settings. None is clearly cheaper than the deployed blend on validation, so it [stays](docs/modeling_report.md#would-a-setting-from-the-imbalance-matrix-do-better).
   - **Extension:** an [adaptive threshold](docs/modeling_report.md#11-extension-an-adaptive-threshold) chosen again each day. In a replay it lowers that figure to USD 11.2 million for 806 more wrong blocks, if labels arrive within a day. The deployed threshold stays fixed.
 - **Module 6 (Containerized Deployment — FastAPI + Streamlit):** Complete — local Docker Compose serving `XGBoost` + `TabularResNet ONNX` + SQLite review queue.
 - **Module 7 (Model Monitoring):** Complete — 15 out-of-time windows with the deployed model, drift corrected for traffic, AP compared at equal fraud rates, a tested retraining rule and an Evidently report ([monitoring report](docs/monitoring_report.md)).
-- **Module 8 (Risk Policy & Final Report):** In progress — [decision memo](docs/decision_memo.md) and [pilot plan](docs/pilot_ab.md) are ready. The LaTeX report and the slide outline still carry older numbers and need an update before submission.
+- **Module 8 (Risk Policy & Final Report):** In progress — [decision memo](docs/decision_memo.md) and [pilot plan](docs/pilot_ab.md) are ready. The current LaTeX report is in [report/final](report/final/main.tex); compile `main.tex` with pdfLaTeX. Names and student IDs are left out here. `docs/final_report.tex`, `report/sections/` and the slide outline are older drafts.

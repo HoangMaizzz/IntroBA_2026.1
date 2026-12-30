@@ -1,0 +1,32 @@
+% Final report, Business Analytics. Compile with pdfLaTeX (the Overleaf default).
+% Cover details (names, student IDs, lecturer): chapters/cover.tex
+\documentclass[a4paper, 12pt]{extreport}
+
+\input{preamble}
+
+\begin{document}
+
+% Cover page
+\input{chapters/cover}
+
+% Table of contents
+\addtocontents{toc}{\protect\vspace{-14pt}}
+{\linespread{.93}\selectfont\tableofcontents}
+\clearpage
+
+% Chapters
+\input{chapters/0_summary}
+\input{chapters/1_business_understanding}
+\input{chapters/2_data_understanding}
+\input{chapters/3_data_preparation}
+\input{chapters/4_modelling}
+\input{chapters/5_decision_policy}
+\input{chapters/6_deployment_monitoring}
+\input{chapters/7_conclusion}
+
+% References and appendix
+\input{chapters/references}
+\appendix
+\input{chapters/appendix}
+
+\end{document}

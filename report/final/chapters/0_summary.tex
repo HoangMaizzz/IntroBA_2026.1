@@ -1,0 +1,26 @@
+\chapter*{Executive Summary}
+\addcontentsline{toc}{chapter}{Executive Summary}
+
+\textbf{Question.} Which incoming payments are likely to be fraudulent, and how should the platform balance blocking fraud against approving legitimate orders?
+
+\textbf{Approach.} We combined 6.36 million PaySim payments with 19 synthetic columns that describe customers, devices and locations. We trained and compared seven models, chose decision thresholds by business cost, deployed the best model as an API with an analyst console, and monitored it on 15 later days.
+
+\medskip
+\noindent\stat{0.940}{average precision on test (random: 0.0007)}\hfill
+\stat{676 / 676}{test frauds blocked or sent to an analyst}\hfill
+\stat{0.97\%}{of test payments need a manual review}\hfill
+\stat{0.05\%}{of legitimate payments wrongly blocked}
+\medskip
+
+\textbf{Main results}
+\begin{itemize}
+\item \textbf{The deployed model is a blend of 80\% XGBoost and 20\% neural network.} It has the lowest validation cost among the seven models. Its lead over XGBoost alone is small.
+\item \textbf{The threshold matters more than the choice between the best models.} Lowering the block threshold from 70\% to 2\% cuts the fraud that depends on a human decision from USD 205 million to USD 25 million over 17 days ($-88\%$). The price is 951 more legitimate payments blocked, out of 1.57 million.
+\item \textbf{An adaptive threshold can cut this further.} Choosing it again each day leaves USD 11 million, with 806 more wrong blocks. It needs labels within 24 hours, so it is tested but not deployed.
+\item \textbf{Customer and device history helps most when bank balances are unknown.} It raises average precision from 0.357 to 0.736 in that case, and from 0.840 to 0.909 otherwise. This gain rests on our own data assumptions.
+\item \textbf{No retraining is needed over the 15 monitored days}, although ranking quality slips from 0.952 to 0.928 at equal fraud rates.
+\end{itemize}
+
+\textbf{Recommendation.} Approve payments below a fraud probability of 0.0245\%, send those up to 2\% to an analyst, and block the rest with a quick way to appeal. Before real use, run the model in shadow mode and measure how much fraud analysts catch and what a wrong block costs. Neither value is known today, and both drive the threshold.
+
+\textbf{How to read the numbers.} All amounts come from a simulator, so every saving is a simulated saving. Live demo: \url{https://introba-fraud-detection.streamlit.app}. Source code: \url{https://github.com/HoangMaizzz/IntroBA_2026.1}.

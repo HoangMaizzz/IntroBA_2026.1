@@ -1,6 +1,6 @@
 """Unit tests for the analyst-console presentation helpers (pure functions, no Streamlit / network)."""
 
-from app.ui.explain import fmt_prob, humanize_factors, model_agreement, priority_for
+from app.ui.explain import fmt_prob, humanize_factors, loss_level, model_agreement, usd
 
 TAKEOVER = {
     "type": "TRANSFER", "amount": 1_450_000, "oldbalanceOrg": 1_485_000, "oldbalanceDest": 0,
@@ -33,11 +33,12 @@ def test_negative_shap_does_not_claim_a_value_property_it_lacks():
     assert "not a risk driver" in out["down"][0]["text"]
 
 
-def test_priority_bands_and_decisions():
-    assert priority_for(150_000, "MANUAL_REVIEW").startswith("P1")
-    assert priority_for(12_000, "MANUAL_REVIEW").startswith("P2")
-    assert priority_for(5, "MANUAL_REVIEW").startswith("P4")
-    assert priority_for(1e6, "AUTO_BLOCK") == "BLOCKED"
+def test_loss_levels():
+    assert [loss_level(v) for v in (150_000, 100_000, 12_000, 1_000, 5)] == [1, 1, 2, 3, 4]
+
+
+def test_usd_does_not_round_a_small_loss_to_zero():
+    assert [usd(v) for v in (0, 0.2, 0.6, 1234.5)] == ["$0", "<$1", "$1", "$1,234"]
 
 
 def test_fmt_prob_is_readable():

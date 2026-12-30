@@ -151,7 +151,7 @@ def run_hypothesis_tests(df: pd.DataFrame, alpha: float = ALPHA) -> Dict[str, An
                 f"{100 * h_b['prob_fraud_gt_legit']:.0f}% of the time. Inside TRANSFER + CASH_OUT the effect is "
                 f"r = {h_b_rails['rank_biserial_r']:+} ({_effect_label_r(h_b_rails['rank_biserial_r'])}), so part of the "
                 "difference comes from fraud only happening in the high-value types. Because each missed fraud costs its amount, "
-                "the review queue should be ordered by expected loss (probability x amount), not by probability alone."
+                "thresholds are chosen by cost in USD and each review case shows its expected loss (probability x amount). The order of the queue is a separate choice, tested in docs/ops_capacity.md."
             ),
         },
         {
