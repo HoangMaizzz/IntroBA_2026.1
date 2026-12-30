@@ -16,6 +16,14 @@ from src.config import COST_CONFIG
 
 
 DEFAULT_DB_PATH = "data/runtime/fraud_ops.db"
+# Same rules as src/ops/queue_sim.py. Ties follow arrival order. "newest" is for history lists.
+QUEUE_ORDERS = {
+    "fifo": "created_at ASC",
+    "prob": "calibrated_prob DESC, created_at ASC",
+    "expected_loss": f"(expected_dollar_risk + calibrated_prob * {COST_CONFIG.chargeback_fee_usd}) DESC, created_at ASC",
+    "newest": "created_at DESC",
+}
+QUEUE_ORDERS["net_value"] = QUEUE_ORDERS["expected_loss"]  # the same order, see docs/ops_capacity.md
 
 
 class FraudOpsStore:
@@ -111,6 +119,7 @@ class FraudOpsStore:
         decision: Optional[str] = "MANUAL_REVIEW",
         disposition: Optional[str] = None,
         limit: int = 100,
+        order: str = "fifo",
     ) -> List[Dict[str, Any]]:
         clauses = []
         params: List[Any] = []
@@ -121,11 +130,8 @@ class FraudOpsStore:
             clauses.append("disposition = ?")
             params.append(disposition)
         where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
-        sql = (
-            f"SELECT * FROM transactions {where_sql} "
-            "ORDER BY (expected_dollar_risk + calibrated_prob * ?) DESC, created_at ASC, tx_id ASC LIMIT ?"
-        )
-        params.extend((COST_CONFIG.chargeback_fee_usd, int(limit)))
+        sql = f"SELECT * FROM transactions {where_sql} ORDER BY {QUEUE_ORDERS[order]}, tx_id ASC LIMIT ?"
+        params.append(int(limit))
         with self._connect() as conn:
             rows = conn.execute(sql, params).fetchall()
 

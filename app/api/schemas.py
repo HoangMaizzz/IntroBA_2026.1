@@ -86,7 +86,6 @@ class PredictResponse(BaseModel):
     tau_block_used: float
     expected_dollar_risk: float
     expected_loss_usd: float
-    priority_score: float
     comparison_scores: Dict[str, float]
     top_risk_factors: List[RiskFactor]
     latency_ms: float
@@ -113,7 +112,6 @@ class QueueItem(BaseModel):
     decision: str
     expected_dollar_risk: float
     expected_loss_usd: float
-    priority_score: float
     waited_hours: float
     sla_breached: bool
     disposition: str

@@ -21,7 +21,7 @@ export default function ({ data, parentElement, setTriggerValue }) {
     b.setAttribute("role", "option");
     b.setAttribute("aria-selected", String(c.id === data.selected));
     const a = el("span", "row"), z = el("span", "row low");
-    a.append(el("b", "", c.amount), el("em", c.level ? `prio ${c.level}` : "prio", c.tag));
+    a.append(el("b", "", c.amount), el("em", c.level ? `tag L${c.level}` : "tag", c.tag));
     const wait = el("span", "wait");
     if (c.pending) {
       const ring = el("i"), text = el("span");

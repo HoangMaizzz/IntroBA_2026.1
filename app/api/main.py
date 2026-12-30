@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 import numpy as np
 from fastapi import FastAPI, HTTPException, Query
@@ -76,8 +76,14 @@ def _require_writable_demo() -> None:
 
 def _decision_fields(row: Dict[str, Any]) -> Dict[str, Any]:
     probability = row.get("calibrated_prob", row.get("calibrated_probability", 0.0))
-    exposure = round(row["expected_dollar_risk"] + COST_CONFIG.chargeback_fee_usd * probability, 2)
-    return {"expected_loss_usd": exposure, "priority_score": exposure}
+    return {"expected_loss_usd": round(row["expected_dollar_risk"] + COST_CONFIG.chargeback_fee_usd * probability, 2)}
+
+
+@lru_cache(maxsize=1)
+def _queue_rule() -> str:
+    """The order that the staffing analysis recommends, so the console and the analysis cannot drift apart."""
+    path = Path("artifacts/ops_policy.json")
+    return json.loads(path.read_text(encoding="utf-8"))["priority_rule"] if path.is_file() else "fifo"
 
 
 @lru_cache(maxsize=1)
@@ -259,8 +265,8 @@ def simulate_batch(
     counts = {"AUTO_APPROVE": 0, "MANUAL_REVIEW": 0, "AUTO_BLOCK": 0}
     for r in batch_out["results"]:
         counts[r["decision"]] += 1
-        # Stagger arrival times over the last 6 hours so queue ages / SLA clocks look like a real shift.
-        store.backdate(r["tx_id"], float(rng.uniform(1.0, 360.0)))
+        # Arrivals over the last two hours: a queue that is worked in arrival order stays inside the 4-hour limit.
+        store.backdate(r["tx_id"], float(rng.uniform(1.0, 120.0)))
     return {"simulated_count": len(records), "decision_counts": counts}
 
 
@@ -277,9 +283,12 @@ def get_queue(
     decision: str = Query(default="MANUAL_REVIEW"),
     disposition: str = Query(default="ALL"),
     limit: int = Query(default=100, ge=1, le=500),
+    order: Optional[Literal["fifo", "prob", "expected_loss", "newest"]] = Query(default=None),
 ) -> List[QueueItem]:
+    """Waiting cases come in the recommended order. Every other list shows the newest payment first."""
     _, store = _get_services()
-    rows = store.list_queue(decision=decision, disposition=disposition, limit=limit)
+    order = order or (_queue_rule() if disposition == "PENDING" else "newest")
+    rows = store.list_queue(decision=decision, disposition=disposition, limit=limit, order=order)
     return [_queue_item(r) for r in rows]
 
 

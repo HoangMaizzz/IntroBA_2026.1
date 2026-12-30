@@ -10,7 +10,7 @@ import streamlit as st
 from app.ui import components
 from app.ui.client import api_get, api_post
 from app.ui.explain import (
-    SLA_HOURS, age_minutes, fmt_age, fmt_prob, humanize_factors, model_agreement, priority_for, usd, usd_short,
+    SLA_HOURS, age_minutes, fmt_age, fmt_prob, humanize_factors, loss_level, model_agreement, usd, usd_short,
 )
 from app.ui.theme import badge, signal_bars, stat_row
 from app.ui.views.shell import header, scoring_model, simulate
@@ -25,6 +25,8 @@ VIEWS = {
     "Blocked": {"decision": "AUTO_BLOCK", "disposition": "ALL"},
     "Passed": {"decision": "AUTO_APPROVE", "disposition": "ALL"},
 }
+# The staffing analysis recommends arrival order. Probability first is better only when the team is too small.
+ORDERS = {"fifo": "Longest wait first", "prob": "Highest probability first"}
 CLOSED = ("CONFIRMED_FRAUD", "FALSE_POSITIVE")
 VERDICT = {"Approve": "AUTO_APPROVE", "Review": "MANUAL_REVIEW", "Block": "AUTO_BLOCK"}
 
@@ -40,15 +42,14 @@ def _type(case: Dict[str, Any]) -> str:
 
 
 def _card(case: Dict[str, Any]) -> Dict[str, Any]:
-    priority = priority_for(case["expected_loss_usd"], case["decision"])
     pending = case["disposition"] == "PENDING"
     reasons = humanize_factors(case["top_risk_factors"], case["payload"])["up"]
     outcome = {"CONFIRMED_FRAUD": "Fraud", "FALSE_POSITIVE": "Legitimate"}.get(case["disposition"])
     return {
         "id": case["tx_id"], "amount": usd(case["amount"]), "type": _type(case), "decision": case["decision"],
         "risk": fmt_prob(case["calibrated_prob"]), "why": ", ".join(r["short"] for r in reasons[:3]) or "Many small signals",
-        "tag": priority.replace(" · ", " ") if pending else outcome or {"AUTO_BLOCK": "Blocked"}.get(case["decision"], "Approved"),
-        "level": priority[:2] if pending else "", "pending": pending, "created": case["created_at"], "sla": SLA_HOURS,
+        "tag": f"Exp. loss {usd_short(case['expected_loss_usd'])}" if pending else outcome or {"AUTO_BLOCK": "Blocked"}.get(case["decision"], "Approved"),
+        "level": loss_level(case["expected_loss_usd"]) if pending else 0, "pending": pending, "created": case["created_at"], "sla": SLA_HOURS,
         "status": fmt_age(age_minutes(case["created_at"])) + " ago",
     }
 
@@ -129,7 +130,7 @@ def _case_file(case: Dict[str, Any], thresholds: Dict[str, Any]) -> None:
     with main, st.container(border=True, key="panel_case"):
         st.html(
             f'<div class="case-head"><div><h2>{usd(case["amount"])}</h2><p>{escape(_type(case))} · {escape(case["tx_id"])} · '
-            f'arrived {fmt_age(minutes)} ago</p></div><div class="end"><h2>{usd(case["expected_loss_usd"])}</h2>'
+            f'arrived {fmt_age(minutes)} ago</p></div><div class="end"><h2>{escape(usd(case["expected_loss_usd"]))}</h2>'
             f'<p title="Probability × (amount + chargeback fee)">expected loss</p></div></div>'
         )
         components.risk_scale(case["calibrated_prob"], tau["tau_review"], tau["tau_block"], key="case_scale")
@@ -155,7 +156,7 @@ def _pick(tx_id: str) -> None:
 
 def render(health: Dict[str, Any]) -> None:
     st.session_state.pop("open_queue", None)
-    header("Review queue", "The costliest risk is on top. Open a case, read why it was held, then block or release it.", health)
+    header("Review queue", "Open a case, read why it was held, then block or release it.", health)
     stats = api_get("/stats")
     waiting, closed = stats["pending_review_count"], stats["confirmed_fraud_count"] + stats["false_positive_count"]
     oldest = age_minutes(stats["oldest_pending_at"]) if stats["oldest_pending_at"] else 0.0
@@ -179,7 +180,13 @@ def render(health: Dict[str, Any]) -> None:
         view = st.segmented_control("Cases to show", list(VIEWS), key="queue_view", label_visibility="collapsed",
                                     required=True, default=None if "queue_view" in st.session_state else "Waiting",
                                     width="stretch")
-        cases: List[Dict[str, Any]] = api_get("/queue", params={**VIEWS[view], "limit": 200})
+        params = {**VIEWS[view], "limit": 200}
+        if view == "Waiting":
+            params["order"] = st.selectbox(
+                "Order", list(ORDERS), format_func=ORDERS.get, key="queue_order",
+                help="With enough analysts, working in arrival order keeps every case inside the time limit. "
+                     "When the team is too small to clear the queue, take the highest probability first. See the Staffing page.")
+        cases: List[Dict[str, Any]] = api_get("/queue", params=params)
         if view == "Decided":
             cases = [c for c in cases if c["disposition"] in CLOSED]
         ids = [c["tx_id"] for c in cases]
