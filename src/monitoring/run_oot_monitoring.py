@@ -163,7 +163,7 @@ def _window_flags(row, prior, sla_hours):
             flags["block_guardrail"] = "Investigate false blocks and tighten the block policy."
     for option, queue in row["queue"].items():
         if (queue["breach_rate"] or 0) > 0.10 or (queue["p95_wait_hours"] or 0) > sla_hours:
-            flags[f"sla_{option}"] = "Escalate staffing or send eligible overflow to OTP."
+            flags[f"sla_{option}"] = "Add analysts. Cases past the limit are released without a check."
         history = [old["queue"][option]["backlog"] for old in prior[-3:]] + [queue["backlog"]]
         if len(history) == 4 and all(a < b for a, b in zip(history, history[1:])):
             flags[f"growing_backlog_{option}"] = "Adjust staffing and admission before the next window."
@@ -238,7 +238,7 @@ def evaluate(root, processed):
     intercept, slope = fit_traffic_line(train["step"], train["prior_tx_count_24h"], volume)
     options = {}
     for name, value in staffing["staffing_options"].items():
-        policy = QueuePolicy(**{k: value[k] for k in ("tau_review", "tau_block", "priority_rule", "n_analysts", "fallback")})
+        policy = QueuePolicy(**{k: value[k] for k in ("tau_review", "tau_block", "priority_rule", "n_analysts")})
         result = simulate_queue(*arrays["oot"], policy, params)
         options[name] = result["timeline"]
     prior_labels = None

@@ -204,7 +204,6 @@ def build_results(arrays, contract, params, seed):
         "cases_per_analyst_hour": (6, 10, 15),
         "analyst_catch_rate": (0.8, 0.9, 1.0),
         "sla_hours": (2, 4, 8),
-        "otp_fraud_stop_rate": (0.5, 0.7, 0.9),
     }
     for key, values in settings.items():
         for value in values:
@@ -213,7 +212,9 @@ def build_results(arrays, contract, params, seed):
             sensitivity.append({"parameter": key, "value": value, **metrics})
 
     options = {}
-    for name, point in (("A", recommendation), ("B", sla_option)):
+    # One option when the best plan also meets the time limit.
+    same = sla_option is not None and all(sla_option[k] == recommendation[k] for k in ("priority_rule", "n_analysts"))
+    for name, point in (("A", recommendation), ("B", None if same else sla_option)):
         if point is None:
             continue
         policy = replace(chosen, priority_rule=point["priority_rule"], n_analysts=point["n_analysts"])
@@ -245,7 +246,6 @@ def build_results(arrays, contract, params, seed):
         "parameters": {
             **asdict(params), **asdict(COST_CONFIG), "seed": seed,
             "tau_review": initial.tau_review, "tau_block": initial.tau_block,
-            "fallback": initial.fallback,
         },
         "baseline": {"description": "approve all transactions except auto-blocks",
                      "cost_usd_by_split": baseline},

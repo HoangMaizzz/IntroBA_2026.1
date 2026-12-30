@@ -290,3 +290,12 @@ def optimize_dual_thresholds(
         analyst_catch_rate=analyst_catch_rate,
         fn_multiplier=fn_multiplier,
     )
+
+
+def paired_difference(new, old, payroll_difference: float, draws: int = 2000, seed: int = RANDOM_SEED) -> dict:
+    """New minus old cost with a 95% Poisson-bootstrap interval over transactions."""
+    values, counts = np.unique(np.round(new - old, 6), return_counts=True)
+    rng = np.random.default_rng(seed)
+    totals = np.array([rng.poisson(counts) @ values for _ in range(draws)]) + payroll_difference
+    low, high = np.percentile(totals, [2.5, 97.5])
+    return {"difference_usd": float((new - old).sum() + payroll_difference), "low": float(low), "high": float(high)}

@@ -40,7 +40,7 @@ def render(health: Dict[str, Any]) -> None:
            "Set the team size and see.", health)
     path = Path("reports/ops_capacity_v3.json")
     if not path.is_file():
-        st.warning("Run the capacity analysis (stage 13) to fill this page.")
+        st.warning("Run the capacity analysis (stage 14) to fill this page.")
         return
     analysis = json.loads(path.read_text(encoding="utf-8"))
     best, options = analysis["recommended"], analysis["staffing_options"]
@@ -50,14 +50,18 @@ def render(health: Dict[str, Any]) -> None:
     def use(option: Dict[str, Any]) -> None:
         st.session_state.update(staff_rule=option["priority_rule"], staff_size=option["n_analysts"])
 
-    notes = {"A": "Saves the most money", "B": f"Keeps the {analysis['parameters']['sla_hours']}-hour limit"}
+    limit = analysis["parameters"]["sla_hours"]
+    notes = {"A": "Saves the most money", "B": f"Keeps the {limit}-hour limit"}
+    if len(options) == 1:
+        notes["A"] = f"Saves the most money and keeps the {limit}-hour limit"
     for box, (name, option) in zip(st.columns(len(options)), options.items()):
         with box, st.container(border=True, key=f"panel_option_{name}"):
             metric = option["metrics"]["val"]
-            st.markdown(f"#### Option {name}: {option['n_analysts']} analysts")
+            title = "Recommended" if len(options) == 1 else f"Option {name}"
+            st.markdown(f"#### {title}: {option['n_analysts']} analysts")
             st.write(f"{notes.get(name, '')}. {ORDERS[option['priority_rule']]}. "
                      f"{metric['sla_breach_rate']:.0%} of cases wait past the limit.")
-            st.button(f"Show option {name}", key=f"use_{name}", on_click=use, args=(option,))
+            st.button(f"Show {title.lower() if len(options) > 1 else 'this team'}", key=f"use_{name}", on_click=use, args=(option,))
 
     a, b = st.columns([1, 2], gap="large")
     rule = a.selectbox("Queue order", list(ORDERS), format_func=ORDERS.get, key="staff_rule")
@@ -67,7 +71,7 @@ def render(health: Dict[str, Any]) -> None:
     stat_row([
         (_money(point["incremental_net_usd_saved"]), "saved by the team, after wages", "Against having no analysts"),
         (_money(point["incremental_net_usd_per_analyst_hour"]), "saved per analyst-hour", f"One hour costs {usd(analysis['parameters']['analyst_hour_cost_usd'])}"),
-        (f"{point['sla_breach_rate']:.0%}", "of cases wait past the limit", "They get a one-time code (OTP) instead"),
+        (f"{point['sla_breach_rate']:.0%}", "of cases wait past the limit", "They are released without a check"),
         (f"{int(point['n_reviewed']):,}", "cases reviewed", f"of {int(point['n_candidates']):,} held"),
     ])
     left, right = st.columns(2, gap="large")
@@ -79,7 +83,7 @@ def render(health: Dict[str, Any]) -> None:
         show(_curve(curve, "sla_breach_rate", size, percent=True), "staff_wait")
 
     timeline = pd.DataFrame(analysis["test_timeline"])
-    section(f"Hour by hour in the test period, with option {next(iter(options))}",
+    section(f"Hour by hour in the test period, with {best['n_analysts']} analysts",
             "Held payments arrive in waves, so the backlog grows during the day and clears overnight.")
     fig = go.Figure()
     fig.add_bar(x=timeline["step"], y=timeline["n_candidates"], name="New cases", marker=dict(color="#cbd5db"),
@@ -93,5 +97,5 @@ def render(health: Dict[str, Any]) -> None:
     p = analysis["parameters"]
     st.caption(
         f"Simulation. Team assumptions: {p['cases_per_analyst_hour']} cases per analyst-hour, analysts catch "
-        f"{p['analyst_catch_rate']:.0%} of fraud, an OTP stops {p['otp_fraud_stop_rate']:.0%}. The cards, curves and figures use "
-        f"validation data. Meeting the time limit costs {usd(analysis['cost_of_sla_usd'] or 0)} more there.".replace("$", "\\$"))
+        f"{p['analyst_catch_rate']:.0%} of fraud. The cards, curves and figures use "
+        "validation data.")

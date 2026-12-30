@@ -418,16 +418,6 @@ BUSINESS_KPIS: List[Dict[str, Any]] = [
         "definition_and_rationale": "Limits how many cases people can check each hour in the queue simulation.",
     },
     {
-        "kpi_or_parameter": "Operations Assumption — One-Time Password (OTP)",
-        "target_or_value": (
-            f"stops {OPS.otp_fraud_stop_rate:.0%} of fraud alone, {OPS.otp_after_review_stop_rate:.0%} of the fraud an analyst "
-            "missed"
-        ),
-        "definition_and_rationale": (
-            "Team assumption. A pilot must measure it before the routing optimiser is used on real payments."
-        ),
-    },
-    {
         "kpi_or_parameter": "Primary Business KPI — Net Financial Loss Avoided",
         "target_or_value": "Maximize vs. Do-Nothing & Legacy Rule Baseline",
         "definition_and_rationale": (

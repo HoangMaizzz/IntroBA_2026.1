@@ -229,7 +229,7 @@ def run_rfm() -> Dict[str, Any]:
         "review_capacity_share": REVIEW_CAPACITY,
         "recommendation": (
             f"Send payments to a recipient seen for the first time with amount above {m5_floor:,.0f} "
-            f"(the train M5 cutoff) to review or step-up OTP. On the validation period this rule flags "
+            f"(the train M5 cutoff) to review. On the validation period this rule flags "
             f"{combo['flagged_share_pct']}% of transactions, has a fraud rate {combo['lift_vs_window']}x the average and "
             f"covers {combo['fraud_count_recall_pct']}% of fraud cases and {combo['fraud_amount_recall_pct']}% of fraud amount. "
             "It is a simple rule for analysts and a check on the model's counterparty features "

@@ -53,7 +53,7 @@ The review capacity in the KPI tree is 5% of transactions.
 
 ## 5. Recommendation
 
-Send payments to a recipient seen for the first time with amount above 2,580,050 (the train M5 cutoff) to review or step-up OTP. On the validation period this rule flags 0.15% of transactions, has a fraud rate 59.45x the average and covers 8.95% of fraud cases and 42.29% of fraud amount. It is a simple rule for analysts and a check on the model's counterparty features (dest_is_new_counterparty, dest_hist_tx_count), not a replacement for the model.
+Send payments to a recipient seen for the first time with amount above 2,580,050 (the train M5 cutoff) to review. On the validation period this rule flags 0.15% of transactions, has a fraud rate 59.45x the average and covers 8.95% of fraud cases and 42.29% of fraud amount. It is a simple rule for analysts and a check on the model's counterparty features (dest_is_new_counterparty, dest_hist_tx_count), not a replacement for the model.
 
 ## 6. Limitations
 
