@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+from math import log10
 from pathlib import Path
+from statistics import mean
 from typing import Any, Dict
 
 import pandas as pd
@@ -43,35 +45,99 @@ def _bars(names: list, values: list, highlight: str | None, text: list, hover: s
     return fig
 
 
+def _pct(tau: float) -> str:
+    return f"{100 * tau:.3g}%"
+
+
+def _cost_lines(frame: pd.DataFrame, lines: Dict[str, tuple], marks: Dict[str, float], y_title: str) -> go.Figure:
+    """Costs against the block threshold, both on a log scale. `marks` are thresholds shown as labelled points."""
+    fig = go.Figure()
+    for column, (name, color, width) in lines.items():
+        fig.add_scatter(x=frame.index, y=frame[column].clip(lower=1), name=name, mode="lines+markers", marker=dict(size=5),
+                        line=dict(color=color, width=width), customdata=[usd(v) for v in frame[column]], hovertemplate="%{customdata}")
+    main = next(iter(lines))
+    for label, tau in marks.items():
+        value = frame.loc[tau, main]
+        fig.add_scatter(x=[tau], y=[value], mode="markers", marker=dict(size=13, color=BLUE if label == "In use" else INK),
+                        showlegend=False, hoverinfo="skip")
+        fig.add_annotation(x=log10(tau), y=log10(value), text=f"<b>{label} {_pct(tau)}</b><br>{usd_short(value)}", showarrow=False,
+                           yshift=30 if label == "In use" or abs(log10(tau / marks["In use"])) > 0.6 else 66, font=dict(color=INK, size=13))
+    fig = style_figure(fig, 360, hovermode="x unified", showlegend=len(lines) > 1)
+    fig.update_layout(hoverlabel=dict(bgcolor="#ffffff", font=dict(color=INK)))
+    fig.update_xaxes(type="log", title_text="Block from this fraud probability", showgrid=False, tickvals=[0.001, 0.005, 0.02, 0.1, 0.7],
+                     ticktext=["0.1%", "0.5%", "2%", "10%", "70%"], hoverformat=".2%")
+    fig.update_yaxes(type="log", title_text=y_title, tickvals=[1e3, 1e4, 1e5, 3e5, 1e6, 3e6, 1e7, 3e7],
+                     ticktext=["$1K", "$10K", "$100K", "$300K", "$1M", "$3M", "$10M", "$30M"])
+    return fig
+
+
 def _threshold_explorer(report: Dict[str, Any]) -> None:
+    costs, used = report["costs"], report["thresholds"]["deployed"]
     section("Where should automatic blocking start?",
-            "A low threshold stops more fraud without a person, but blocks more good customers. Move it to see both sides.")
-    marks = {report["thresholds"][k]: k for k in THRESHOLD_NOTES}
-    period_names = {"test": "Test period", "oot": "Later period"}
-    a, b = st.columns([2.2, 1], vertical_alignment="bottom")
-    tau = a.select_slider("Block from this fraud probability", options=sorted(marks), value=report["thresholds"]["deployed"],
-                          format_func=lambda t: f"{t:.0%} ({THRESHOLD_NOTES[marks[t]]})")
-    period = b.segmented_control("Period", list(period_names), default="test", required=True, format_func=period_names.get)
-    data = report["periods"][period]
-    now, used = data[marks[tau]], data["deployed"]
+            "Block too late and more fraud depends on analysts. Block too early and more good customers are stopped. "
+            "Both cost money, so the best threshold lies in between.")
+    period_names = {"val": "Validation, used to choose", "test": "Test period", "oot": "Later period"}
+    notes = {report["thresholds"][k]: v for k, v in THRESHOLD_NOTES.items()}
+    a, b = st.columns([1, 1.25], vertical_alignment="bottom", gap="large")
+    tau = a.select_slider("Block from this fraud probability", options=[r["threshold"] for r in costs["periods"]["val"]], value=used,
+                          format_func=lambda t: f"{_pct(t)} ({notes[t]})" if t in notes else _pct(t))
+    period = b.segmented_control("Period", list(period_names), default="val", required=True, format_func=period_names.get, width="stretch")
+    a, b = st.columns([1, 1.25], gap="large")
+    catch_all, block_all = costs["analyst_catch_rates"], costs["false_block_costs"]
+    catch = a.segmented_control("Share of reviewed fraud that analysts catch", [0, *catch_all], default=0, width="stretch", required=True,
+                                format_func=lambda c: f"{c:.0%}" if c else "Average")
+    friction = b.segmented_control("Cost of blocking a good customer", [0, *block_all], default=0, width="stretch", required=True,
+                                   format_func=lambda k: f"${k:.0f}" if k else "Average")
+
+    frame = pd.DataFrame(costs["periods"][period]).set_index("threshold")
+    frame["missed"] = frame["approved_fraud_usd"] + (1 - (catch or mean(catch_all))) * frame["reviewed_fraud_usd"]
+    frame["wrong"] = (friction or mean(block_all)) * frame["wrong_blocks"]
+    frame["total"] = frame["missed"] + frame["wrong"] + frame["review_usd"]
+    now, base, best = frame.loc[tau], frame.loc[used], frame["total"].idxmin()
+    gap = now["total"] - base["total"]
     stat_row([
-        (f"{data['frauds'] - now['frauds_left']:,} of {data['frauds']:,}", "frauds blocked with no analyst",
-         "Current setting" if now is used else f"{used['frauds_left'] - now['frauds_left']:+,} against the current setting"),
-        (usd_short(now["fraud_usd_left"]), "of fraud left for analysts to find", "One analyst mistake here is costly"),
-        (f"{now['wrong_blocks']:,}", "good payments blocked by mistake", f"{now['wrong_block_rate']:.3%} of good payments"),
+        (usd(now["total"]), f"total cost when blocking from {_pct(tau)}",
+         "The setting in use" if tau == used else f"{usd(abs(gap))} {'more' if gap > 0 else 'less'} than the {_pct(used)} in use"),
+        (usd(now["missed"]), "of fraud gets through", f"{now['frauds_blocked']:,.0f} of {report['periods'][period]['frauds']:,} frauds blocked with no analyst"),
+        (usd(now["wrong"]), "lost on wrong blocks", f"{now['wrong_blocks']:,.0f} good payments blocked"),
+        (usd(now["review_usd"]), "paid for reviews", f"{now['reviews']:,.0f} payments checked"),
     ])
+
     left, right = st.columns(2, gap="large")
-    order = sorted(marks)
-    names = [f"{t:.0%}" for t in order]
-    for box, title, field, fmt in [
-        (left, "Fraud value left for analysts", "fraud_usd_left", usd_short),
-        (right, "Good payments blocked by mistake", "wrong_blocks", lambda v: f"{v:,}"),
-    ]:
-        with box:
-            values = [data[marks[t]][field] for t in order]
-            st.markdown(f"**{title}**, by block threshold")
-            show(_bars(names, values, f"{tau:.0%}", [fmt(v) for v in values], "Block from %{y}: %{text}<extra></extra>", 230),
-                 f"threshold_{field}")
+    marks = {"In use": used} if tau == used else {"In use": used, "Selected": tau}
+    with left:
+        st.markdown("**Cost of each threshold**")
+        show(_cost_lines(frame, {"total": ("Total cost", BLUE, 3.5), "missed": ("Fraud that gets through", INK, 1.5),
+                                 "wrong": ("Wrong blocks", "#f47230", 1.5), "review_usd": ("Reviews", GREY, 1.5)},
+                         marks, "Cost (log scale)"), "threshold_cost")
+    with right:
+        st.markdown("**Most we could lose by a wrong assumption**")
+        show(_cost_lines(frame, {"worst_regret_usd": ("Worst extra cost", BLUE, 3.5)}, marks, "Worst extra cost (log scale)"),
+             "threshold_regret")
+    if period == "val":
+        near = frame.loc[used, "average_cost_usd"] - frame["average_cost_usd"].min()
+        verdict = (f"Nobody knows the true accuracy of analysts or the true cost of a wrong block, so each threshold is priced under "
+                   f"{len(catch_all) * len(block_all)} combinations. On average, blocking from {_pct(used)} costs {usd(frame.loc[used, 'average_cost_usd'])}. "
+                   f"The cheapest value shown, {_pct(frame['average_cost_usd'].idxmin())}, is only {usd(near)} cheaper. "
+                   f"The first setting, 70%, costs {usd(frame.loc[report['thresholds']['previous_70pct'], 'average_cost_usd'])}. "
+                   f"If you fix one combination, another threshold can win: a low one when wrong blocks are cheap, a high one when analysts never miss.")
+    else:
+        verdict = (f"The threshold was fixed on validation and not changed afterwards. With the assumptions above, the cheapest value shown for this "
+                   f"period is {_pct(best)}, at {usd(frame.loc[best, 'total'])} against {usd(base['total'])} for the {_pct(used)} in use.")
+    st.caption(f"{verdict} The chart on the right takes, for each threshold, the largest extra cost against the best threshold in the "
+               f"same combination.".replace("$", "\\$"))
+    table = frame.reset_index()
+    st.dataframe(
+        pd.DataFrame({
+            "Block from": [f"{_pct(t)} ({notes[t]})" if t in notes else _pct(t) for t in table["threshold"]],
+            "Total cost": table["total"], "Fraud that gets through": table["missed"], "Wrong blocks": table["wrong"],
+            "Reviews": table["review_usd"], "Worst extra cost": table["worst_regret_usd"],
+            "Frauds blocked": table["frauds_blocked"], "Good payments blocked": table["wrong_blocks"],
+        }).style.apply(lambda row: ["background-color: #dcebfb; font-weight: 650" if table["threshold"][row.name] == used else ""] * len(row), axis=1)
+        .format({c: "${:,.0f}" for c in ["Total cost", "Fraud that gets through", "Wrong blocks", "Reviews", "Worst extra cost"]}
+                | {c: "{:,.0f}" for c in ["Frauds blocked", "Good payments blocked"]}),
+        hide_index=True, width="stretch", height=35 * (len(table) + 1) + 3,
+    )
 
 
 def render(health: Dict[str, Any]) -> None:

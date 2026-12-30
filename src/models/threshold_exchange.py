@@ -13,6 +13,8 @@ is lower. This module reports:
 3. a walk-forward run, where the threshold for each day is chosen from labels at least 24 hours old.
 
 The USD 4 saved on each payment that no longer needs a review is left out, which favours high thresholds.
+4. the business cost of each block threshold under the 16 assumptions that chose the deployed one.
+
 Nothing here changes the deployed threshold.
 """
 
@@ -30,13 +32,16 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import precision_recall_curve
 
-from src.config import RANDOM_SEED
+from src.config import COST_CONFIG, RANDOM_SEED
+from src.models.cost_sensitivity import CATCH_RATES as COST_CATCH_RATES, FALSE_BLOCK_COSTS
+from src.models.metrics_and_cost import candidate_thresholds
 
 CLEAN = {"val": "val_clean.parquet", "test": "test_in_regime_clean.parquet", "oot": "oot_drift_stream_clean.parquet"}
 GRID = np.unique(np.r_[0.001, 0.002, 0.005, np.arange(1, 100) / 100])
 RATES = np.geomspace(100, 10_000, 9)
 LABEL_DELAY_HOURS = 24
 LABEL_DELAYS_TESTED = (24, 72, 168)
+COST_THRESHOLDS = (0.001, 0.0025, 0.005, 0.01, 0.05, 0.1, 0.2)
 CATCH_RATES = (0.8, 0.9, 0.95, 0.99, 0.999)
 
 
@@ -54,6 +59,43 @@ def curves(y, score, amount, thresholds=GRID) -> tuple[np.ndarray, np.ndarray]:
 def total(left, wrong, rates=RATES) -> np.ndarray:
     """Rows are thresholds, columns are exchange rates."""
     return np.asarray(left)[:, None] + np.asarray(rates)[None, :] * np.asarray(wrong)[:, None]
+
+
+def cost_parts(y, score, amount, tau_review, thresholds) -> pd.DataFrame:
+    """What each block threshold leads to, before any assumption about analysts or wrong blocks.
+
+    With analysts who catch a share c, and a wrong block that costs k, the cost of a threshold is
+    approved_fraud_usd + (1 - c) * reviewed_fraud_usd + review_usd + k * wrong_blocks, as in evaluate_policy.
+    """
+    y, score, fee = np.asarray(y), np.asarray(score), COST_CONFIG.chargeback_fee_usd
+    fraud, flagged = y == 1, score >= tau_review
+    loss = np.where(fraud, np.asarray(amount) + fee, 0.0)
+    rows = []
+    for tau in thresholds:
+        block = score >= tau
+        review = flagged & ~block
+        rows.append({
+            "threshold": float(tau), "frauds_blocked": int((block & fraud).sum()), "wrong_blocks": int((block & ~fraud).sum()),
+            "reviews": int(review.sum()), "review_usd": float(review.sum() * COST_CONFIG.manual_review_cost_usd),
+            "approved_fraud_usd": float(loss[~flagged & ~block].sum()), "reviewed_fraud_usd": float(loss[review].sum()),
+        })
+    return pd.DataFrame(rows)
+
+
+def cost_by_threshold(y, score, amount, tau_review, thresholds) -> list[dict]:
+    """Cost parts of each threshold, with its average cost and worst regret over the 16 assumptions of
+    `cost_sensitivity.choose_block_threshold`. Regret is measured against every candidate of that rule."""
+    candidates = candidate_thresholds(score, tuple(thresholds))
+    parts = cost_parts(y, score, amount, tau_review, candidates[(candidates >= tau_review) & (candidates <= 1)])
+    catch, friction = (g.ravel() for g in np.meshgrid(COST_CATCH_RATES, FALSE_BLOCK_COSTS, indexing="ij"))
+    column = {name: parts[name].to_numpy()[:, None] for name in parts}
+    cost = (column["approved_fraud_usd"] + (1 - catch) * column["reviewed_fraud_usd"] + column["review_usd"]
+            + friction * column["wrong_blocks"])
+    allowed = parts["wrong_blocks"].to_numpy() / (np.asarray(y) == 0).sum() <= COST_CONFIG.target_max_fpr
+    allowed &= parts["reviews"].to_numpy() / len(y) <= COST_CONFIG.max_review_rate
+    best = cost[allowed].min(axis=0)
+    parts["average_cost_usd"], parts["worst_regret_usd"] = cost.mean(axis=1).round(2), (cost - best).max(axis=1).round(2)
+    return parts[parts["threshold"].isin(thresholds)].to_dict("records")
 
 
 def robust_threshold(left, wrong) -> tuple[float, np.ndarray]:
@@ -180,6 +222,13 @@ def run(root: Path, processed: Path) -> dict:
                 "ratio_to_best": ratio.round(3).tolist(), "worst_ratio": float(ratio.max())}
         report["break_even"][name] = {policy: break_even(part, deployed, policies[policy])
                                       for policy in ("max_f1", "default_50pct", "previous_70pct")}
+    shown = sorted({*COST_THRESHOLDS, *policies.values()})
+    report["costs"] = {
+        "analyst_catch_rates": COST_CATCH_RATES, "false_block_costs": FALSE_BLOCK_COSTS, "tau_review": champion["tau_review"],
+        "periods": {name: cost_by_threshold(part["y"].to_numpy(), part["score"].to_numpy(), part["amount"].to_numpy(),
+                                            champion["tau_review"], shown)
+                    for name, part in periods.items() if name != "test_and_oot"},
+    }
     later = periods["test_and_oot"]
     for policy in ("max_f1", "default_50pct", "previous_70pct"):
         days = [{"day": int(d), **break_even(g, deployed, policies[policy], draws=0)} for d, g in later.groupby("day")]
