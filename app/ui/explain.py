@@ -75,14 +75,6 @@ def fmt_age(minutes: float) -> str:
     return f"{h}h {m:02d}m" if h else f"{m}m"
 
 
-def sla_label(minutes: float) -> str:
-    if minutes >= SLA_HOURS * 60:
-        return "🔴 SLA breached"
-    if minutes >= SLA_HOURS * 60 * 0.75:
-        return "🟠 SLA at risk"
-    return "🟢 Within SLA"
-
-
 def _num(payload: Dict[str, Any], key: str, default: float = 0.0) -> float:
     try:
         v = payload.get(key, default)

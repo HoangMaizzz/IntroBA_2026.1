@@ -44,3 +44,32 @@ def test_page_draws_with_payments(api, name):
         assert api.post("/simulate_batch", params={"n": 40}).status_code == 200
     page = AppTest.from_function(_page, args=(name,), default_timeout=60).run()
     assert not page.exception
+
+
+@pytest.mark.parametrize(("story", "outcome", "decision"), [
+    ("Honest customer travelling", "Handled automatically: approved", "AUTO_APPROVE"),
+    ("Stolen login empties the account", "Handled automatically: blocked", "AUTO_BLOCK"),
+    ("real:MANUAL_REVIEW", "Needs a person: added to the review queue", "MANUAL_REVIEW"),
+])
+def test_sent_payment_says_who_handles_it_and_reaches_the_queue(api, story, outcome, decision):
+    page = AppTest.from_function(_page, args=("simulator",), default_timeout=60)
+    page.session_state["try_start"] = story
+    page.run()
+    next(b for b in page.button if b.label == "Send this payment").click().run()
+    assert not page.exception
+    assert any(outcome in str(h.proto) for h in page.get("html"))
+    sent = page.session_state["sent"]["id"]
+
+    logged = api.get("/queue", params={"decision": decision, "limit": 500}).json()
+    assert sent in [c["tx_id"] for c in logged]
+    waiting = api.get("/queue", params={"decision": "MANUAL_REVIEW", "disposition": "PENDING", "order": "fifo", "limit": 500}).json()
+    # Newest arrival, so last in a first in, first out queue. Automatic decisions never wait for a person.
+    assert (sent in [c["tx_id"] for c in waiting]) == (decision == "MANUAL_REVIEW")
+    if decision == "MANUAL_REVIEW":
+        assert waiting[-1]["tx_id"] == sent
+
+    review = AppTest.from_function(_page, args=("review",), default_timeout=60)
+    review.session_state["case_id"], review.session_state["sent_ids"] = sent, [sent]
+    review.run()
+    assert not review.exception
+    assert review.session_state["case_id"] == sent

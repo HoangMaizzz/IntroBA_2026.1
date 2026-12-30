@@ -41,22 +41,23 @@ def header(title: str, lead: str, health: Dict[str, Any]) -> None:
     with right:
         # The keep-awake check of the live demo looks for the words "Scoring API online".
         st.html(f'<div class="online"><i></i>Scoring API online · {health["total_features"]} signals</div>')
-        with st.popover("Demo controls", icon=":material/tune:", width="stretch"):
+        with st.popover("Demo controls", width="stretch"):
             model = st.selectbox(
                 "Model for new payments", MODEL_KEYS, format_func=lambda k: MODEL_LABELS[k],
                 index=MODEL_KEYS.index(scoring_model(health)),
-                help="Cases already in the queue keep the model that scored them.",
             )
+            st.caption("Cases already in the queue keep the model that scored them.")
             st.session_state["scoring_model"] = model
             n = st.slider("Payments to send", 10, 100, 30, step=10)
-            if st.button("Send new payments", icon=":material/send:", width="stretch", type="primary"):
+            if st.button("Send new payments", width="stretch", type="primary"):
                 simulate(n, model)
                 st.rerun()
-            if st.button("Clear and start again", icon=":material/restart_alt:", width="stretch",
+            if st.button("Clear and start again", width="stretch",
                          help="Removes every payment and decision, then sends 60 new payments."):
                 api_post("/admin/reset_demo")
                 simulate(60, model)
-                st.session_state.pop("case_id", None)
+                for gone in ("case_id", "sent", "sent_ids"):
+                    st.session_state.pop(gone, None)
                 st.rerun()
             st.caption(
                 f"Payments come from the test period, with extra risky ones so there is something to review. "

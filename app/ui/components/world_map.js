@@ -1,8 +1,8 @@
 const NS = "http://www.w3.org/2000/svg";
 const GATES = [
-  ["AUTO_APPROVE", "Approved", "✓", "No friction for the customer"],
-  ["MANUAL_REVIEW", "To an analyst", "!", "Held until a person decides"],
-  ["AUTO_BLOCK", "Blocked", "✕", "Declined on the spot"],
+  ["AUTO_APPROVE", "Approved", "No friction for the customer"],
+  ["MANUAL_REVIEW", "To an analyst", "Held until a person decides"],
+  ["AUTO_BLOCK", "Blocked", "Declined on the spot"],
 ];
 const COLOR = { AUTO_APPROVE: "#2fb878", MANUAL_REVIEW: "#f2ae2b", AUTO_BLOCK: "#ee5a59" };
 const usd = (v) => "$" + Math.round(v).toLocaleString("en-US");
@@ -88,13 +88,13 @@ function flow(root, d, pick) {
 
   const count = {}, box = {};
   let only = null, i = 0, timer = 0, paused = false;
-  for (const [key, name, icon, note] of GATES) {
+  for (const [key, name, note] of GATES) {
     const g = el("button", `gate ${key}`);
     g.type = "button";
     g.setAttribute("aria-pressed", "false");
     g.title = `Show only: ${name.toLowerCase()}`;
     const head = el("span", "name");
-    head.append(el("i", "", icon), document.createTextNode(name));
+    head.append(el("i"), document.createTextNode(name));
     count[key] = el("b", "", "0");
     g.append(head, count[key], el("small", "", note));
     g.onclick = () => {

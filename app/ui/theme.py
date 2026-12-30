@@ -15,9 +15,9 @@ import streamlit as st
 
 INK, MUTED, LINE, BLUE, GREY = "#17212b", "#5a6772", "#e3e8eb", "#257de0", "#b4bec6"
 DECISIONS: Dict[str, Dict[str, str]] = {
-    "AUTO_APPROVE": {"label": "Approved", "color": "#12a05c", "cls": "approve", "icon": "✓"},
-    "MANUAL_REVIEW": {"label": "To an analyst", "color": "#f0a30a", "cls": "review", "icon": "!"},
-    "AUTO_BLOCK": {"label": "Blocked", "color": "#dc3c3d", "cls": "block", "icon": "✕"},
+    "AUTO_APPROVE": {"label": "Approved", "color": "#12a05c", "cls": "approve"},
+    "MANUAL_REVIEW": {"label": "To an analyst", "color": "#f0a30a", "cls": "review"},
+    "AUTO_BLOCK": {"label": "Blocked", "color": "#dc3c3d", "cls": "block"},
 }
 
 
@@ -27,7 +27,7 @@ def inject_css() -> None:
 
 def badge(decision: str, label: str | None = None) -> str:
     d = DECISIONS[decision]
-    return f'<span class="badge {d["cls"]}"><i>{d["icon"]}</i>{escape(label or d["label"])}</span>'
+    return f'<span class="badge {d["cls"]}"><i></i>{escape(label or d["label"])}</span>'
 
 
 def stat_row(stats: Iterable[Tuple[str, str, str]]) -> None:
@@ -56,7 +56,7 @@ def signal_bars(reasons: Dict[str, List[Dict[str, Any]]]) -> str:
             f'<li style="--w:{width:.1f}%;--d:{i * 70}ms"><span>{escape(r["text"])}</span>'
             f'<div class="track {side}" title="{r["impact"]:+.2f} log-odds"><i></i></div></li>'
         )
-    return ('<div class="signals-key"><span>← lowers risk</span><span>raises risk →</span></div>'
+    return ('<div class="signals-key"><span>lowers risk</span><span>raises risk</span></div>'
             f'<ul class="signals">{"".join(out)}</ul>')
 
 

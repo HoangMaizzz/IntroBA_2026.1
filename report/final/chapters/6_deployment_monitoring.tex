@@ -11,7 +11,7 @@ The system has two parts that share one saved model release (\cref{fig:architect
 
 The endpoint \code{POST /predict} receives one payment and returns the probability, the decision, the reasons and the expected loss. In 500 sequential in-process requests on a 4-core cloud machine, the median response took 71 ms and the 95th percentile 88 ms, fast enough to answer during checkout. The console runs for free on Streamlit Community Cloud at \url{https://introba-fraud-detection.streamlit.app}. After 12 hours without visitors the app sleeps, and the first visitor has to press the wake button.
 
-The overview page replays real test payments and shows each decision live (\cref{fig:overview}). Analysts work in the review queue (\cref{fig:queue}). The case that has waited longest is on top, the order recommended in \cref{sec:staffing}. Each case shows its waiting time, its main reasons and its expected loss, which is probability times amount plus fee, so the analyst sees what is at stake. For a short-staffed shift, the list can switch to the highest probability first. The analyst's answer is stored as a label and can be used to retrain the model. A third page lets the user change any detail of a payment and see the score respond (\cref{fig:try}).
+The overview page replays real test payments and shows each decision live (\cref{fig:overview}). Analysts work in the review queue (\cref{fig:queue}). The case that has waited longest is on top, the order recommended in \cref{sec:staffing}. Each case shows its waiting time, its main reasons and its expected loss, which is probability times amount plus fee, so the analyst sees what is at stake. For a short-staffed shift, the list can switch to the highest probability first. The analyst's answer is stored as a label and can be used to retrain the model. A third page lets the user change any detail of a payment and see the score respond (\cref{fig:try}). When the payment is sent, the page says whether the system handled it alone or a person has to decide. A held payment joins the end of the review queue.
 
 \begin{figure}[!ht]
 \centering\includegraphics[width=.86\linewidth]{demo_overview}
@@ -27,7 +27,7 @@ The overview page replays real test payments and shows each decision live (\cref
 
 \begin{figure}[!ht]
 \centering\includegraphics[width=.86\linewidth]{demo_try_payment}
-\caption{``Try a payment'' page, starting from a real test payment that the model holds for review.}
+\caption{``Try a payment'' page, after sending a real test payment that the model holds for review.}
 \label{fig:try}
 \end{figure}
 

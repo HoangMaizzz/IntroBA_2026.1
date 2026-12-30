@@ -15,7 +15,7 @@
 .gate[aria-pressed=true]{border-color:#eef2f4}
 button:focus-visible{outline:2px solid #6aabf1;outline-offset:2px}
 .gate .name{display:flex;align-items:center;gap:8px;font-weight:650;font-size:15px}
-.gate i{font-style:normal;font-weight:800;font-size:11px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;color:#151d25}
+.gate i{font-style:normal;width:11px;height:11px;border-radius:50%}
 .gate b{font-size:38px;font-weight:700;line-height:1.12;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .gate small{color:#a9b6c0;font-size:13px}
 .AUTO_APPROVE i{background:#2fb878}.MANUAL_REVIEW i{background:#f2ae2b}.AUTO_BLOCK i{background:#ee5a59}
