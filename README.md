@@ -176,7 +176,7 @@ See the [data architecture](docs/data_architecture.md) for the Bronze, Silver, G
 | 1. Business understanding, synthetic data, data dictionary | `src/data/generate_synthetic.py`, `src/data/build_data_dictionary.py`, `docs/data_dictionary.*` |
 | 2. EDA | `src/eda/run_eda.py`, `docs/eda_report.md` |
 | 3. Cleaning and split | `src/data/clean.py`, `docs/cleaning_report.md` |
-| 4. Feature engineering and imbalance | `src/features/build_features.py`, `src/features/imbalance_benchmark.py`, `docs/feature_engineering_report.md` |
+| 4. Feature engineering and imbalance | `src/features/build_features.py`, `src/features/imbalance_benchmark.py`, `docs/feature_engineering_report.md`, `src/models/imbalance_matrix.py`, `docs/imbalance_matrix.md` |
 | 5. Modeling | `src/models/train_classical.py`, `train_dl.py`, `evaluate_and_explain.py`, `benchmark_replay.py`, `threshold_exchange.py`, `docs/modeling_report.md` |
 | 6. Deployment | `app/`, `Dockerfile`, `docker-compose.yml` |
 | 7. Monitoring | `src/monitoring/run_oot_monitoring.py`, `docs/monitoring_report.md` |
