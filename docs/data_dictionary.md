@@ -65,5 +65,4 @@ Total Columns: **30** (11 Base Kaggle PaySim + 19 Synthetic / Derived Contextual
 | Cost Matrix — False Decline Friction (FP Auto-Block) | $15.00 / blocked legit order | Lost margin and customer churn/insult cost from incorrectly auto-blocking a legitimate buyer. |
 | Operations KPI — Net USD Saved per Analyst-Hour | Maximize on validation | Net savings against no analysts, divided by paid analyst hours. It shows whether one more analyst pays off. |
 | Operations Assumption — Analyst Capacity | 10 cases per hour at $25.00 per hour, decision within 4 hours | Limits how many cases people can check each hour in the queue simulation. |
-| Operations Assumption — One-Time Password (OTP) | stops 70% of fraud alone, 35% of the fraud an analyst missed | Team assumption. A pilot must measure it before the routing optimiser is used on real payments. |
 | Primary Business KPI — Net Financial Loss Avoided | Maximize vs. Do-Nothing & Legacy Rule Baseline | Total fraud dollar exposure prevented minus review and false-decline friction costs. |

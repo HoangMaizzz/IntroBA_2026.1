@@ -16,7 +16,7 @@ from app.ui.views.shell import header
 
 LEVELS = {
     "healthy": ("✓", "Healthy", "Nothing to do"), "info": ("i", "For information", "A known, harmless change"),
-    "operate": ("!", "Operations", "Change staffing or routing"), "investigate": ("?", "Investigate", "Someone should look"),
+    "operate": ("!", "Operations", "Change staffing or thresholds"), "investigate": ("?", "Investigate", "Someone should look"),
     "retrain": ("↻", "Retrain", "Train the model again"),
 }
 FEATURES = {
@@ -152,5 +152,5 @@ def render(health: Dict[str, Any]) -> None:
             "Day": i, "Payments": x["rows"], "Level": LEVELS[x["level"]][1], "Score PSI": x["score_psi"],
             "Review rate": x["review_rate"], "Rolling AP": frame.iloc[i - 1, 0], "Recall": frame.iloc[i - 1, 1],
             "Precision": frame.iloc[i - 1, 2], "Actions": " ".join(x["triggers"].values()) or "None",
-            **{f"Option {k} past limit": v["breach_rate"] for k, v in x["queue"].items()},
+            **{("Cases past limit" if len(x["queue"]) == 1 else f"Option {k} past limit"): v["breach_rate"] for k, v in x["queue"].items()},
         } for i, x in enumerate(windows, 1)]), hide_index=True, width="stretch")

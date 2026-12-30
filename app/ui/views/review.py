@@ -17,7 +17,7 @@ from app.ui.views.shell import header, scoring_model, simulate
 
 FRAUD_REASONS = ["Account takeover", "Card testing / velocity", "New account / synthetic identity",
                  "Cross-border mismatch", "Other fraud"]
-LEGIT_REASONS = ["Customer verified (call / OTP)", "Known device & normal pattern",
+LEGIT_REASONS = ["Customer verified by phone", "Known device & normal pattern",
                  "Travel / cross-border confirmed", "Other legitimate"]
 VIEWS = {
     "Waiting": {"decision": "MANUAL_REVIEW", "disposition": "PENDING"},

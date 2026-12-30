@@ -25,7 +25,6 @@ from app.api.schemas import (
 )
 from app.api.store import FraudOpsStore
 from src.config import COST_CONFIG, OpsConfig
-from src.ops.optimal_routing import recommend
 
 _predictor: Optional[FraudPredictor] = None
 _store: Optional[FraudOpsStore] = None
@@ -81,31 +80,11 @@ def _decision_fields(row: Dict[str, Any]) -> Dict[str, Any]:
     return {"expected_loss_usd": exposure, "priority_score": exposure}
 
 
-def _suggested_route(pred, model_name: str, probability: float, decision: str,
-                     tau_review: Optional[float], tau_block: Optional[float], amount: float) -> Optional[str]:
-    """Cheapest expected action from the routing optimiser. Advice only: `decision` stays as deployed.
-
-    The routing policy was fitted to the champion at its own thresholds, so it is silent for anything else.
-    """
-    policy, default = _routing_policy(), pred.thresholds[model_name]
-    changed = any(given is not None and float(given) != float(default[key])
-                  for key, given in (("tau_review", tau_review), ("tau_block", tau_block)))
-    if not policy or changed or model_name != pred.selection_meta["champion_model_key"]:
-        return None
-    return recommend(probability, amount, decision != "AUTO_APPROVE", decision == "AUTO_BLOCK", policy)
-
-
 @lru_cache(maxsize=1)
 def _demo_payments() -> List[Dict[str, Any]]:
     """Payments of the test period, saved by scripts/make_serving_examples.py."""
     cases = json.loads(Path("artifacts/demo_transactions.json").read_text(encoding="utf-8"))
     return [case["transaction"] for case in cases]
-
-
-@lru_cache(maxsize=1)
-def _routing_policy() -> Dict[str, Any]:
-    path = Path("artifacts/routing_policy.json")
-    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
 
 def _queue_item(row: Dict[str, Any]) -> QueueItem:
@@ -198,9 +177,7 @@ def predict(req: PredictRequest) -> PredictResponse:
             top_risk_factors=res["top_risk_factors"],
             comparison_scores=res["comparison_scores"],
         )
-    route = _suggested_route(pred, res["model_name"], res["calibrated_probability"], res["decision"],
-                             req.tau_review, req.tau_block, payload["amount"])
-    return PredictResponse(tx_id=tx_id, **res, **_decision_fields(res), suggested_route=route)
+    return PredictResponse(tx_id=tx_id, **res, **_decision_fields(res))
 
 
 @app.post("/predict_batch")
@@ -248,8 +225,6 @@ def predict_batch(req: BatchPredictRequest) -> Dict[str, Any]:
             "decision": decision,
             "expected_dollar_risk": exp_risk,
             **_decision_fields({"calibrated_probability": cal_p, "expected_dollar_risk": exp_risk}),
-            "suggested_route": _suggested_route(
-                pred, model_name, round(cal_p, 6), decision, t_rev, t_blk, float(rec["amount"])),
             "comparison_scores": comp,
             "top_risk_factors": factors,
             "history_available": has_velocity_history(rec),

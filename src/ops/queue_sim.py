@@ -19,7 +19,6 @@ class QueuePolicy:
     tau_block: float
     priority_rule: str
     n_analysts: int
-    fallback: str = "STEP_UP_OTP"
 
     def __post_init__(self):
         if not 0 <= self.tau_review <= self.tau_block <= 1:
@@ -28,8 +27,6 @@ class QueuePolicy:
             raise ValueError(f"Unknown priority rule: {self.priority_rule}.")
         if not isinstance(self.n_analysts, (int, np.integer)) or self.n_analysts < 0:
             raise ValueError("n_analysts must be a nonnegative integer.")
-        if self.fallback not in ("STEP_UP_OTP", "approve"):
-            raise ValueError(f"Unknown SLA fallback: {self.fallback}.")
 
 
 def _inputs(step, amount, y, p):
@@ -61,8 +58,8 @@ def simulate_queue(step, amount, y, p, policy, params=OpsConfig(), seed=RANDOM_S
     """Evaluate a queue through the last observed hour, leaving pending cases open.
 
     In hour t, enqueue all arrivals, expire cases waiting strictly longer than
-    the SLA, then use that hour's capacity. Ties preserve arrival order. A
-    fraud left pending at the cutoff earns no savings. Hours without arrivals
+    the SLA, then use that hour's capacity. An expired case is released without
+    a check, so a fraud in it is lost. Ties preserve arrival order. A fraud left pending at the cutoff earns no savings. Hours without arrivals
     between the first and last observation still have staffed capacity.
 
     `drain` keeps the desk open after the last arrival until every case is
@@ -75,9 +72,8 @@ def simulate_queue(step, amount, y, p, policy, params=OpsConfig(), seed=RANDOM_S
         or not isinstance(params.sla_hours, (int, np.integer))
         or min(params.cases_per_analyst_hour, params.sla_hours) < 0
         or not 0 <= params.analyst_catch_rate <= 1
-        or not 0 <= params.otp_fraud_stop_rate <= 1
-        or not np.isfinite([params.analyst_hour_cost_usd, params.otp_friction_usd]).all()
-        or min(params.analyst_hour_cost_usd, params.otp_friction_usd) < 0
+        or not np.isfinite(params.analyst_hour_cost_usd)
+        or params.analyst_hour_cost_usd < 0
     ):
         raise ValueError("Invalid operations assumptions.")
     step, amount, fraud, probability = _inputs(step, amount, y, p)
@@ -94,12 +90,11 @@ def simulate_queue(step, amount, y, p, policy, params=OpsConfig(), seed=RANDOM_S
     if stochastic:
         random = np.random.default_rng(seed)
         catches = random.random(candidates.size) < params.analyst_catch_rate
-        otp_stops = random.random(candidates.size) < params.otp_fraud_stop_rate
     else:
-        catches, otp_stops = None, None
+        catches = None
     stopped = (blocked & fraud).astype(float)
-    review_mask, otp_mask = np.zeros(step.size, dtype=bool), np.zeros(step.size, dtype=bool)
-    gross = {"auto_block": float(loss[blocked & fraud].sum()), "analyst": 0.0, "otp": 0.0}
+    review_mask = np.zeros(step.size, dtype=bool)
+    gross = {"auto_block": float(loss[blocked & fraud].sum()), "analyst": 0.0}
     fp_block = int(np.count_nonzero(blocked & ~fraud))
     fp_loss = fp_block * COST_CONFIG.false_decline_friction_cost_usd
     baseline_cost = float(loss[fraud & ~blocked].sum() + fp_loss)
@@ -107,7 +102,7 @@ def simulate_queue(step, amount, y, p, policy, params=OpsConfig(), seed=RANDOM_S
     pending = np.zeros(candidates.size, dtype=bool)
     ordered, ranked = deque(), []
     waits, timeline = [], []
-    cursor = backlog = reviewed = expired = otp_legit = 0
+    cursor = backlog = reviewed = expired = 0
     capacity = policy.n_analysts * params.cases_per_analyst_hour
     first, last = int(step.min()), int(step.max())
     if drain:
@@ -124,8 +119,8 @@ def simulate_queue(step, amount, y, p, policy, params=OpsConfig(), seed=RANDOM_S
         backlog += newly_queued
 
         waited_this_hour = []
-        expired_this_hour = otp_fraud_count = 0
-        otp_fraud_amount = 0.0
+        expired_this_hour = released_fraud_count = 0
+        released_fraud_amount = 0.0
         while ordered:
             case = ordered[0]
             if not pending[case]:
@@ -139,15 +134,9 @@ def simulate_queue(step, amount, y, p, policy, params=OpsConfig(), seed=RANDOM_S
             waited_this_hour.append(waited)
             expired_this_hour += 1
             index = candidates[case]
-            if policy.fallback == "STEP_UP_OTP":
-                otp_mask[index] = True
-                if fraud[index]:
-                    otp_fraud_count += 1
-                    otp_fraud_amount += float(amount[index])
-                    stopped[index] = otp_stops[case] if stochastic else params.otp_fraud_stop_rate
-                    gross["otp"] += stopped[index] * loss[index]
-                else:
-                    otp_legit += 1
+            if fraud[index]:
+                released_fraud_count += 1
+                released_fraud_amount += float(amount[index])
 
         reviewed_this_hour = 0
         while ranked and reviewed_this_hour < capacity:
@@ -171,14 +160,13 @@ def simulate_queue(step, amount, y, p, policy, params=OpsConfig(), seed=RANDOM_S
             "resolved_wait_hours": waited_this_hour,
             "step": hour, "n_candidates": newly_queued, "n_reviewed": reviewed_this_hour,
             "n_sla_breached": expired_this_hour, "queue_backlog": backlog,
-            "n_fraud_to_otp": otp_fraud_count, "usd_fraud_to_otp": otp_fraud_amount,
+            "n_fraud_released": released_fraud_count, "usd_fraud_released": released_fraud_amount,
         })
 
     analyst_hours = int(policy.n_analysts * (last - first + 1))
     review_cost = reviewed * COST_CONFIG.manual_review_cost_usd
-    otp_cost = otp_legit * params.otp_friction_usd
     analyst_cost = analyst_hours * params.analyst_hour_cost_usd
-    policy_cost = float((loss[fraud] * (1.0 - stopped[fraud])).sum() + fp_loss + review_cost + otp_cost + analyst_cost)
+    policy_cost = float((loss[fraud] * (1.0 - stopped[fraud])).sum() + fp_loss + review_cost + analyst_cost)
     net_saved = baseline_cost - policy_cost
     legitimate = int(np.count_nonzero(~fraud))
     rows = {}
@@ -188,7 +176,6 @@ def simulate_queue(step, amount, y, p, policy, params=OpsConfig(), seed=RANDOM_S
             np.where(fraud, loss * (1.0 - stopped), 0.0)
             + (blocked & ~fraud) * COST_CONFIG.false_decline_friction_cost_usd
             + review_mask * COST_CONFIG.manual_review_cost_usd
-            + (otp_mask & ~fraud) * params.otp_friction_usd
         )
     return {
         **rows,
@@ -211,7 +198,6 @@ def simulate_queue(step, amount, y, p, policy, params=OpsConfig(), seed=RANDOM_S
         "cost_baseline_usd": baseline_cost,
         "cost_policy_usd": policy_cost,
         "review_cost_usd": review_cost,
-        "otp_cost_usd": otp_cost,
         "analyst_cost_usd": analyst_cost,
         "timeline": timeline,
     }

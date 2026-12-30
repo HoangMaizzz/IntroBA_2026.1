@@ -4,9 +4,9 @@
 
 - **Deployed model:** a blend of 80% XGBoost and 20% TabularResNet, a small neural network. It has the lowest validation cost of the seven saved models, within the limits of 5% reviews and 1% false blocks.
 - **Test result:** average precision (AP) **0.940** at a fraud rate of 0.0675%. It flags all 676 frauds and blocks 643 of them automatically. It sends 0.97% of payments to review and wrongly blocks 521 of 1,000,710 legitimate payments (0.05%).
-- **Block threshold:** 2%, chosen on validation to stay close to the best cost whether or not analysts are perfect. The first choice, 70%, assumed that they never miss a fraud. See section 3.
+- **Main optimisation, the block threshold:** 2%, chosen on validation to stay close to the best cost whether or not analysts are perfect. Compared with 70% on the 17 days after validation, fraud that depends on an analyst falls by 88%, from USD 205 million to USD 24.6 million. The price is 951 more legitimate payments blocked, 0.06% of the total. See sections 3 and 10.
 - **What the synthetic history adds:** in a like-for-like test, AP is 0.909 with it and 0.840 without it. This part of the result rests on our own assumptions. See section 7.
-- **Best next improvement:** send an OTP to every reviewed customer. It lowers simulated operating cost by 31% on test, if an OTP stops 35% of the frauds an analyst misses. See section 10.
+- **Extension, an adaptive threshold:** the same rule chooses the threshold again each day. In a replay it cuts that fraud further, to USD 11.2 million, for 806 more legitimate payments blocked. It needs labels within about a day, so the deployed threshold stays fixed. See section 11.
 - **Main weakness:** the model leans on amount and balance. When fraudsters halve their payments, automatic blocking falls from 96% to 86%. See the [monitoring report](monitoring_report.md).
 
 **How the data is used**
@@ -215,7 +215,7 @@ Cost in USD, block at 70% → block at 2%, with the same review threshold:
 
 - **The price is customer friction.** 505 more legitimate payments are blocked on test, and almost half of all blocks are wrong. This is still far below the 1% limit. A blocked customer needs a quick way to appeal.
 - **If analysts really were perfect, 70% would be cheaper**, by about USD 5,000 on test.
-- **To go back,** set `tau_block` to 0.7 in `artifacts/champion.json` and run stages 11 to 16 again.
+- **To go back,** set `tau_block` to 0.7 in `artifacts/champion.json` and run stages 11 to 15 again.
 
 ### Confusion matrix of the deployed model on test
 
@@ -363,23 +363,7 @@ This comparison uses the 70% block threshold for the 100% rows, and thresholds t
 
 Reproduce with `python -m src.models.cost_sensitive`. Training takes about 40 minutes on 4 CPU cores and caches scores in `data/cost_sensitive/`.
 
-## 10. Optimised use of analysts and OTP
-
-The deployed queue uses an OTP only when a case has waited too long. We tested two changes with the same 13 analysts, who catch 90% of the frauds they review. Simulated operating cost, with the block threshold at 2%:
-
-| Policy | Val | Test | OOT |
-| --- | ---: | ---: | ---: |
-| Deployed queue | 226,219 | 620,757 | 2,334,688 |
-| Deployed queue, plus an OTP for every reviewed customer | 188,475 | 429,177 | 1,694,524 |
-| Optimised choice of action each hour | 231,525 | 475,627 | 1,713,718 |
-
-- **The extra OTP is the better next step.** It lowers cost on all three periods, by 31% on test.
-- **The optimiser no longer beats it.** It is 23% cheaper than the deployed queue on test, but on validation there is no clear difference. With the block at 70% it saved 33% on test, because many large frauds still went to analysts. The lower block threshold already removes most of that loss.
-- **The lower block threshold is the larger gain.** With the old one, the deployed queue cost USD 4.01 million on test.
-
-Both changes need an OTP that stops some of the frauds analysts miss. We assume 35%. Method, results and limits are in [the routing document](optimal_routing.md).
-
-## 11. Threshold optimisation, measured on the data
+## 10. Threshold optimisation, measured on the data
 
 Section 3 chose the 2% block threshold with assumed costs and assumed analyst accuracy. This section checks the choice with labels and amounts only.
 
@@ -396,7 +380,7 @@ Section 3 chose the 2% block threshold with assumed costs and assumed analyst ac
 | 50%, common default | 150.7 | 747 | 68 (0.004%) | 73x |
 | 31%, highest F1 on validation | 113.4 | 596 | 104 (0.007%) | 55x |
 | **2%, deployed** | 24.6 | 185 | 979 (0.062%) | 12x |
-| Chosen again each day | 11.2 | 88 | 1,785 (0.114%) | 6x |
+| Chosen again each day, see section 11 | 11.2 | 88 | 1,785 (0.114%) | 6x |
 
 Fraud that is not blocked automatically is not lost. Nearly all of it goes to an analyst, and the system then depends on that person.
 
@@ -412,16 +396,6 @@ Fraud that is not blocked automatically is not lost. Nearly all of it goes to an
 
 ![Threshold optimisation](../reports/figures/m5_13_threshold_exchange.png)
 
-**Choosing the threshold again each day.** The same rule can run daily on all payments with a known label. With labels known after 24 hours, it blocks another USD 13.4 million of fraud and 806 more legitimate payments. This depends on fast labels:
-
-| Labels known after | Fraud not blocked, million USD | Wrong blocks | Break-even against fixed 2%, USD |
-| --- | ---: | ---: | ---: |
-| 24 h | 11.2 | 1,785 | 16,632 |
-| 72 h | 13.3 | 3,340 | 4,784 |
-| 168 h | 7.5 | 6,615 | 3,027 |
-
-Card disputes can take weeks, so we keep the fixed 2% and list the daily version as a next step.
-
 **What did not help.** We also tried two other ideas on development days only. Training XGBoost again each day on newer data gave almost the same ranking on three days (AP 0.928, 0.955 and 0.927, against 0.928, 0.956 and 0.923). Using the amount together with the score to decide who to block did not stop more fraud at the same number of wrong blocks. The ranking is already good, so the gain is in the threshold.
 
 **Limits.**
@@ -430,3 +404,28 @@ Card disputes can take weeks, so we keep the fixed 2% and list the daily version
 - The amounts and labels are simulated, so this is evidence on the project data, not on a real company.
 
 Reproduce with `python -m src.models.threshold_exchange`. Results are in `reports/threshold_exchange_v3.json`.
+
+## 11. Extension: an adaptive threshold
+
+The fixed threshold was chosen once. Fraud and traffic change, so the same rule can also run every day and choose the threshold for the next one. No new model and no new cost assumption is needed.
+
+**How it works.** At the start of each day, take all payments whose label is known, apply the robust rule of section 10, and use that threshold for the day. We replayed this over the 17 days after validation. A test checks that no label is used before it would be known.
+
+| Threshold, labels known after 24 hours | Fraud not blocked automatically, million USD | Frauds not blocked automatically | Customers wrongly blocked |
+| --- | ---: | ---: | ---: |
+| Fixed, 2% | 24.6 | 185 | 979 (0.062%) |
+| **Chosen again each day** | 11.2 | 88 | 1,785 (0.114%) |
+
+- **It adapts.** The threshold stays at 3% for the first three days, then moves to 0.5% and to 0.2%, as fraud becomes a larger share of payments.
+- **It stops more fraud.** Another USD 13.4 million and 97 frauds are blocked, for 806 more legitimate payments. That is USD 16,632 of fraud per extra wrong block (95% interval 12,107 to 21,561).
+- **It needs fast labels.** The longer labels take, the more legitimate payments it blocks:
+
+| Labels known after | Fraud not blocked, million USD | Wrong blocks | Extra fraud stopped per extra wrong block against fixed 2%, USD |
+| --- | ---: | ---: | ---: |
+| 24 h | 11.2 | 1,785 | 16,632 |
+| 72 h | 13.3 | 3,340 | 4,784 |
+| 168 h | 7.5 | 6,615 | 3,027 |
+
+**Decision: the deployed threshold stays fixed at 2%.** Card disputes can take weeks, and in real use the label of a blocked payment must first be confirmed with the customer. The adaptive version is ready to test once confirmed labels arrive within about a day.
+
+The same command as in section 10 reproduces these results.

@@ -78,11 +78,6 @@ class OpsConfig:
     analyst_hour_cost_usd: float = 25.0
     analyst_catch_rate: float = 0.9
     sla_hours: int = 4
-    otp_fraud_stop_rate: float = 0.7
-    otp_friction_usd: float = 1.0
-    # Share of the frauds an analyst misses that an extra OTP still stops. Half the
-    # stand-alone rate, because fraud that fools an analyst may also pass an OTP.
-    otp_after_review_stop_rate: float = 0.35
 
 
 # E-commerce country lookup: ISO-2 -> (country_name, market_weight, lat, lon)

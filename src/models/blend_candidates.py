@@ -24,8 +24,7 @@ from src.config import COST_CONFIG, RANDOM_SEED
 from src.models.benchmark_replay import weighted_ap
 from src.models.champion_selection import meets_guardrails
 from src.models.cost_sensitivity import choose_block_threshold
-from src.models.metrics_and_cost import apply_calibrator, evaluate_policy, fit_oof_calibrator, optimize_dual_thresholds
-from src.ops.optimal_routing import paired_difference
+from src.models.metrics_and_cost import apply_calibrator, evaluate_policy, fit_oof_calibrator, optimize_dual_thresholds, paired_difference
 
 HOLDOUTS = ("val", "test", "oot")
 XGB, LGBM, NET = "xgb", "lgbm", "dl_tabular_resnet_focal"

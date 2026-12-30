@@ -40,8 +40,8 @@ Run stages 9 to 12 and `python -m scripts.make_serving_examples` in the serving 
 | Comparison of the seven saved models | [Benchmark replay](../reports/benchmark_replay_v3.json) |
 | Other blends, with LightGBM | [Section 2 of the modeling report](modeling_report.md#why-not-blend-xgboost-with-lightgbm), [results](../reports/blend_candidates_v3.json) |
 | Training run | [Training summary](../reports/modeling_summary.json) |
-| Threshold optimisation, measured on the data | [Section 11 of the modeling report](modeling_report.md#11-threshold-optimisation-measured-on-the-data), [results](../reports/threshold_exchange_v3.json) |
-| Optimised use of OTP and analysts | [Routing document](optimal_routing.md), [results](../reports/optimal_routing_v3.json) |
+| **Main optimisation:** block threshold, measured on the data | [Section 10 of the modeling report](modeling_report.md#10-threshold-optimisation-measured-on-the-data), [results](../reports/threshold_exchange_v3.json) |
+| Extension: adaptive block threshold | [Section 11 of the modeling report](modeling_report.md#11-extension-an-adaptive-threshold), [results](../reports/threshold_exchange_v3.json) |
 | Coverage of the project brief | [Checklist](requirements_coverage.md) |
 | Serving score provenance, guardrails and policy costs | [Serving evaluation](../reports/score_source_check.json) |
 | Precision and recall, confusion matrices, cumulative gain | [Operating evidence](../reports/decision_evidence_v3.json) |
