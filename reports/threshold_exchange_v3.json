@@ -1180,6 +1180,425 @@
       }
     }
   ],
+  "costs": {
+    "analyst_catch_rates": [
+      1.0,
+      0.95,
+      0.9,
+      0.8
+    ],
+    "false_block_costs": [
+      15.0,
+      50.0,
+      150.0,
+      500.0
+    ],
+    "tau_review": 0.00024512769750500204,
+    "periods": {
+      "val": [
+        {
+          "threshold": 0.001,
+          "frauds_blocked": 621,
+          "wrong_blocks": 5168,
+          "reviews": 6254,
+          "review_usd": 25016.0,
+          "approved_fraud_usd": 16653.41,
+          "reviewed_fraud_usd": 90283.54999999999,
+          "average_cost_usd": 973349.22,
+          "worst_regret_usd": 2562476.0
+        },
+        {
+          "threshold": 0.0025,
+          "frauds_blocked": 614,
+          "wrong_blocks": 2438,
+          "reviews": 8991,
+          "review_usd": 35964.0,
+          "approved_fraud_usd": 16653.41,
+          "reviewed_fraud_usd": 538434.72,
+          "average_cost_usd": 535522.95,
+          "worst_regret_usd": 1208424.0
+        },
+        {
+          "threshold": 0.005,
+          "frauds_blocked": 614,
+          "wrong_blocks": 1907,
+          "reviews": 9522,
+          "review_usd": 38088.0,
+          "approved_fraud_usd": 16653.41,
+          "reviewed_fraud_usd": 538434.72,
+          "average_cost_usd": 442730.7,
+          "worst_regret_usd": 945048.0
+        },
+        {
+          "threshold": 0.01,
+          "frauds_blocked": 606,
+          "wrong_blocks": 814,
+          "reviews": 10623,
+          "review_usd": 42492.0,
+          "approved_fraud_usd": 16653.41,
+          "reviewed_fraud_usd": 1332967.31,
+          "average_cost_usd": 321282.55,
+          "worst_regret_usd": 402952.0
+        },
+        {
+          "threshold": 0.02,
+          "frauds_blocked": 606,
+          "wrong_blocks": 597,
+          "reviews": 10840,
+          "review_usd": 43360.0,
+          "approved_fraud_usd": 16653.41,
+          "reviewed_fraud_usd": 1332967.31,
+          "average_cost_usd": 283361.8,
+          "worst_regret_usd": 295320.0
+        },
+        {
+          "threshold": 0.03,
+          "frauds_blocked": 606,
+          "wrong_blocks": 587,
+          "reviews": 10850,
+          "review_usd": 43400.0,
+          "approved_fraud_usd": 16653.41,
+          "reviewed_fraud_usd": 1332967.31,
+          "average_cost_usd": 281614.3,
+          "worst_regret_usd": 290360.0
+        },
+        {
+          "threshold": 0.05,
+          "frauds_blocked": 601,
+          "wrong_blocks": 448,
+          "reviews": 10994,
+          "review_usd": 43976.0,
+          "approved_fraud_usd": 16653.41,
+          "reviewed_fraud_usd": 2473288.29,
+          "average_cost_usd": 357122.14,
+          "worst_regret_usd": 424760.95
+        },
+        {
+          "threshold": 0.1,
+          "frauds_blocked": 585,
+          "wrong_blocks": 178,
+          "reviews": 11280,
+          "review_usd": 45120.0,
+          "approved_fraud_usd": 16653.41,
+          "reviewed_fraud_usd": 4966630.77,
+          "average_cost_usd": 528171.1,
+          "worst_regret_usd": 920523.44
+        },
+        {
+          "threshold": 0.2,
+          "frauds_blocked": 570,
+          "wrong_blocks": 85,
+          "reviews": 11388,
+          "review_usd": 45552.0,
+          "approved_fraud_usd": 16653.41,
+          "reviewed_fraud_usd": 9217309.44,
+          "average_cost_usd": 883913.74,
+          "worst_regret_usd": 1769696.18
+        },
+        {
+          "threshold": 0.30984064453407545,
+          "frauds_blocked": 560,
+          "wrong_blocks": 44,
+          "reviews": 11439,
+          "review_usd": 45756.0,
+          "approved_fraud_usd": 16653.41,
+          "reviewed_fraud_usd": 13277137.520000001,
+          "average_cost_usd": 1232023.94,
+          "worst_regret_usd": 2581250.79
+        },
+        {
+          "threshold": 0.5,
+          "frauds_blocked": 539,
+          "wrong_blocks": 26,
+          "reviews": 11478,
+          "review_usd": 45912.0,
+          "approved_fraud_usd": 16653.41,
+          "reviewed_fraud_usd": 17569520.93,
+          "average_cost_usd": 1604545.99,
+          "worst_regret_usd": 3439613.48
+        },
+        {
+          "threshold": 0.7,
+          "frauds_blocked": 509,
+          "wrong_blocks": 11,
+          "reviews": 11523,
+          "review_usd": 46092.0,
+          "approved_fraud_usd": 16653.41,
+          "reviewed_fraud_usd": 26669425.439999998,
+          "average_cost_usd": 2398286.39,
+          "worst_regret_usd": 5259549.38
+        }
+      ],
+      "test": [
+        {
+          "threshold": 0.001,
+          "frauds_blocked": 675,
+          "wrong_blocks": 4697,
+          "reviews": 5550,
+          "review_usd": 22200.0,
+          "approved_fraud_usd": 0.0,
+          "reviewed_fraud_usd": 51138.0,
+          "average_cost_usd": 866263.32,
+          "worst_regret_usd": 2328112.0
+        },
+        {
+          "threshold": 0.0025,
+          "frauds_blocked": 665,
+          "wrong_blocks": 2156,
+          "reviews": 8101,
+          "review_usd": 32404.0,
+          "approved_fraud_usd": 0.0,
+          "reviewed_fraud_usd": 1910971.3,
+          "average_cost_usd": 584998.99,
+          "worst_regret_usd": 1067816.0
+        },
+        {
+          "threshold": 0.005,
+          "frauds_blocked": 664,
+          "wrong_blocks": 1713,
+          "reviews": 8545,
+          "review_usd": 34180.0,
+          "approved_fraud_usd": 0.0,
+          "reviewed_fraud_usd": 2085562.83,
+          "average_cost_usd": 522865.5,
+          "worst_regret_usd": 848092.0
+        },
+        {
+          "threshold": 0.01,
+          "frauds_blocked": 646,
+          "wrong_blocks": 697,
+          "reviews": 9579,
+          "review_usd": 38316.0,
+          "approved_fraud_usd": 0.0,
+          "reviewed_fraud_usd": 4805617.14,
+          "average_cost_usd": 583396.25,
+          "worst_regret_usd": 908265.83
+        },
+        {
+          "threshold": 0.02,
+          "frauds_blocked": 643,
+          "wrong_blocks": 521,
+          "reviews": 9758,
+          "review_usd": 39032.0,
+          "approved_fraud_usd": 0.0,
+          "reviewed_fraud_usd": 5642454.26,
+          "average_cost_usd": 625875.5,
+          "worst_regret_usd": 1073709.25
+        },
+        {
+          "threshold": 0.03,
+          "frauds_blocked": 643,
+          "wrong_blocks": 513,
+          "reviews": 9766,
+          "review_usd": 39064.0,
+          "approved_fraud_usd": 0.0,
+          "reviewed_fraud_usd": 5642454.260000001,
+          "average_cost_usd": 624477.5,
+          "worst_regret_usd": 1073621.25
+        },
+        {
+          "threshold": 0.05,
+          "frauds_blocked": 638,
+          "wrong_blocks": 383,
+          "reviews": 9901,
+          "review_usd": 39604.0,
+          "approved_fraud_usd": 0.0,
+          "reviewed_fraud_usd": 6660232.17,
+          "average_cost_usd": 690835.56,
+          "worst_regret_usd": 1275766.83
+        },
+        {
+          "threshold": 0.1,
+          "frauds_blocked": 619,
+          "wrong_blocks": 166,
+          "reviews": 10137,
+          "review_usd": 40548.0,
+          "approved_fraud_usd": 0.0,
+          "reviewed_fraud_usd": 10329682.17,
+          "average_cost_usd": 974067.69,
+          "worst_regret_usd": 2007345.83
+        },
+        {
+          "threshold": 0.2,
+          "frauds_blocked": 600,
+          "wrong_blocks": 85,
+          "reviews": 10237,
+          "review_usd": 40948.0,
+          "approved_fraud_usd": 0.0,
+          "reviewed_fraud_usd": 14490232.14,
+          "average_cost_usd": 1324037.06,
+          "worst_regret_usd": 2838640.83
+        },
+        {
+          "threshold": 0.30984064453407545,
+          "frauds_blocked": 585,
+          "wrong_blocks": 54,
+          "reviews": 10283,
+          "review_usd": 41132.0,
+          "approved_fraud_usd": 0.0,
+          "reviewed_fraud_usd": 18054535.369999997,
+          "average_cost_usd": 1630556.34,
+          "worst_regret_usd": 3551220.47
+        },
+        {
+          "threshold": 0.5,
+          "frauds_blocked": 564,
+          "wrong_blocks": 34,
+          "reviews": 10324,
+          "review_usd": 41296.0,
+          "approved_fraud_usd": 0.0,
+          "reviewed_fraud_usd": 24280425.020000003,
+          "average_cost_usd": 2171910.69,
+          "worst_regret_usd": 4796262.4
+        },
+        {
+          "threshold": 0.7,
+          "frauds_blocked": 527,
+          "wrong_blocks": 16,
+          "reviews": 10379,
+          "review_usd": 41516.0,
+          "approved_fraud_usd": 0.0,
+          "reviewed_fraud_usd": 39538064.849999994,
+          "average_cost_usd": 3503956.67,
+          "worst_regret_usd": 7847740.37
+        }
+      ],
+      "oot": [
+        {
+          "threshold": 0.001,
+          "frauds_blocked": 3717,
+          "wrong_blocks": 3305,
+          "reviews": 3727,
+          "review_usd": 14908.0,
+          "approved_fraud_usd": 282080.16000000003,
+          "reviewed_fraud_usd": 926466.1000000001,
+          "average_cost_usd": 968822.69,
+          "worst_regret_usd": 1633704.0
+        },
+        {
+          "threshold": 0.0025,
+          "frauds_blocked": 3681,
+          "wrong_blocks": 1481,
+          "reviews": 5587,
+          "review_usd": 22348.0,
+          "approved_fraud_usd": 282080.16000000003,
+          "reviewed_fraud_usd": 5842273.24,
+          "average_cost_usd": 1080355.82,
+          "worst_regret_usd": 1069080.26
+        },
+        {
+          "threshold": 0.005,
+          "frauds_blocked": 3676,
+          "wrong_blocks": 1254,
+          "reviews": 5819,
+          "review_usd": 23276.0,
+          "approved_fraud_usd": 282080.16000000003,
+          "reviewed_fraud_usd": 6196949.74,
+          "average_cost_usd": 1071741.76,
+          "worst_regret_usd": 1137538.56
+        },
+        {
+          "threshold": 0.01,
+          "frauds_blocked": 3599,
+          "wrong_blocks": 553,
+          "reviews": 6597,
+          "review_usd": 26388.0,
+          "approved_fraud_usd": 282080.16000000003,
+          "reviewed_fraud_usd": 16265679.599999998,
+          "average_cost_usd": 1830563.88,
+          "worst_regret_usd": 3143881.53
+        },
+        {
+          "threshold": 0.02,
+          "frauds_blocked": 3584,
+          "wrong_blocks": 458,
+          "reviews": 6707,
+          "review_usd": 26828.0,
+          "approved_fraud_usd": 282080.16000000003,
+          "reviewed_fraud_usd": 18665223.759999998,
+          "average_cost_usd": 2023982.74,
+          "worst_regret_usd": 3622805.36
+        },
+        {
+          "threshold": 0.03,
+          "frauds_blocked": 3584,
+          "wrong_blocks": 456,
+          "reviews": 6709,
+          "review_usd": 26836.0,
+          "approved_fraud_usd": 282080.16000000003,
+          "reviewed_fraud_usd": 18665223.759999998,
+          "average_cost_usd": 2023633.24,
+          "worst_regret_usd": 3622783.36
+        },
+        {
+          "threshold": 0.05,
+          "frauds_blocked": 3561,
+          "wrong_blocks": 369,
+          "reviews": 6819,
+          "review_usd": 27276.0,
+          "approved_fraud_usd": 282080.16000000003,
+          "reviewed_fraud_usd": 22851530.13,
+          "average_cost_usd": 2374823.8,
+          "worst_regret_usd": 4459179.64
+        },
+        {
+          "threshold": 0.1,
+          "frauds_blocked": 3424,
+          "wrong_blocks": 157,
+          "reviews": 7168,
+          "review_usd": 28672.0,
+          "approved_fraud_usd": 282080.16000000003,
+          "reviewed_fraud_usd": 54318030.75999999,
+          "average_cost_usd": 5091643.6,
+          "worst_regret_usd": 10750695.76
+        },
+        {
+          "threshold": 0.2,
+          "frauds_blocked": 3312,
+          "wrong_blocks": 84,
+          "reviews": 7353,
+          "review_usd": 29412.0,
+          "approved_fraud_usd": 282080.16000000003,
+          "reviewed_fraud_usd": 76250688.49,
+          "average_cost_usd": 6998442.4,
+          "worst_regret_usd": 15136872.31
+        },
+        {
+          "threshold": 0.30984064453407545,
+          "frauds_blocked": 3231,
+          "wrong_blocks": 50,
+          "reviews": 7468,
+          "review_usd": 29872.0,
+          "approved_fraud_usd": 282080.16000000003,
+          "reviewed_fraud_usd": 95065479.32000001,
+          "average_cost_usd": 8639119.1,
+          "worst_regret_usd": 18899780.47
+        },
+        {
+          "threshold": 0.5,
+          "frauds_blocked": 3101,
+          "wrong_blocks": 34,
+          "reviews": 7614,
+          "review_usd": 30456.0,
+          "approved_fraud_usd": 282080.16000000003,
+          "reviewed_fraud_usd": 126118088.31,
+          "average_cost_usd": 11353946.39,
+          "worst_regret_usd": 25110646.27
+        },
+        {
+          "threshold": 0.7,
+          "frauds_blocked": 2948,
+          "wrong_blocks": 12,
+          "reviews": 7789,
+          "review_usd": 31156.0,
+          "approved_fraud_usd": 282080.16000000003,
+          "reviewed_fraud_usd": 165247718.74,
+          "average_cost_usd": 14774556.55,
+          "worst_regret_usd": 32936942.36
+        }
+      ]
+    }
+  },
   "break_even_wrong_block_cost_vs_previous": {
     "0.8": 37951.48,
     "0.9": 18975.74,
