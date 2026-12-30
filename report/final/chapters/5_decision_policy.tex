@@ -1,0 +1,117 @@
+\chapter{Decision Policy}\label{sec:policy}
+
+\section{Three Actions, Two Thresholds}
+The model gives a probability, but the platform needs an action. Each payment is approved, sent to an analyst or blocked, depending on two thresholds (\cref{fig:policy}). Only 0.97\% of test payments reach an analyst, and none of the 676 frauds is approved.
+
+\begin{figure}[!ht]
+\centering\includegraphics[width=.96\linewidth]{policy}
+\caption{The deployed policy and what it does with the 1,001,386 test payments (scale not proportional).}
+\label{fig:policy}
+\end{figure}
+
+The review threshold $\tau_r=0.0245\%$ looks extremely low, but it follows from the costs. A review costs USD 4. At a fraud probability of 0.0245\%, the expected loss passes USD 4 once the payment is above about USD 16,000, and most payments in this data are larger. Below the threshold, a review costs more on average than it saves. The block threshold $\tau_b$ is harder to set, because it depends on how reliable analysts are and on what a wrong block costs. The next section deals with it.
+
+\section{Choosing the Block Threshold}\label{sec:threshold}
+Our first block threshold was 70\%. It is optimal only if analysts never miss a fraud. If they catch 90\%, its test cost jumps from USD 0.04 million to USD 4.0 million, because 149 large frauds depend on their judgement (\cref{fig:threshold}a). Neither analyst accuracy $c$ nor the cost of a wrong block $k$ is known, so we looked for a threshold that is acceptable for any plausible value.
+
+We use the minimax regret rule \cite{savage}. Regret is the extra cost of a threshold compared with the best one for the same $c$ and $k$. On validation we priced each candidate under 16 combinations, with $c$ from 80\% to 100\% and $k$ from USD 15 to 500, and kept the one whose worst regret is smallest:
+\begin{equation}
+\tau_b^{*}=\arg\min_{\tau}\;\max_{(c,k)}\Bigl[C(\tau;c,k)-\min_{\tau'}C(\tau';c,k)\Bigr].
+\end{equation}
+The answer is \textbf{2\%}, with a worst regret of USD 0.30 million against USD 5.25 million for 70\%. In other words, 2\% is never far from the best choice, while 70\% can be very wrong.
+
+This result still depends on the ranges we chose, so we checked it with fewer assumptions. Reviewing costs aside, $c$ and $k$ combine into one exchange rate \mbox{$R=k/(1-c)$}: the fraud, in USD, that is worth one wrong block. With $k=15$ and $c=90\%$, for example, stopping USD 150 of fraud justifies one wrong block. A threshold is then judged by
+\begin{equation}
+L_R(\tau)=\text{fraud not blocked automatically}(\tau)+R\cdot\text{wrong blocks}(\tau).
+\label{eq:exchange}
+\end{equation}
+For $R$ from 100 to 10,000, the worst ratio between $L_R(\tau)$ and the best possible loss is lowest at 3\% and practically the same at 2\% (\cref{fig:threshold}b). The two methods agree. The common default of 50\% can be 28 times worse than the best choice.
+
+\begin{figure}[!ht]
+\centering\includegraphics[width=\linewidth]{block_threshold}
+\caption{(a) Test cost of two block thresholds for USD 15 per wrong block. (b) Robustness of each threshold on validation; lower is better.}
+\label{fig:threshold}
+\end{figure}
+
+\section{Result on 17 Days}
+The threshold was chosen on validation, so the fair question is how it performs later. \Cref{tab:exchange} counts what each threshold does on the test and OOT periods, without any cost assumption.
+
+\begin{table}[!ht]
+\centering\small
+\caption{Block thresholds over 17 days: 1,576,976 payments and 4,412 frauds worth USD 6.93 billion}\label{tab:exchange}
+\footnotesize\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}l r r r@{}}
+\toprule
+ \textbf{Block threshold} & \multicolumn{2}{c}{\textbf{Fraud not blocked automatically}} & \textbf{Legitimate payments blocked} \\
+\cmidrule(lr){2-3}
+ & \textbf{Million USD} & \textbf{Cases} & \\ \midrule
+70\% (first version) & 205.0 & 937 & 28 (0.002\%) \\
+50\% (common default) & 150.7 & 747 & 68 (0.004\%) \\
+31\% (highest F1 on validation) & 113.4 & 596 & 104 (0.007\%) \\
+\textbf{2\% (deployed)} & \textbf{24.6} & \textbf{185} & \textbf{979 (0.062\%)} \\
+Adaptive, chosen daily (tested only) & 11.2 & 88 & 1,785 (0.114\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\finding{Moving from 70\% to 2\% leaves 88\% less fraud to human judgement. Each extra wrong block stops USD 189,757 of fraud on average (95\% interval 165,336 to 219,072). If analysts catch 90\%, a wrong block would have to cost more than USD 18,976 for 70\% to be better.}
+
+Fraud that is not blocked is not lost, because nearly all of it goes to an analyst. The lower threshold only makes the result depend less on that person. The price is friction. On test, 521 of the 1,164 blocks hit an honest customer, so a block is right only 55\% of the time. That is 0.05\% of all legitimate payments, far below the 1\% limit, but each of these customers needs a fast way to appeal.
+
+\section{Extension: An Adaptive Threshold}\label{sec:adaptive}
+A fixed threshold ignores change, and after hour 400 legitimate traffic collapses while fraud does not (\cref{fig:time}). When fraud becomes more frequent, blocking earlier hurts fewer honest customers for each fraud stopped. We therefore tested a threshold that is chosen again every day. On day $d$ it applies the loss of \cref{eq:exchange} to all payments whose label is already known:
+\begin{equation}
+\tau_d=\arg\min_{\tau}\;\max_{100\le R\le 10{,}000}\;\frac{L_R(\tau;\mathcal{D}_d)}{\min_{\tau'}L_R(\tau';\mathcal{D}_d)},
+\end{equation}
+where $\mathcal{D}_d$ holds the payments made more than $\Delta$ hours before day $d$. No future label is used. With $\Delta=24$, the threshold starts at 3\%, drops to 0.5\% on day 18 and stays at 0.2\% from day 21 (\cref{fig:daily}a).
+
+\begin{figure}[!ht]
+\centering\includegraphics[width=\linewidth]{daily_threshold}
+\caption{Fixed and adaptive block thresholds by day, with labels known after 24 hours. Days 15 to 17 (up to hour 400) are the test period; the rest is OOT.}
+\label{fig:daily}
+\end{figure}
+
+\finding{Against the fixed 2\%, the adaptive threshold leaves 55\% less fraud unblocked: USD 11.2 million instead of 24.6 million. It blocks 806 more legitimate payments, and each of them stops USD 16,632 of fraud on average (95\% interval 12,107 to 21,561).}
+
+On the three test days the two policies leave the same fraud unblocked, so the whole gain comes after the traffic changed. It also depends on fast labels (\cref{tab:delay}). With late labels the rule acts on an old picture of the traffic, and after a week's delay wrong blocks rise almost sevenfold against the fixed 2\%. Card disputes can take weeks, so \textbf{the deployed system keeps the fixed 2\%}. The adaptive version is the first upgrade to make once labels arrive within a day.
+
+\begin{table}[!ht]
+\centering\small
+\caption{Adaptive threshold for three label delays, over the same 17 days}\label{tab:delay}
+\begin{tabular}{@{}l r r r@{}}
+\toprule
+ \textbf{Labels known after} & \textbf{Fraud not blocked,} & \textbf{Legitimate} & \textbf{Fraud stopped per extra} \\
+ & \textbf{million USD} & \textbf{payments blocked} & \textbf{wrong block, USD} \\ \midrule
+Fixed 2\% (deployed) & 24.6 & 979 & -- \\
+\textbf{24 hours} & \textbf{11.2} & \textbf{1,785} & \textbf{16,632} \\
+72 hours & 13.3 & 3,340 & 4,784 \\
+168 hours & 7.5 & 6,615 & 3,027 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Which Assumptions Matter}\label{sec:sensitivity}
+The cost values are our own, so we changed one at a time and chose the thresholds again on validation. \Cref{tab:sensitivity} compares the test cost when the old thresholds are kept and when they are chosen again. A large gap means that a wrong assumption is expensive.
+
+\begin{table}[!ht]
+\centering\small
+\caption{Sensitivity of the policy, starting from the 70\% block threshold. Test cost in thousand USD.}\label{tab:sensitivity}
+\begin{tabularx}{\linewidth}{@{}l l r r L@{}}
+\toprule
+ \textbf{Assumption} & \textbf{Range} & \multicolumn{2}{c}{\textbf{Test cost}} & \textbf{Reading} \\
+\cmidrule(lr){3-4}
+ & & \textbf{Kept} & \textbf{Chosen again} & \\ \midrule
+Analyst catch rate & 100\% to 90\% & 42 to 3,996 & 42 to 133 & \textbf{Matters most} \\
+Cost per review & USD 1 to 16 & 11 to 166 & 20 to 112 & Moves the review threshold \\
+Cost per wrong block & USD 5 to 500 & 42 to 50 & 41 to 43 & Small effect, if analysts are perfect \\
+Chargeback fee & USD 0 to 100 & 42 & 42 & No effect: frauds are far larger \\
+Review limit & 2.5\% to 10\% & 42 & 42 & Not reached \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Analyst accuracy is the only assumption that can ruin the policy, which is why the block threshold was chosen to be robust against it. The cost of a review moves the review threshold but changes the total far less. The chargeback fee has no visible effect.
+
+The size of payments matters more than any fee. The median legitimate test payment is about USD 78,000. If all amounts were 1,000 times smaller, close to real orders, the best review threshold would be 2\% instead of 0.0245\%. The method carries over to a real shop, but the thresholds do not and must be chosen again on its own data.
+
+We also asked whether money should enter earlier, during training. Weighting frauds by $\log(\text{amount})$ in XGBoost \cite{hoppner} lowered test cost by USD 51,000 but raised OOT cost by USD 421,000, where it missed 12 frauds instead of none. One missed fraud can exceed USD 1 million, so a small gain on one period can come from a few cases. We rejected it and use costs only when choosing thresholds.

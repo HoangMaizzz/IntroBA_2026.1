@@ -23,7 +23,7 @@ import requests  # noqa: E402
 import streamlit as st  # noqa: E402
 
 DEMO_CASES = 60
-DEMO_MAX_AGE = timedelta(hours=12)
+DEMO_MAX_AGE = timedelta(hours=2)  # cases arrive up to 2 h back, so none is past the 4-hour limit on opening
 
 
 def _api_up() -> bool:

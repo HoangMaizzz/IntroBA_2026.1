@@ -1,7 +1,7 @@
 """Presentation helpers for the analyst console.
 
 Translate model outputs (SHAP feature names, calibrated probabilities, timestamps) into the language a
-fraud analyst actually works with: plain-English reasons, a priority tier, queue age vs. SLA.
+fraud analyst actually works with: plain-English reasons, the size of the expected loss, queue age vs. SLA.
 Pure functions (no Streamlit / network) so they can be unit-tested.
 """
 
@@ -15,12 +15,8 @@ from src.models.blend_shap import FEATURE_GROUP
 
 # Assumed operating parameters of the (simulated) review team. Shown in the UI as assumptions.
 SLA_HOURS = 4.0
-PRIORITY_BANDS: List[Tuple[float, str]] = [
-    (100_000.0, "P1 · Critical"),
-    (10_000.0, "P2 · High"),
-    (1_000.0, "P3 · Medium"),
-    (0.0, "P4 · Low"),
-]
+# Darker label for a larger expected loss. It informs the analyst and does not change the order of the queue.
+LOSS_LEVELS = (100_000.0, 10_000.0, 1_000.0)
 
 MODEL_LABELS = {
     "xgb": "XGBoost",
@@ -29,7 +25,7 @@ MODEL_LABELS = {
 }
 
 def usd(v: float) -> str:
-    return f"${v:,.0f}"
+    return "<$1" if 0 < v < 0.5 else f"${v:,.0f}"
 
 
 def usd_short(v: float) -> str:
@@ -61,15 +57,9 @@ def fmt_thr(p: float) -> str:
     return f"{pct:.4f}%"
 
 
-def priority_for(expected_loss: float, decision: str) -> str:
-    if decision == "AUTO_BLOCK":
-        return "BLOCKED"
-    if decision == "AUTO_APPROVE":
-        return "—"
-    for floor, label in PRIORITY_BANDS:
-        if expected_loss >= floor:
-            return label
-    return PRIORITY_BANDS[-1][1]
+def loss_level(expected_loss: float) -> int:
+    """1 for the largest expected losses, 4 for the smallest."""
+    return next((i for i, floor in enumerate(LOSS_LEVELS, 1) if expected_loss >= floor), len(LOSS_LEVELS) + 1)
 
 
 def age_minutes(created_at_iso: str, now: Optional[datetime] = None) -> float:

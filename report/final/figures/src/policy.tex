@@ -1,0 +1,9 @@
+\documentclass[10pt,border=2pt]{standalone}\input{style}
+\begin{document}\begin{tikzpicture}
+\fill[teal2!28](0,0)rectangle(5.2,.9);\fill[amber!45](5.2,0)rectangle(10.6,.9);\fill[red2!32](10.6,0)rectangle(15.8,.9);
+\node at(2.6,.45){\textbf{Approve}};\node at(7.9,.45){\textbf{Send to an analyst}};\node at(13.2,.45){\textbf{Block}};
+\foreach \x/\t in {0/0,5.2/{$\tau_r=0.0245\%$},10.6/{$\tau_b=2\%$},15.8/100\%}{\draw[ink,line width=.8pt](\x,-.1)--(\x,1);\node[lab,above]at(\x,1){\t};}
+\node[lab,align=center,text width=47mm]at(2.6,-.75){\textbf{990,464} payments (98.9\%)\\0 frauds among them};
+\node[lab,align=center,text width=50mm]at(7.9,-.75){\textbf{9,758} payments (0.97\%)\\33 frauds, 9,725 legitimate};
+\node[lab,align=center,text width=47mm]at(13.2,-.75){\textbf{1,164} payments (0.12\%)\\643 frauds, 521 legitimate};
+\end{tikzpicture}\end{document}

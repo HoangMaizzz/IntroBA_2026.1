@@ -1,0 +1,21 @@
+\documentclass[10pt,border=2pt]{standalone}\input{style}
+\begin{document}\begin{tikzpicture}[node distance=5.5mm and 6mm]
+\node[box=grey2,text width=25mm,minimum height=12mm](a){\textbf{Bronze}\\raw PaySim};
+\node[box=grey2,text width=25mm,minimum height=12mm,right=of a](b){\textbf{Silver}\\enriched, cleaned};
+\node[box=grey2,text width=25mm,minimum height=12mm,right=of b](c){\textbf{Gold}\\49 features};
+\node[box,text width=27mm,minimum height=12mm,right=of c](d){\textbf{Training}\\models, calibration};
+\node[solidbox,text width=27mm,minimum height=12mm,right=of d](e){\textbf{Saved release}\\model, thresholds};
+\foreach \x/\y in {a/b,b/c,c/d,d/e}\draw[arr](\x)--(\y);
+\node[box=red2,text width=27mm,minimum height=12mm,below=13mm of e](f){\textbf{Scoring API}\\FastAPI, \texttt{/predict}};
+\node[box=red2,text width=27mm,minimum height=12mm,left=of f](g){\textbf{Store}\\SQLite log, queue};
+\node[box=red2,text width=25mm,minimum height=12mm,left=of g](h){\textbf{Analyst console}\\Streamlit};
+\node[box=amber,text width=25mm,minimum height=12mm,left=of h](i){\textbf{Monitoring}\\drift, AP, queue};
+\node[box=teal2,text width=25mm,minimum height=12mm,left=of i](j){\textbf{Action}\\operate, investigate, retrain};
+\draw[arr](e)--(f);\draw[arr](f)--(g);\draw[arr](g)--(h);\draw[arr](h)--(i);\draw[arr](i)--(j);
+\draw[arr,dashed](j.north)--++(0,3.5mm)-|node[lab,pos=.25,above]{confirmed labels, retraining}(d.south);
+\begin{scope}[on background layer]
+\node[fill=navy!4,rounded corners=3pt,fit=(a)(e),inner sep=5pt](bg1){};\node[fill=red2!4,rounded corners=3pt,fit=(j)(f),inner sep=5pt](bg2){};
+\end{scope}
+\node[lab,anchor=south west]at(bg1.north west){\textbf{Offline: run by \texttt{run\_pipeline.py}}};
+\node[lab,anchor=north west]at(bg2.south west){\textbf{Online: one payment at a time, before approval}};
+\end{tikzpicture}\end{document}

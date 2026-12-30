@@ -1,0 +1,16 @@
+\documentclass[10pt,border=2pt]{standalone}\input{style}
+\begin{document}\begin{tikzpicture}
+\node[solidbox,text width=52mm](o){\textbf{Net fraud loss}\\[1pt]missed fraud + reviews + false blocks};
+\node[box=red2,text width=43mm,below=9mm of o,xshift=-53mm](a){\textbf{Missed fraud}\\amount + USD 25 per case};
+\node[box=amber,text width=43mm,below=9mm of o](b){\textbf{Manual review}\\USD 4 per case};
+\node[box=teal2,text width=43mm,below=9mm of o,xshift=53mm](c){\textbf{Customer friction}\\USD 15 per false block};
+\foreach \n in {a,b,c}\draw[arr](o.south)--++(0,-4mm)-|(\n.north);
+\node[box=grey2,text width=43mm,below=5mm of a](a1){Fraud caught, by cases and by USD};
+\node[box=grey2,text width=43mm,below=5mm of b](b1){Review rate \textbf{at most 5\%}\\Waiting time \textbf{at most 4 h}};
+\node[box=grey2,text width=43mm,below=5mm of c](c1){Wrongly blocked legitimate payments \textbf{at most 1\%}};
+\foreach \n in {a,b,c}\draw[arr](\n)--(\n1);
+\node[font=\scriptsize\itshape,below=5mm of a1](a2){Lever: model and features};
+\node[font=\scriptsize\itshape,below=5mm of b1](b2){Levers: review threshold, analysts};
+\node[font=\scriptsize\itshape,below=5mm of c1](c2){Lever: block threshold};
+\foreach \n in {a,b,c}\draw[arr](\n2)--(\n1);
+\end{tikzpicture}\end{document}

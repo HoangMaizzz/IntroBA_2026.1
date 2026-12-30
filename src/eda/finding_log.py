@@ -176,7 +176,7 @@ def build_findings(f: Dict[str, Any], tests: Dict[str, Any], rfm: Dict[str, Any]
                    f"(r = {hb['rank_biserial_r']:+}). Top 1% of amounts (> {f['amount_p99']:,.0f}, n = {f['top1pct_tx']:,}) "
                    f"hold {f['top1pct_fraud']:,} frauds, {f['top1pct_lift']}x the average rate."),
              quality_issue="Amount is extremely right-skewed; the review cost (4 USD) and false-decline cost (15 USD) are tiny next to it.",
-             business_meaning="Missed fraud dominates the cost, so the queue should be ranked by expected loss (probability x amount).",
+             business_meaning="Missed fraud dominates the cost, so thresholds are chosen by cost and each review case shows its expected loss (probability x amount).",
              open_question="Do the thresholds still hold if amounts are scaled to typical e-commerce order values?",
              next_action="Keep high-amount outliers (they are signal); pass to P4 for the cost sensitivity with an amount cap (task 13)."),
         dict(question="Q4", kpi_node="Quality, D1", eda_stage="3 Univariate and outliers", source="PaySim raw",

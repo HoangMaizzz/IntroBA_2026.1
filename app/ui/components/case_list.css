@@ -7,8 +7,8 @@
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .row b{font-size:18px;font-weight:680;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .row.low{font-size:13.5px;color:#5a6772;font-variant-numeric:tabular-nums}
-.prio{font-style:normal;font-size:12.5px;font-weight:650;padding:2px 8px;border-radius:5px;background:#e9eef1;color:#3c4853}
-.prio.P1{background:#17212b;color:#fff}.prio.P2{background:#4b5a66;color:#fff}.prio.P3{background:#cbd5db;color:#17212b}
+.tag{font-style:normal;font-size:12.5px;font-weight:650;padding:2px 8px;border-radius:5px;background:#e9eef1;color:#3c4853}
+.tag.L1{background:#17212b;color:#fff}.tag.L2{background:#4b5a66;color:#fff}.tag.L3{background:#cbd5db;color:#17212b}
 .wait{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .wait i{width:14px;height:14px;border-radius:50%;background:conic-gradient(#5a6772 var(--p),#dde4e8 0)}
 .wait.late{color:#b3282a;font-weight:650}.wait.late i{background:#dc3c3d}

@@ -1,0 +1,53 @@
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese,english]{babel}
+\usepackage{mathpple}
+\usepackage[scaled=.92]{helvet}
+\usepackage{courier}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{array,booktabs,tabularx}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{indentfirst}
+\usepackage[skip=5pt plus1pt, indent=25pt]{parskip}
+\usepackage[a4paper, left=25mm, right=20mm, top=25mm, bottom=25mm]{geometry}
+\usepackage[nottoc]{tocbibind}
+\usepackage{url}
+\usepackage{titlesec}
+\usepackage[unicode,hidelinks,pdftitle={Real-Time Payment Fraud Detection for an E-Commerce Platform}]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+\emergencystretch=3em
+\widowpenalty=10000 \clubpenalty=10000
+
+\graphicspath{{figures/}}
+\definecolor{navy}{HTML}{1F4E79}
+\definecolor{soft}{HTML}{EEF2F6}
+
+% Chapter heading: "Chapter N" and the title on two large bold lines at the top of a new page
+\titleformat{\chapter}[display]{\normalfont\huge\bfseries}{\chaptertitlename\ \thechapter}{20pt}{\huge}
+\titlespacing{\chapter}{0pt}{22pt}{24pt}
+\titlespacing{name=\chapter,numberless}{0pt}{22pt}{18pt}
+\titlespacing{\section}{0pt}{14pt plus 3pt minus 2pt}{4pt}
+\titlespacing{\subsection}{0pt}{10pt plus 2pt minus 1pt}{3pt}
+
+% Lists use hyphens
+\setlist{itemsep=2pt,topsep=2pt,parsep=0pt}
+\setlist[itemize]{label=\textnormal{-}}
+
+% Figures and tables
+\captionsetup{font=small,skip=6pt}
+\renewcommand{\topfraction}{.9}\renewcommand{\bottomfraction}{.8}
+\renewcommand{\textfraction}{.08}\renewcommand{\floatpagefraction}{.8}
+\renewcommand{\arraystretch}{1.15}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+% A shaded box for the main finding of a section
+\newcommand{\finding}[1]{\par\noindent\colorbox{soft}{\parbox{\dimexpr\linewidth-2\fboxsep}{%
+  \vspace{2pt}\textbf{Finding.} #1\vspace{2pt}}}\par}
+% One number of the summary strip
+\newcommand{\stat}[2]{\colorbox{soft}{\parbox[t][17mm][c]{\dimexpr.24\linewidth-2\fboxsep}{\centering
+  {\LARGE\bfseries\textcolor{navy}{#1}}\\[3pt]{\footnotesize #2}}}}
+\newcommand{\code}[1]{\texttt{\small #1}}

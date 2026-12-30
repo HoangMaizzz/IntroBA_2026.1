@@ -1,0 +1,64 @@
+\chapter{Recommendations and Conclusion}\label{sec:recommend}
+
+\section{Risk Policy}
+\Cref{tab:policy} turns the results into rules for the risk team. The first three rows are the deployed policy. The last two come from the exploratory analysis and guide analysts.
+
+\begin{table}[!ht]
+\centering\small
+\caption{Recommended policy}\label{tab:policy}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.27\linewidth} >{\raggedright\arraybackslash}p{.24\linewidth} L@{}}
+\toprule
+ \textbf{Situation} & \textbf{Action} & \textbf{Reason} \\ \midrule
+Probability below 0.0245\% & Approve & No fraud among 990,464 test payments \\
+0.0245\% to 2\% & Analyst, first in, first out & 0.97\% of payments, well under the 5\% limit; 27 analysts check every case within four hours \\
+2\% or more & Block, with a fast appeal & Stops 95\% of frauds without a person; half the blocks need an appeal route \\
+New recipient and amount above USD 2.58 million & Review, as a simple extra rule & 0.15\% of validation payments, 42\% of fraud money \\
+New device, foreign IP or night alone & No action by itself & Over 99\% of such payments are legitimate \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The first three rules work as one system. Analysts see few payments, so they have time for each, and the most certain frauds never depend on them. Acting on one odd signal alone would mostly stop honest customers.
+
+\section{Limitations and Next Steps}
+The results hold on simulated data, and five points limit how far they carry over:
+\begin{itemize}
+\item \textbf{Simulated data.} PaySim has no card fraud, no fraud above USD 10 million and no fraudsters who adapt. Amounts are far larger than shop orders. The sender's balances do not add up in 57\% of rows, and the model leans on the balance before payment, which may carry traces of the simulator. Without balances, the same small LightGBM falls from 0.909 to 0.736 (\cref{sec:ablation}).
+\item \textbf{Assumed signals.} Part of the performance comes from attack patterns that we designed (\cref{sec:ablation}).
+\item \textbf{Unknown inputs.} Analyst accuracy and the cost of a wrong block are assumptions, and the first one matters most.
+\item \textbf{Test was not fully blind.} We had already seen on test that a lower block threshold is cheaper before fixing the rule on validation. A pilot should confirm the result.
+\item \textbf{Zero missed frauds on test is not a promise.} The same thresholds miss 2 of 626 on validation and 5 of 3,736 on OOT.
+\end{itemize}
+
+Only real traffic can remove these limits. We propose four steps, in this order:
+\begin{enumerate}
+\item \textbf{Shadow mode for four weeks}, then wait 30 days for chargebacks. The model scores payments but takes no action. Measure analyst accuracy, label delay and the cost of a wrong block, and set the thresholds again.
+\item \textbf{A/B test by account} against the current rules. The target is at least 20\% lower net loss per 1,000 payments at 80\% power, with stop rules for false blocks and waiting time. A first estimate is 1,571 accounts per group.
+\item \textbf{Adaptive threshold} (\cref{sec:adaptive}), once labels arrive within a day. Run it beside the fixed 2\% first and cap the daily number of wrong blocks.
+\item \textbf{Three-model blend and a network with plain loss}, tested again once more validation data is available (\cref{sec:comparison}).
+\end{enumerate}
+
+\section{Conclusion}
+This project asked which payments are likely to be fraudulent and how to act on that knowledge. The deployed blend reaches an average precision of 0.940 on test, and the policy built on it finds all 676 test frauds while touching about 1\% of payments.
+
+The main lesson is that the model was not the hardest part. The best models were close to each other, and the larger business gain came from asking what happens when people make mistakes. Setting the block threshold for that case removed 88\% of the fraud that depended on human judgement. A short pilot can show whether the policy works as well on a real platform.
+
+\section{Member Contributions}
+The project plan split the work into 22 tasks and five roles. \Cref{tab:contrib} lists who was responsible for what, including later changes. All members share the report and slides.
+
+\begin{table}[!htb]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Areas of responsibility, from the project plan and later changes}\label{tab:contrib}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.197\linewidth} >{\raggedright\arraybackslash}p{.13\linewidth} >{\raggedright\arraybackslash}X l@{}}
+\toprule
+ \textbf{Member} & \textbf{Role} & \textbf{Responsible for} & \textbf{Chapters} \\ \midrule
+Member 1 & Data engineer & Reproducible pipeline and environment; synthetic data generator and check for hidden answers; data quality scorecard, cleaning and audit log; data architecture & 2, 3 \\
+Member 2 & Data analyst & KPI tree; CRISP-DM mapping and types of analytics; exploratory analysis and finding log; hypothesis tests; RFM analysis of recipients & 1, 2 \\
+Member 3 & ML engineer, modelling & Leakage checklist and feature selection; model training and SHAP; shallow decision tree and cost tree & 2, 3, 4 \\
+Member 4 & ML engineer, evaluation & Choice of model and thresholds by cost; cost sensitivity; confusion matrices and gain chart; decision memo and A/B pilot design & 4, 5, 7 \\
+Member 5 & MLOps engineer, team leader & Live deployment; scoring API tests and analyst console; monitoring on the out-of-time period; feature-group ablation; consolidation and rework of the data, modelling and monitoring modules; coordination and code review; assembly of the report and slides & 2--6 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The team used AI assistance for coding, analysis and writing.

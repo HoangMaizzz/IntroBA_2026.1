@@ -7,7 +7,7 @@ from typing import Any, Dict
 import streamlit as st
 
 from app.ui.client import api_post
-from app.ui.explain import MODEL_LABELS, PRIORITY_BANDS, SLA_HOURS
+from app.ui.explain import MODEL_LABELS, SLA_HOURS
 
 MODEL_KEYS = ["gbdt_dl_blend", "xgb", "dl_tabular_resnet_focal"]
 
@@ -58,8 +58,7 @@ def header(title: str, lead: str, health: Dict[str, Any]) -> None:
                 simulate(60, model)
                 st.session_state.pop("case_id", None)
                 st.rerun()
-            bands = ", ".join(f"{label.split(' · ')[0]} from \\${floor:,.0f}" for floor, label in PRIORITY_BANDS[:-1])
             st.caption(
                 f"Payments come from the test period, with extra risky ones so there is something to review. "
-                f"Team assumptions: a case should wait at most {SLA_HOURS:.0f} hours. Priority by expected loss: {bands}."
+                f"Team assumption: a case should wait at most {SLA_HOURS:.0f} hours."
             )

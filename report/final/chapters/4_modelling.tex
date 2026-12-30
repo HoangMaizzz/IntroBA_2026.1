@@ -1,0 +1,102 @@
+\chapter{Modelling}
+
+\section{Models and Metric}
+We compare seven models of increasing complexity. Logistic regression and a shallow decision tree are simple baselines. A random forest, XGBoost \cite{xgboost} and LightGBM \cite{lightgbm} combine many trees. A residual neural network for tabular data (TabularResNet, after \cite{gorishniy}) learns in a different way and so makes different mistakes. The seventh model is a blend, which averages the calibrated scores of XGBoost and the network and calibrates the result again:
+\begin{equation}
+\hat p(x) = g\bigl(0.8\,g_1(f_{\text{XGB}}(x)) + 0.2\,g_2(f_{\text{Net}}(x))\bigr).
+\label{eq:blend}
+\end{equation}
+The weight 0.8 gave the highest average precision on validation among nine values from 0.1 to 0.9. Calibration matters as much as ranking here. The thresholds in \cref{sec:policy} compare money, so a score of 2\% must mean that about 2 in 100 such payments are fraud.
+
+The main metric is \textbf{average precision} (AP), the area under the precision--recall curve. It suits rare events better than ROC-AUC, which stays high even when most alerts are false \cite{saito}. A random ranking scores the fraud rate, 0.0007 on test. Intervals are 95\% bootstrap intervals. AP compares models, but the final choice is made by the cost in \cref{eq:cost}.
+
+\section{Comparison and Choice}\label{sec:comparison}
+\Cref{tab:models} compares the seven models on the test period, and \cref{fig:models} shows how certain the ranking is. The two simple baselines fail for different reasons. Logistic regression cannot follow the interactions seen in \cref{sec:data} and catches only a third of frauds automatically. The depth-4 tree has at most 16 different scores, too few to rank a million payments. Boosted trees and the blend win, and they are close: their test intervals overlap.
+
+\begin{table}[!ht]
+\centering\small
+\caption{Model results on test. Every model uses thresholds chosen on validation in the same way, with a block threshold for perfect analysts (70\%, except 2\% for the decision tree). \Cref{sec:threshold} lowers it for the deployed model. The three simple baselines (logistic regression, tree, forest) use full class weights.}\label{tab:models}
+\footnotesize\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}l r r r r r r r@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Average precision}} & \multicolumn{3}{c}{\textbf{Automatic blocks}} & \multicolumn{2}{c}{\textbf{Cost, thousand USD}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-6}\cmidrule(l){7-8}
+ \textbf{Model} & \textbf{Val.} & \textbf{Test} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} & \textbf{Val.} & \textbf{Test} \\ \midrule
+Logistic regression & 0.585 & 0.626 & 0.921 & 0.325 & 0.481 & 330 & 2,471 \\
+Decision tree (depth 4) & 0.016 & 0.017 & 0.000 & 0.000 & 0.000 & 5,975 & 6,589 \\
+Random forest & 0.865 & 0.845 & 0.926 & 0.596 & 0.726 & 242 & 343 \\
+XGBoost & 0.946 & 0.930 & 0.952 & 0.821 & 0.882 & 72 & 58 \\
+LightGBM & 0.948 & 0.939 & 0.957 & 0.825 & 0.886 & 119 & 69 \\
+TabularResNet & 0.911 & 0.891 & 0.960 & 0.712 & 0.817 & 527 & 351 \\
+\textbf{Blend (deployed)} & \textbf{0.952} & \textbf{0.940} & 0.971 & 0.780 & 0.865 & \textbf{63} & \textbf{42} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!ht]
+\centering\includegraphics[width=\linewidth]{model_comparison}
+\caption{Ranking quality and cost of six models, with the thresholds of \cref{tab:models}. The depth-4 tree is left out because its AP is 0.017.}
+\label{fig:models}
+\end{figure}
+
+We chose the blend because it has the lowest validation cost, which was our rule. The gain should not be overstated. XGBoost before calibration already reaches 0.943 on test. The network mainly breaks ties that calibration creates, which lowers the review rate on test from 1.43\% to 1.04\%. On the later OOT period XGBoost alone is cheaper. Switching after seeing that would turn OOT into a second validation set, so we kept the choice.
+
+A natural question is why we did not blend the two strongest models, XGBoost and LightGBM. We tested it, repeating the whole selection with five calibration splits (\cref{tab:blends}). The pair has a slightly higher validation AP, but costs more on validation and reviews about twice as many payments. The reason is that the two models are nearly the same (rank correlation 0.97 on validation frauds, against 0.90 between XGBoost and the network), so one can rarely correct the other. A blend of all three is a statistical tie with the current one, and is the first candidate if more data arrives.
+
+\begin{table}[!ht]
+\centering\small
+\caption{Alternative blends: median of five calibration splits, cost in thousand USD, for analysts who catch 100\% or 90\% of reviewed fraud. These runs calibrate out of fold, so they differ slightly from \cref{tab:models}.}\label{tab:blends}
+\footnotesize\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}l r r r r r@{}}
+\toprule
+ \textbf{Candidate} & \textbf{Val. AP} & \textbf{Val. cost, 100\%} & \textbf{Val. cost, 90\%} & \textbf{Test AP} & \textbf{Test cost, 100\%} \\ \midrule
+XGBoost & 0.943 & 93 & 252 & 0.930 & 58 \\
+\textbf{XGBoost + network (deployed)} & 0.947 & \textbf{82} & 240 & 0.940 & \textbf{36} \\
+XGBoost + LightGBM & 0.950 & 106 & 258 & 0.944 & 75 \\
+All three & \textbf{0.951} & 90 & \textbf{237} & \textbf{0.946} & 38 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The imbalance experiment (\cref{sec:imbalance}) raises a second question: would its best settings give a better final model? We refitted them on all training data and compared 25 single models and blends in the same way. The rule was fixed in advance. A candidate replaces the deployed blend only if its validation cost is lower at both catch rates and the 95\% interval of the difference excludes zero.
+
+\textbf{No candidate passes, so the blend stays.} \Cref{tab:matrixblends} shows why. With plain cross-entropy instead of focal loss, the network brings the validation cost down to USD 47 thousand, but only from one random start. With two other starts the same recipe costs 85 and 91 thousand, no better than now. The random start alone moves the cost by more than the apparent gain, because a few large frauds decide the total. Every interval against the deployed blend includes zero. Better treatment also lifts the baselines, to a test AP of 0.728 for logistic regression, 0.426 for the tree and 0.887 for the forest. They still rank below the boosted trees, and the cheapest of them costs USD 271 thousand on validation.
+
+\begin{table}[!ht]
+\centering\small
+\caption{Do the best settings of \cref{tab:imbalance} improve the blend? Median validation cost in thousand USD for analysts who catch 100\% or 90\%, as in \cref{tab:blends}, with 95\% intervals. The network was trained from three random starts.}\label{tab:matrixblends}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}l r r l@{}}
+\toprule
+ \textbf{Candidate} & \textbf{100\%} & \textbf{90\%} & \textbf{Difference at 90\% (interval)} \\ \midrule
+\textbf{XGBoost + network, focal loss (deployed)} & \textbf{82} & \textbf{240} & -- \\
+\quad two other random starts & 94 and 96 & 252 and 257 & $+6$ ($-58$ to $+44$), $+12$ ($-49$ to $+50$) \\
+XGBoost + network, plain loss & 47 & 220 & $-24$ ($-84$ to $+15$) \\
+\quad two other random starts & 85 and 91 & 242 and 249 & $-6$ ($-25$ to $+3$), $+10$ ($-55$ to $+49$) \\
+XGBoost + LightGBM, full weight & 113 & 257 & $+9$ ($-81$ to $+83$) \\
+XGBoost + forest, moderate weight & 93 & 255 & $+12$ ($-49$ to $+50$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{What the Synthetic Data Adds}\label{sec:ablation}
+To see where the performance comes from, we trained the same small LightGBM on different feature groups (\cref{fig:ablation}). PaySim columns carry most of the signal, and synthetic history raises AP from 0.840 to 0.909. History matters far more when the sender's balance is unknown: AP then rises from 0.357 to 0.736. This is the normal case for a payment gateway, which sees the card but not the bank account behind it.
+
+\begin{figure}[!ht]
+\centering\includegraphics[width=.8\linewidth]{ablation}
+\caption{Feature-group ablation. Numbers in brackets are feature counts. The runs use a reduced training sample, so compare the bars with each other and not with \cref{tab:models}.}
+\label{fig:ablation}
+\end{figure}
+
+The practical reading is that a platform without access to balances should invest first in customer and device history. The size of the gain must be read with care. We designed the attacks ourselves, so the experiment shows what such data \emph{could} add, not what it will add on a real platform.
+
+\section{Explaining a Decision}
+An analyst who must decide on a held payment needs reasons for the final score, not for one part of the blend. We estimate Shapley values \cite{shap} for the whole blend, comparing each payment with 32 typical legitimate ones. The 49 features are grouped into 15 signals, because an analyst thinks in terms of ``the device'' and not of seven device columns.
+
+\begin{figure}[!ht]
+\centering\includegraphics[width=\linewidth]{shap}
+\caption{Shapley explanation of the deployed blend on test. Red bars in (b) raise the risk and green bars lower it. Scores are log-odds before the final calibration.}
+\label{fig:shap}
+\end{figure}
+
+Amount, payment type, sender balance and device history weigh most (\cref{fig:shap}a). Amount, type and balance make up 58\% of the total contribution on frauds. The rest comes mostly from device, pace, time and customer history, and an analyst can check much of that with the customer. \Cref{fig:shap}b shows how the score of one fraud builds up. The console shows the same reasons for every case. They explain the model and do not prove what causes fraud.
