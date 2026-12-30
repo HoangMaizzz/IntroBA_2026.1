@@ -1,0 +1,93 @@
+\chapter{Data Understanding}\label{sec:data}
+
+\section{PaySim and Its Synthetic Extension}\label{sec:synthetic}
+The base is the Kaggle Online Payments Fraud Detection dataset \cite{kaggle}, produced by the PaySim mobile-money simulator \cite{paysim}. It holds 6,362,620 payments over 743 hours, of which 8,213 (0.129\%) are fraud. Each row has a type, an amount, account balances and a label. It has no device, address, IP location or customer history, which are the signals an online shop relies on most. We therefore generated 19 more columns that a platform would see at checkout (\cref{fig:generator}).
+
+\begin{figure}[!ht]
+\centering\includegraphics[width=\linewidth]{generator}
+\caption{How the synthetic data is generated. In 97\% of PaySim frauds, a TRANSFER is followed by a CASH\_OUT of the same amount in the same hour, so each such pair is treated as one attack on one customer.}
+\label{fig:generator}
+\end{figure}
+
+The main design choice is that \textbf{fraud signals are not drawn from the label row by row}. We first build 472,067 customers with devices, countries and habits, without looking at the label. We then place 4,138 attacks on some of them. History columns, such as payments in the last 24 hours, are counted from each customer's own past and never drawn. Three rules keep the result realistic:
+\begin{itemize}
+\item \textbf{Honest customers also look unusual.} They travel (5\%), use a VPN (4\% of sessions), replace phones, share devices and send gifts. One odd signal is not proof of fraud.
+\item \textbf{Some fraud is invisible to these signals.} In 15\% of attacks the real customer is tricked into paying, so device and location stay normal.
+\item \textbf{Parameters come from published sources where available.} The mix of attack types is based on the ECB and EBA fraud report \cite{ecb}, and browser shares on StatCounter \cite{statcounter}. The others are marked as assumptions and were fixed before training.
+\end{itemize}
+
+\Cref{tab:dictionary} shows how six of the columns are produced. The full data dictionary covers all 30 columns with type, unit, valid range and generation logic, and is in the repository as Markdown and Excel.
+
+\begin{table}[!ht]
+\centering\small
+\caption{Examples from the data dictionary (synthetic columns)}\label{tab:dictionary}
+\begin{tabularx}{\linewidth}{@{}l l l L@{}}
+\toprule
+ \textbf{Column} & \textbf{Unit} & \textbf{Range} & \textbf{Generation logic} \\ \midrule
+\code{account\_age\_days} & days & 0.1 to 2500 & Lognormal; 5\% of customers start with an account under 30 days old; mule accounts are young \\
+\code{is\_new\_device} & flag & 0, 1 & Computed: the customer has paid before, but never from this device \\
+\code{shipping\_billing\_mismatch} & flag & 0, 1 & Other country in 3\% of sessions, other domestic address in 9\% \\
+\code{ip\_to\_billing\_distance\_km} & km & 1 to 19,500 & Usual distance of the customer plus noise; country distance when abroad \\
+\code{failed\_payment\_attempts\_24h} & count & 0 to 20 & Each attempt fails with probability 15\%; more in 35\% of stolen-credential attacks \\
+\code{prior\_tx\_count\_24h} & count & 0 to 60 & Computed from the customer's own payments \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Synthetic data can still hide the answer by accident, so we test for it. Generation stops if any drawn column alone ranks fraud with a ROC-AUC above 0.80, and the strongest synthetic column reaches only 0.716. All synthetic columns together, without amount, balance, type or hour, reach 0.896. If the attack step is switched off, this falls to 0.623. The signal therefore comes mainly from the simulated attacks, as intended. The small rest is a trace of PaySim itself, where legitimate traffic drops at night and fraud does not.
+
+\section{Where and When Fraud Occurs}\label{sec:eda}
+Fraud occurs in only two of the five payment types, TRANSFER and CASH\_OUT (\cref{fig:exposure}a). The two have almost the same number of frauds, but TRANSFER is used far less often, so its fraud rate is four times higher. Fraud is also large. It is 0.129\% of payments but 1.05\% of the money, because the median fraud is USD 441,423 against USD 74,685 for a legitimate payment (\cref{fig:exposure}b). The top 1\% of amounts has 24 times the average fraud rate. For this reason we keep every outlier and judge models by money and not only by the number of frauds found.
+
+\begin{figure}[!ht]
+\centering\includegraphics[width=\linewidth]{eda_exposure}
+\caption{(a) Fraud rate by payment type. (b) Distribution of amounts within each class. The 287 frauds at exactly USD 10 million reflect a limit in the simulator. All 6,362,620 payments.}
+\label{fig:exposure}
+\end{figure}
+
+\Cref{tab:tests} checks these patterns with formal tests, and all three null hypotheses are rejected. With millions of rows every $p$-value is close to zero, so the effect size is what matters. A rank-biserial correlation of 0.58, for example, means that a random fraud is larger than a random legitimate payment 79\% of the time. We do not test the synthetic columns, because that would only confirm our own parameters.
+
+\begin{table}[!ht]
+\centering\small
+\caption{Hypothesis tests on the original PaySim columns ($\alpha=0.05$, set in advance)}\label{tab:tests}
+\begin{tabularx}{\linewidth}{@{}L l l l@{}}
+\toprule
+ \textbf{Null hypothesis} & \textbf{Test} & \textbf{Effect size} & \textbf{Decision} \\ \midrule
+TRANSFER and CASH\_OUT have the same fraud rate & $\chi^2=4{,}981$ & risk ratio 4.18 & Reject \\
+Fraud and legitimate amounts have the same distribution & Mann--Whitney $U$ & rank-biserial $r=0.58$ & Reject \\
+The fraud rate is the same before and after hour 400 & $\chi^2=13{,}273$ & rate ratio 8.39 & Reject \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The third test concerns time. Frauds arrive at about 11 per hour, day and night, all month (\cref{fig:time}). Legitimate traffic does not: it falls from 14,468 to 1,678 payments per hour after hour 400. The fraud rate therefore rises from 0.077\% to 0.649\% although fraudsters did not change. The same effect appears every night. Between midnight and 6 a.m. we see 1.8\% of payments but 24\% of frauds, because honest customers sleep.
+
+\begin{figure}[!ht]
+\centering\includegraphics[width=\linewidth]{eda_time}
+\caption{Payments and frauds over time. The shaded bands show the chronological split used in the rest of the report.}
+\label{fig:time}
+\end{figure}
+
+This shapes the rest of the project in two ways. First, we split the data by time and not at random, and keep the quiet last period for monitoring. A random split would mix a customer's past and future and hide the change in traffic. Second, the hour is only a model input and never a blocking rule, since most night customers are honest.
+
+\section{Signals That Separate Fraud}
+No single column separates fraud well. The best are the sender's balance and the amount, with a ROC-AUC of 0.81 and 0.79. The synthetic columns are weaker by design. A new device has 4.2 times the average fraud rate, yet 99.5\% of payments from new devices are legitimate (\cref{fig:signals}a).
+
+Risk grows sharply when signals meet (\cref{fig:signals}b). Payments above USD 500,000 have a lift of 6.8 without failed attempts and 402 with four or more. Below USD 10,000, the same failed attempts give a lift of only 17. Some effects are also not monotonic: fraud is most frequent when the sender's balance lies between the 95th and 99th percentile, and drops below average above that. Both patterns favour models that learn interactions and curved effects, such as boosted trees, over a linear model. \Cref{sec:comparison} confirms this.
+
+\begin{figure}[!ht]
+\centering\includegraphics[width=\linewidth]{eda_signals}
+\caption{Lift is the fraud rate of a group divided by the average fraud rate. The failed-attempt, device, address and account signals are synthetic, so their strength reflects our assumptions, not real fraud.}
+\label{fig:signals}
+\end{figure}
+
+\section{Leakage}\label{sec:leakage}
+Some fields are not known when the payment is approved, or reveal how the simulator works. We excluded three kinds:
+\begin{itemize}
+\item \textbf{Balances after the payment.} The gap between the old balance, the amount and the new balance alone ranks fraud with a ROC-AUC of 0.89. These balances do not exist yet when the decision is made.
+\item \textbf{The old rule} \code{isFlaggedFraud}. It is also nearly useless: it catches 16 of 8,213 frauds.
+\item \textbf{A simulator shortcut.} In 98\% of frauds the amount equals the whole sender balance to within USD 1, against 0.001\% of legitimate payments. Real fraud is not that tidy, so we dropped the three features built on it.
+\end{itemize}
+A single flag for the third rule would reach an almost perfect score, but it would describe the simulator and not fraud. All results in this report are obtained without it.
+
+\finding{Fraud is rare, large and steady, and no single signal is enough. The model must combine signals, and its thresholds must be set by money and not by accuracy.}

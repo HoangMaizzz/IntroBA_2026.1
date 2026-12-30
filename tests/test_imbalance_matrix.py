@@ -49,3 +49,19 @@ def test_resampling_ratios_and_valid_category_codes():
 
 def test_sigmoid_is_stable():
     assert sigmoid(np.array([-1e9, 0, 1e9])).tolist() == pytest.approx([0, .5, 1])
+
+
+def test_replacement_rule_needs_a_clear_gain_at_both_catch_rates():
+    from src.models.matrix_candidates import replaces_current
+
+    def candidate(costs, highs=(-1, -1), limits=True):
+        rates = ("catch_100pct", "catch_90pct")
+        return {"summary": {"val": {r: {"total_cost_usd": {"median": c}} for r, c in zip(rates, costs)}},
+                "runs": [{"val": {r: {"guardrails_pass": limits} for r in rates}}],
+                "cost_difference_vs_current": {f"val_{r}": {"high": h} for r, h in zip(rates, highs)}}
+
+    current = candidate((100, 200))
+    assert replaces_current(candidate((90, 190)), current)["replace"]
+    assert not replaces_current(candidate((90, 210)), current)["replace"]
+    assert not replaces_current(candidate((90, 190), highs=(-1, 5)), current)["replace"]
+    assert not replaces_current(candidate((90, 190), limits=False), current)["replace"]

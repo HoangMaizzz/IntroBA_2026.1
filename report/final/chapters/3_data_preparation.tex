@@ -1,0 +1,88 @@
+\chapter{Data Preparation}
+
+\section{Cleaning and Chronological Split}
+Cleaning follows one principle: repair a value if we must, but never delete a row, because fraud is too rare to lose. The 16 payments with an amount of zero show why. They look invalid, but all 16 are fraud. \Cref{tab:cleaning} lists each problem before and after cleaning. A missing value can itself be a sign of risk, so each imputed value gets a flag that the model can use.
+
+\begin{table}[!ht]
+\centering\small
+\caption{Cleaning decisions with before and after counts (6,362,620 rows)}\label{tab:cleaning}
+\begin{tabularx}{\linewidth}{@{}l r r L@{}}
+\toprule
+ \textbf{Problem} & \textbf{Before} & \textbf{After} & \textbf{Decision} \\ \midrule
+Exact duplicates & 0 & 0 & None needed \\
+Missing IP country and distance & 86,669 & 0 & ``Unknown'' and training median (28.6 km), plus a flag \\
+Missing browser & 60,379 & 0 & ``Unknown'', plus a flag \\
+Account age of $-1$ & 5,064 & 0 & Training median (258 days), plus a flag \\
+IP distance of $-999$ & 4,350 & 0 & Training median, plus a flag \\
+Channel spelling variants & 25,553 & 0 & Trimmed and lower-cased; 12 variants become 3 values \\
+Amount of zero & 16 & 16 & Kept: all are fraud \\
+Large amounts (top 1\%) & 63,627 & 63,627 & Kept: 24 times the average fraud rate \\
+Fields known only after payment & 3 & 0 & Dropped \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The data is then cut by time into four periods, and each has one job (\cref{tab:split}). Medians for imputation are computed on the training period only. The test period is never used to fit a model or to calibrate its scores. It ends at hour 400, just before traffic collapses, and the later period becomes a stress test for monitoring.
+
+\begin{table}[!ht]
+\centering\small
+\caption{Chronological split}\label{tab:split}
+\begin{tabularx}{\linewidth}{@{}l l r r r L@{}}
+\toprule
+ \textbf{Period} & \textbf{Hours} & \textbf{Payments} & \textbf{Frauds} & \textbf{Rate} & \textbf{Use} \\ \midrule
+Train & 1--280 & 3,792,821 & 3,175 & 0.084\% & Fitting; hours 241--280 tune model settings \\
+Validation & 281--340 & 992,823 & 626 & 0.063\% & Calibration, blend weight, thresholds \\
+Test & 341--400 & 1,001,386 & 676 & 0.068\% & Final result \\
+Out-of-time (OOT) & 401--743 & 575,590 & 3,736 & 0.649\% & Monitoring \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Features}
+We built 49 features that answer six questions an experienced analyst would ask (\cref{tab:features}). Most compare a payment with the past of the same customer, device or recipient. An amount of USD 5,000 means little alone, but a lot if the customer usually spends USD 50.
+
+\begin{table}[!ht]
+\centering\small
+\caption{Feature groups}\label{tab:features}
+\begin{tabularx}{\linewidth}{@{}l L L@{}}
+\toprule
+ \textbf{Group} & \textbf{Question} & \textbf{Examples} \\ \midrule
+Customer & Is this payment normal for this customer? & past payments, ratio to the usual amount, account age \\
+Device & Is the device new, or used by others? & new-device flag, device age, other customers on it \\
+Recipient & Has this recipient been paid before? & number and mean of past payments \\
+Location & Do the countries agree? & IP, shipping and billing mismatch \\
+Payment & How large, and of what kind? & amount, type, balances before payment \\
+Pace & Is the customer unusually active? & payments in 1 h and 24 h, time since the last one, failed attempts \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+All features are known before the payment is approved. Totals of past payments stop at the hour before the payment, so no feature sees the future. The models need different input formats. Trees read raw numbers and integer categories. Logistic regression and the network are sensitive to scale, so 21 skewed features go through $\log(1+x)$ and robust scaling. Categories are one-hot encoded for the former and embedded for the latter. Finally, we tested whether fewer features would do. Removing those that seemed to add nothing lowered average precision from 0.945 to 0.943, more than the 0.002 we had allowed, so all 49 were kept.
+
+\section{Class Imbalance}\label{sec:imbalance}
+Only one training payment in about 1,200 is fraud. There are three common answers: give frauds a larger weight, change the training sample, or change the loss function. None of them is best for every model, so we tested six settings on all six single models (\cref{tab:imbalance}). Each cell is fitted on hours 1 to 240. The setting of each model is chosen on the tuning window, hours 241 to 280, and test only shows whether that choice holds.
+
+\begin{table}[!ht]
+\centering\small
+\caption{Average precision on test for each way of handling the imbalance. Bold marks the setting chosen on the tuning window. The models are not refitted on all training data, so values differ slightly from \cref{tab:models}.}\label{tab:imbalance}
+\footnotesize\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}l r r r r r r@{}}
+\toprule
+ & \textbf{No} & \multicolumn{2}{c}{\textbf{Class weight}} & \textbf{Under-} & \textbf{Under- +} & \textbf{Focal} \\
+\cmidrule(lr){3-4}
+ \textbf{Model} & \textbf{handling} & \textbf{Moderate} & \textbf{Full} & \textbf{sampling} & \textbf{SMOTE} & \textbf{loss} \\ \midrule
+Logistic regression & \textbf{0.727} & 0.703 & 0.628 & 0.684 & 0.652 & 0.720 \\
+Decision tree (depth 4) & 0.027 & 0.398 & 0.027 & \textbf{0.437} & 0.371 & -- \\
+Random forest & 0.697 & \textbf{0.884} & 0.811 & 0.842 & 0.860 & -- \\
+XGBoost & \textbf{0.937} & 0.926 & 0.920 & 0.922 & 0.917 & 0.920 \\
+LightGBM & 0.941 & 0.940 & \textbf{0.940} & 0.918 & 0.918 & 0.935 \\
+TabularResNet & \textbf{0.908} & 0.869 & 0.846 & 0.774 & 0.810 & 0.904 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The full weight is the class ratio, 1,172, and the moderate weight is its square root, 34. For the network the full weight is 368, because each of its epochs already draws only one million legitimate payments. Undersampling keeps 20 legitimate payments per fraud, and SMOTE \cite{smote} then adds artificial frauds. Focal loss \cite{focal} gives more weight to hard cases. It was not run for the tree and the forest. They split by Gini impurity, so there is no loss function to replace.
+
+\textbf{The right treatment depends on the model.} The single tree and the forest need help, because they look at raw class shares when they split. A moderate weight lifts the forest from 0.697 to 0.884. The boosted trees do not need it: each new tree already works on the errors that remain, so rare frauds are not forgotten. For XGBoost all five treatments lower validation AP by 0.006 to 0.015, and every 95\% interval excludes zero. For LightGBM the weights change nothing measurable. The network keeps its focal loss, which is clearly better than a class weight and ties with plain cross-entropy (test difference $-0.004$, interval $-0.011$ to $0.002$).
+
+Resampling helps only the two models that need it. Elsewhere it removes most examples of legitimate behaviour or adds frauds that may not look like real ones. It also pushes scores up, so they can no longer be read as probabilities. Every model is therefore calibrated on validation, which keeps the true fraud rate. We deploy \textbf{XGBoost without weights}, the best cell of its row. \Cref{sec:comparison} asks whether any other cell would have made a better final model.

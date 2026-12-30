@@ -1,0 +1,13 @@
+\documentclass[10pt,border=2pt]{standalone}\input{style}
+\begin{document}\begin{tikzpicture}[node distance=5mm]
+\node[solidbox=grey2,text width=24mm,minimum height=17mm](p){\textbf{PaySim}\\6,362,620\\payments};
+\node[box,text width=31mm,minimum height=17mm,right=of p](s){\textbf{1. Customers}\\472,067 profiles\\country, devices, habits};
+\node[box=red2,text width=31mm,minimum height=17mm,right=of s](f){\textbf{2. Attacks}\\4,138 attacks\\only step that reads the label};
+\node[box,text width=31mm,minimum height=17mm,right=of f](h){\textbf{3. History}\\counted from each customer's past};
+\node[box=amber,text width=27mm,minimum height=17mm,right=of h](e){\textbf{4. Errors}\\missing values, typing noise};
+\draw[arr](p)--(s);\draw[arr](s)--(f);\draw[arr](f)--(h);\draw[arr](h)--(e);
+\node[box=red2,text width=43mm,below=9mm of f,xshift=-48mm](t1){\textbf{Stolen credentials: 2,486}\\new device, foreign IP, failed attempts};
+\node[box=red2,text width=43mm,below=9mm of f](t2){\textbf{Mule account: 1,028}\\young account run by the fraud ring};
+\node[box=red2,text width=43mm,below=9mm of f,xshift=48mm](t3){\textbf{Manipulated payer: 624}\\device and IP look normal};
+\foreach \n in {t1,t2,t3}\draw[arr](f.south)--++(0,-4.5mm)-|(\n.north);
+\end{tikzpicture}\end{document}

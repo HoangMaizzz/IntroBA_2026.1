@@ -46,7 +46,11 @@ Focal loss for the decision tree and the random forest. Splits are chosen by Gin
 - **Logistic regression** uses a full weight there: 0.626 on test. Without weights it reaches 0.727. This only shows if the solver converges. With the `tol=1e-3` of `train_classical.py`, the unweighted model stops after 8 steps with an AP of 0.001, because the average gradient is tiny when frauds are rare. Every cell here uses `tol=1e-6`.
 - **Decision tree and random forest** use a full weight there: 0.017 and 0.845 on test. A better treatment gives 0.437 and 0.884.
 
-The saved models and the tables in `modeling_report.md` are unchanged. The boosted models stay ahead either way.
+The saved models and the main tables in `modeling_report.md` are unchanged. The boosted models stay ahead either way.
+
+## Does any cell improve the deployed blend?
+
+No. We refitted the best setting of each model on all of train and tested 25 single models and blends by validation cost, the rule of the project. Two blends are cheaper than the deployed one, but the intervals include zero, and the gain disappears when the same network starts from another random seed (USD 46,704, then 91,305 and 84,679, against 81,777 for the deployed blend). So the blend of 80% XGBoost without weights and 20% network with focal loss stays. The table is in the [modeling report](modeling_report.md#would-a-setting-from-the-imbalance-matrix-do-better), the results in `reports/matrix_candidates_v3.json`.
 
 ## Method
 

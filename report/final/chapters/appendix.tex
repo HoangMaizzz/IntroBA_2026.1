@@ -1,0 +1,20 @@
+\chapter{Where to Find Each Deliverable}
+\textbf{Reproducing the results.} \code{python run\_pipeline.py} runs all 18 stages in about 2.5 hours on 4 CPU cores. \code{docker compose up} starts the API and the console with the saved models. \Cref{tab:coverage} links each part of the brief to its evidence.
+
+\begin{table}[!h]
+\centering\footnotesize
+\caption{Modules of the project brief and their evidence. Paths are in the repository, branch \code{main}.}\label{tab:coverage}
+\begin{tabularx}{\linewidth}{@{}r >{\raggedright\arraybackslash}p{.24\linewidth} l L@{}}
+\toprule
+ & \textbf{Module} & \textbf{Chapter} & \textbf{Evidence} \\ \midrule
+1 & Business and data generation & 1, 2 & \code{docs/data\_dictionary.md} and \code{.xlsx}, \code{docs/synthetic\_data\_design.md} \\
+2 & Exploratory data analysis & 2 & \code{docs/eda\_report.md}, \code{notebooks/01\_eda.ipynb} \\
+3 & Data cleaning & 3 & \code{docs/cleaning\_report.md}, \code{reports/audit\_log.csv} \\
+4 & Feature engineering & 3 & \code{docs/feature\_engineering\_report.md}, \code{docs/imbalance\_matrix.md} \\
+5 & Model development & 4, 5 & \code{docs/modeling\_report.md} \\
+6 & Deployment & 6 & \code{app/}, live demo \\
+7 & Monitoring & 6 & \code{docs/monitoring\_report.md}, \code{reports/monitoring/} \\
+8 & Report and policy & 5, 7 & this report, \code{docs/pilot\_ab.md} \\
+\bottomrule
+\end{tabularx}
+\end{table}

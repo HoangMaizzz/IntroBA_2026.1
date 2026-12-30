@@ -1,0 +1,49 @@
+\chapter{Business Understanding}
+
+\section{Problem and Objective}
+An e-commerce platform must decide in a fraction of a second whether to accept a payment. It can be wrong in two ways. A missed fraud costs the full amount and a chargeback fee. A false alarm costs an analyst's time or annoys an honest customer. The two errors differ in cost by several orders of magnitude, so accuracy is a poor guide: approving everything is already 99.93\% accurate on our test period and stops no fraud.
+
+The project therefore has one objective: \textbf{minimise net fraud loss} while keeping reviews and wrong blocks within limits. For a set of payments with amount $a_i$, the cost of a policy is
+\begin{equation}
+C \;=\; \underbrace{\sum_{\text{approved fraud}}\!\!\!(a_i+25)}_{\text{missed fraud}}
+\;+\;(1-c)\!\!\!\underbrace{\sum_{\text{reviewed fraud}}\!\!\!\!(a_i+25)}_{\text{missed by analysts}}
+\;+\;\underbrace{4\,N_{\text{review}}}_{\text{reviews}}\;+\;\underbrace{15\,N_{\text{block}}}_{\text{friction}},
+\label{eq:cost}
+\end{equation}
+where $N_{\text{review}}$ and $N_{\text{block}}$ count reviews and wrong blocks, and $c$ is the share of reviewed fraud that analysts catch. The second term is easy to forget. A fraud sent to an analyst is not yet stopped, because people also make mistakes. We therefore report results for $c=100\%$ and for lower values, and \cref{sec:policy} shows that this term decides the best threshold.
+
+\Cref{fig:kpi} breaks the objective into indicators. Each cost is linked to something the team can measure every day and to a lever it can move: a threshold, the number of analysts, or the model itself.
+
+\begin{figure}[!ht]
+\centering\includegraphics[width=.92\linewidth]{kpi_tree}
+\caption{KPI tree. Each cost has a measurable indicator, a limit where one applies, and a lever that the team controls.}
+\label{fig:kpi}
+\end{figure}
+
+\section{Cost Assumptions}
+The project brief asks for a cost-based evaluation but gives no amounts. The values in \cref{tab:cost} are team assumptions, compared with published figures.
+
+\begin{table}[!ht]
+\centering\small
+\caption{Cost and limit assumptions}\label{tab:cost}
+\begin{tabularx}{\linewidth}{@{}l l L@{}}
+\toprule
+ \textbf{Assumption} & \textbf{Value} & \textbf{Evidence} \\ \midrule
+Chargeback fee & USD 25 & Stripe charges USD 15 to receive a dispute and USD 15 to counter it \cite{stripe}; a vendor gives a range of USD 20 to 100 \cite{chargebacks911} \\
+Manual review & USD 4 & USD 3.47 per review reported by a vendor \cite{signifyd} \\
+Wrongly blocked customer & USD 15 & No reliable source found. Tested from USD 5 to 500 \\
+Review limit & 5\% of payments & Merchants in a 2026 survey screen 21\% of orders by hand \cite{mrc} \\
+False-block limit & 1\% of legitimate & About 65\% of the same merchants estimate 2\% to 10\% \cite{mrc} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The table already hints at the shape of the solution. The median fraud in the data is USD 441,423, as much as about 110,000 manual reviews. It pays to review many honest payments to find one more fraud, and the chargeback fee hardly matters next to the amount itself. The weakest value is the cost of a wrong block, for which we found no source. \Cref{sec:sensitivity} tests how much the results depend on each assumption, and \cref{sec:threshold} chooses a threshold that does not need the exact value.
+
+\section{Method}
+The work follows CRISP-DM \cite{crispdm}, and the chapters of this report follow its phases: business understanding, data understanding, data preparation, modelling, evaluation and deployment. It was not a straight line. Three findings sent us back to an earlier phase, and each changed the final system:
+\begin{itemize}
+\item A simulator shortcut gave away the answer, so we removed the features built on it (\cref{sec:leakage}).
+\item The first synthetic data gave customers no real history, so we built it again around customers and attacks (\cref{sec:synthetic}).
+\item The first block threshold assumed perfect analysts, so we replaced it with one that tolerates mistakes (\cref{sec:threshold}).
+\end{itemize}

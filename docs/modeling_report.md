@@ -40,7 +40,8 @@ Thresholds are chosen on validation and then fixed. To compare models fairly, ev
 - **Boosted trees win.** XGBoost, LightGBM and the blend are close, and their intervals overlap. The linear model and the single tree are far behind.
 - **The network adds little.** Its AP alone is 0.891. The blend has a higher AP than calibrated XGBoost (0.940 against 0.930), but XGBoost before calibration already reaches 0.943. Calibration gives many payments the same score, and the network mainly breaks those ties. The practical gain is fewer reviews: 1.04% of payments on test against 1.43%.
 - **LightGBM is not deployed.** Its validation cost is higher than that of XGBoost. We also tested it inside the blend, see below.
-- **Focal loss beats weighted cross-entropy** for the network: test AP 0.891 against 0.873 in the training run. The second network was not saved, so it is not in the table.
+- **Focal loss beats weighted cross-entropy** for the network: test AP 0.891 against 0.873 in the training run. The second network was not saved, so it is not in the table. Cross-entropy without weights ties with focal loss, see [the imbalance matrix](imbalance_matrix.md).
+- **The three baselines use full class weights here.** That is not their best setting. A better one raises them to 0.728, 0.426 and 0.887, still below the boosted trees.
 
 ![Precision-recall curves](../reports/figures/m5_01_pr_curves_and_auc_pr.png)
 ![Network training and calibration](../reports/figures/m5_02_dl_training_and_calibration.png)
@@ -66,6 +67,32 @@ They have the highest AP of the single models, so we tested the pair, and all th
 **Decision: keep the current blend.** No candidate is clearly better on validation, and any blend with LightGBM adds one more library to the API. The blend of all three is the first one to try if more validation data becomes available.
 
 These costs come from the training-run scores with out-of-fold calibration, so they differ from the deployed values in section 3. Reproduce with `python -m src.models.blend_candidates` (about 5 minutes, needs the scores of stages 6 and 7). Results are in `reports/blend_candidates_v3.json`.
+
+### Would a setting from the imbalance matrix do better?
+
+[The imbalance matrix](imbalance_matrix.md) picks a different treatment than the deployed one for two models: full weights for LightGBM, and no special loss for the network. We refitted the best setting of every model on all of train and put them through the same steps as above, 25 candidates in total. The rule was fixed before the run: a candidate replaces the blend only if its median validation cost is lower at both catch rates, it meets the 5% and 1% limits, and the 95% interval of the cost difference is below zero at both rates.
+
+The network was trained from three random seeds for each loss, to see how much of a difference is only the random start.
+
+| Candidate | Val AP | Val cost, 100% | Val cost, 90% | Difference to current at 90%, thousand USD (95% interval) | Test AP | Test cost, 100% |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **XGBoost + network, focal loss (deployed)** | 0.9472 | 81,777 | 239,717 | | 0.9396 | 36,220 |
+| same, seed 43 | 0.9463 | 96,352 | 256,905 | +12 (-49 to +50) | 0.9382 | 86,142 |
+| same, seed 44 | 0.9468 | 93,813 | 251,827 | +6 (-58 to +44) | 0.9397 | 82,819 |
+| XGBoost + network, plain loss, seed 42 | 0.9494 | 46,704 | 220,348 | -24 (-84 to +15) | 0.9404 | 34,212 |
+| same, seed 43 | 0.9472 | 91,305 | 248,770 | +10 (-55 to +49) | 0.9416 | 64,860 |
+| same, seed 44 | 0.9482 | 84,679 | 242,331 | -6 (-25 to +3) | 0.9437 | 39,422 |
+| XGBoost + LightGBM, full weight | 0.9509 | 112,736 | 257,484 | +9 (-81 to +83) | 0.9429 | 89,190 |
+| XGBoost + LightGBM, full weight + deployed network | 0.9512 | 93,278 | 226,648 | -41 (-108 to +7) | 0.9449 | 47,319 |
+| XGBoost + LightGBM, full weight + plain network, seed 42 | 0.9531 | 58,251 | 208,394 | -33 (-121 to +40) | 0.9446 | 46,541 |
+| XGBoost + random forest, moderate weight | 0.9450 | 93,393 | 254,516 | +12 (-49 to +50) | 0.9344 | 72,797 |
+
+- **No candidate passes, so the deployed blend stays.** Two are cheaper at both catch rates, but every interval includes zero.
+- **The two cheaper ones share one lucky network.** With the same settings and another seed, the cost goes from USD 46,704 to 84,679 and 91,305. The seed alone moves the cost by more than the gain we would claim. A few large frauds decide it.
+- **Plain loss is worth another look at the next retraining.** Alone, it has a slightly higher validation AP than focal loss in all three seeds (0.908 to 0.922 against 0.902 to 0.907). It does not yet lower the cost of the blend reliably.
+- **Better baselines do not change the choice.** With their best treatment, logistic regression reaches a test AP of 0.728, the random forest 0.887 and the tree 0.426 before calibration. The cheapest of the three on validation is the forest, at USD 270,564.
+
+Test was not used to choose. Reproduce with `python -m src.models.matrix_refits` and `python -m src.models.matrix_candidates` (about 60 and 12 minutes). Results are in `reports/matrix_candidates_v3.json`.
 
 ## 3. Choice by business cost
 
