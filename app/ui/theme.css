@@ -22,8 +22,8 @@
 .stat small{color:var(--muted);font-size:.84rem;line-height:1.4;margin-top:2px}
 
 .badge{display:inline-flex;align-items:center;gap:7px;font-weight:650;font-size:.9rem;white-space:nowrap}
-.badge i{font-style:normal;font-size:.7rem;font-weight:800;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;color:#fff}
-.badge.approve i{background:var(--approve)}.badge.review i{background:var(--review);color:var(--ink)}.badge.block i{background:var(--block)}
+.badge i{width:11px;height:11px;border-radius:50%;flex:none}
+.badge.approve i{background:var(--approve)}.badge.review i{background:var(--review)}.badge.block i{background:var(--block)}
 
 .waffle{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:36px;align-items:center;margin-top:.8rem}
 .dots{display:grid;grid-auto-flow:column;grid-template-rows:repeat(13,1fr);row-gap:3px;column-gap:3px}
@@ -64,10 +64,16 @@
 
 .verdict{display:flex;align-items:center;gap:18px;border-radius:10px;padding:16px 20px;color:#fff;animation:rise .4s cubic-bezier(.2,.7,.2,1)}
 .verdict.approve{background:#0b7a45}.verdict.review{background:#f6b63a;color:var(--ink)}.verdict.block{background:#c02e30}
-.verdict .mark{font-size:1.5rem;font-weight:800;width:46px;height:46px;border-radius:50%;border:3px solid currentColor;display:grid;place-items:center;flex:none}
 .verdict b{font-size:1.35rem;display:block;line-height:1.2;letter-spacing:-.01em}
 .verdict .p{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums}
 .verdict .p b{font-size:1.9rem}
+/* The verdict stays in sight while the form next to it is changed */
+@media(min-width:1000px){[data-testid="stLayoutWrapper"]:has(>.st-key-verdict){position:sticky;top:3.9rem;z-index:5;background:var(--paper);padding:6px 0}}
+.sent{border:1.5px solid var(--c);border-left-width:8px;border-radius:10px;background:#fff;padding:14px 18px;animation:rise .4s cubic-bezier(.2,.7,.2,1)}
+.sent.approve{--c:var(--approve)}.sent.review{--c:var(--review)}.sent.block{--c:var(--block)}
+.sent small{display:block;color:var(--muted);font-size:.86rem}
+.sent b{display:block;font-size:1.2rem;line-height:1.3;margin:1px 0 3px;letter-spacing:-.01em}
+.sent p{margin:0;line-height:1.5}
 @keyframes rise{from{opacity:.2;transform:translateY(6px)}}
 
 .meter{height:8px;border-radius:4px;background:#dfe5e8;overflow:hidden;margin:6px 0 4px}

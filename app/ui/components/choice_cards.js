@@ -8,7 +8,7 @@ export default function ({ data, parentElement, setTriggerValue }) {
     b.className = `card ${item.level || ""}`;
     b.setAttribute("aria-pressed", String(item.id === data.selected));
     if (item.hint) b.title = item.hint;
-    for (const [tag, text] of [["i", item.icon], ["b", item.title], ["span", item.text]]) {
+    for (const [tag, text] of [["b", item.title], ["span", item.text]]) {
       if (!text) continue;
       const node = document.createElement(tag);
       node.textContent = text;

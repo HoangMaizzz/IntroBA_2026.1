@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from html import escape
 from math import asin, cos, radians, sin, sqrt
 from pathlib import Path
 from typing import Any, Dict
@@ -11,7 +12,7 @@ import requests
 import streamlit as st
 
 from app.ui import components
-from app.ui.client import api_post
+from app.ui.client import api_get, api_post
 from app.ui.explain import fmt_prob, humanize_factors, usd
 from app.ui.theme import DECISIONS, signal_bars
 from app.ui.views.review import models_table
@@ -56,10 +57,10 @@ SCENARIO_PRESETS: Dict[str, Dict[str, Any]] = {
     },
 }
 CARDS = {
-    "Usual purchase on the phone app": ("📱", "Known customer, known device, small amount"),
-    "Stolen login empties the account": ("🔓", "New device abroad moves the whole balance at 3 am"),
-    "Mule account cashes out": ("💸", "A 12-day-old account withdraws everything"),
-    "Honest customer travelling": ("✈️", "Good customer pays from another country"),
+    "Usual purchase on the phone app": "Known customer, known device, small amount",
+    "Stolen login empties the account": "New device abroad moves the whole balance at 3 am",
+    "Mule account cashes out": "A 12-day-old account withdraws everything",
+    "Honest customer travelling": "Good customer pays from another country",
 }
 REAL = {"Approved": "AUTO_APPROVE", "Held for review": "MANUAL_REVIEW", "Blocked": "AUTO_BLOCK"}
 COUNTRIES = {  # rough centres (latitude, longitude), used for the IP distance
@@ -71,9 +72,9 @@ TYPES = ["TRANSFER", "CASH_OUT", "PAYMENT", "CASH_IN", "DEBIT"]
 CHANNELS = ["mobile_app", "web", "mobile_web"]
 BROWSERS = ["Chrome", "Safari", "MobileWebView", "Edge", "Firefox", "Other_Headless", "Unknown"]
 HEADLINE = {
-    "AUTO_APPROVE": ("Approved", "The customer pays and notices nothing."),
-    "MANUAL_REVIEW": ("Held for an analyst", "The payment waits until a person decides."),
-    "AUTO_BLOCK": ("Blocked", "The payment is declined on the spot."),
+    "AUTO_APPROVE": ("Approved automatically", "The customer pays and notices nothing."),
+    "MANUAL_REVIEW": ("Needs a person", "The payment is held until an analyst decides."),
+    "AUTO_BLOCK": ("Blocked automatically", "The payment is declined on the spot."),
 }
 
 
@@ -117,6 +118,7 @@ def _form(start: str, base: Dict[str, Any]) -> Dict[str, Any]:
 
     tx = dict(base)
     st.markdown("#### Payment")
+    st.caption("The model scores the payment again after every change. Release a slider, or press Enter after typing a number.")
     a, b = st.columns(2)
     tx["type"] = pick(a, "Type", TYPES, "type", format_func=lambda t: t.replace("_", " ").capitalize())
     tx["amount"] = number(b, "Amount ($)", "amount")
@@ -155,8 +157,7 @@ def _form(start: str, base: Dict[str, Any]) -> Dict[str, Any]:
         tx["time_since_last_tx_hours"] = b.number_input(
             "Hours since the last payment", 0.0, value=float(base["time_since_last_tx_hours"]), step=1.0, key=key("since"))
         tx["ip_to_billing_distance_km"] = a.number_input(
-            "IP to billing distance (km)", 0.0, value=km, step=50.0, key=key(f"km_{bill}_{ip}"), format="%.0f",
-            help="Follows the countries you pick. You can also type a distance.")
+            "IP to billing distance (km)", 0.0, value=km, step=50.0, key=key(f"km_{bill}_{ip}"), format="%.0f")
         tx["dev_other_customers"] = b.number_input(
             "Other customers on this device", 0, 20, int(base.get("dev_other_customers") or 0), key=key("others"))
     tx["prior_tx_count_1h"] = min(int(base.get("prior_tx_count_1h") or 0), tx["prior_tx_count_24h"])
@@ -165,6 +166,33 @@ def _form(start: str, base: Dict[str, Any]) -> Dict[str, Any]:
 
 def _score(tx: Dict[str, Any], model: str, log: bool = False) -> Dict[str, Any]:
     return api_post("/predict", json_body={"transaction": tx, "model_name": model, "log_to_queue": log})
+
+
+def _send(tx: Dict[str, Any], model: str) -> None:
+    """Log the payment as a real one and remember the outcome, so the page can say what happened to it."""
+    sent = _score(tx, model, log=True)
+    st.session_state["sent"] = {"tx": tx, "model": model, "id": sent["tx_id"], "decision": sent["decision"]}
+    st.session_state["sent_ids"] = [*st.session_state.get("sent_ids", []), sent["tx_id"]]
+
+
+def _outcome(sent: Dict[str, Any]) -> None:
+    """What happened to the payment just sent: handled by the model alone, or waiting for a person."""
+    title, text, button = {
+        "AUTO_APPROVE": ("Handled automatically: approved", "The payment went through. No person has to look at it.", "See it under Passed"),
+        "AUTO_BLOCK": ("Handled automatically: blocked", "The payment was declined. No person has to look at it.", "See it under Blocked"),
+        "MANUAL_REVIEW": ("Needs a person: added to the review queue", "", "Open it in the review queue"),
+    }[sent["decision"]]
+    if sent["decision"] == "MANUAL_REVIEW":
+        line = [c["tx_id"] for c in api_get("/queue", params={"decision": "MANUAL_REVIEW", "disposition": "PENDING", "order": "fifo", "limit": 500})]
+        if sent["id"] in line:
+            text = f"It is number {line.index(sent['id']) + 1} of {len(line)} in line and stays on hold until an analyst decides."
+        else:
+            title, text = "Reviewed by a person", "An analyst has already decided this payment."
+    st.html(f'<div class="sent {DECISIONS[sent["decision"]]["cls"]}" role="status"><small>Payment {escape(sent["id"])} sent</small>'
+            f"<b>{title}</b><p>{text}</p></div>")
+    if st.button(button, width="stretch", type="primary" if sent["decision"] == "MANUAL_REVIEW" else "secondary"):
+        open_case(sent["id"])
+        st.rerun(scope="app")
 
 
 @st.fragment
@@ -183,8 +211,14 @@ def _bench(health: Dict[str, Any]) -> None:
         d, (title, text) = DECISIONS[res["decision"]], HEADLINE[res["decision"]]
         p, p0 = res["calibrated_probability"], first["calibrated_probability"]
         changed = "" if fmt_prob(p) == fmt_prob(p0) else f"was {fmt_prob(p0)} before your changes"
-        st.html(f'<div class="verdict {d["cls"]}"><span class="mark">{d["icon"]}</span><div><b>{title}</b>{text}</div>'
-                f'<div class="p"><b>{fmt_prob(p)}</b>{changed or "fraud probability"}</div></div>')
+        with st.container(key="verdict"):
+            st.html(f'<div class="verdict {d["cls"]}"><div><b>{title}</b>{text}</div>'
+                    f'<div class="p"><b>{fmt_prob(p)}</b>{changed or "fraud probability"}</div></div>')
+        sent = st.session_state.get("sent")
+        if sent and sent["tx"] == tx and sent["model"] == model:
+            _outcome(sent)
+        else:
+            st.button("Send this payment", type="primary", width="stretch", on_click=_send, args=(tx, model))
         components.risk_scale(p, res["tau_review_used"], res["tau_block_used"], key="try_scale")
         st.markdown("#### What moved the score")
         human = humanize_factors(res["top_risk_factors"], tx)
@@ -197,20 +231,15 @@ def _bench(health: Dict[str, Any]) -> None:
             st.html(models_table(res["comparison_scores"], health["default_thresholds"]))
             st.caption(f"Scored and explained in {res['latency_ms']:.0f} ms. Expected loss {usd(res['expected_loss_usd'])}."
                        .replace("$", "\\$"))
-            if st.button("Send this payment", type="primary", width="stretch", icon=":material/send:",
-                         help="Adds it to the demo, as if a customer had pressed Pay."):
-                sent = _score(tx, model, log=True)
-                if sent["decision"] == "MANUAL_REVIEW":
-                    open_case(sent["tx_id"])
-                    go("review")
-                st.toast(f"Payment {HEADLINE[sent['decision']][0].lower()}. You can find it on the Review queue page.")
 
 
 def render(health: Dict[str, Any]) -> None:
-    header("Try a payment", "Pick a story, then change any detail. The deployed model scores the payment again each time.", health)
+    if st.session_state.pop("open_queue", False):
+        go("review")
+    header("Try a payment", "Pick a story and change any detail. Then send the payment to see whether the system handles it alone or asks a person.", health)
     st.session_state.setdefault("try_start", "Stolen login empties the account")
     components.choice_cards(
-        [{"id": name, "icon": icon, "title": name, "text": text} for name, (icon, text) in CARDS.items()],
+        [{"id": name, "title": name, "text": text} for name, text in CARDS.items()],
         st.session_state["try_start"], key="try_cards", on_pick=_pick,
     )
     st.pills("Or start from a real payment of the test period", list(REAL), key="try_real", on_change=_pick_real)
