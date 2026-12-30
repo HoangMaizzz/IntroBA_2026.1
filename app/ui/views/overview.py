@@ -48,9 +48,9 @@ def render(health: Dict[str, Any]) -> None:
     else:
         st.html('<div class="empty"><b>No payments yet</b>Send some to see them on the map.</div>')
     a, b, note = st.columns([1.1, 1.1, 2.6], vertical_alignment="center")
-    if a.button("Review the waiting cases", type="primary", width="stretch", icon=":material/fact_check:"):
+    if a.button("Review the waiting cases", type="primary", width="stretch"):
         go("review")
-    if b.button("Send 30 new payments", width="stretch", icon=":material/send:"):
+    if b.button("Send 30 new payments", width="stretch"):
         simulate(30, scoring_model(health))
         st.rerun()
     note.caption("Real scores for payments from the test period, with extra risky ones. A line starts in the customer's "

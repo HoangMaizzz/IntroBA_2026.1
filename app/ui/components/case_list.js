@@ -9,26 +9,29 @@ const clock = (m) => (m >= 60 ? `${Math.floor(m / 60)}h ${String(Math.floor(m % 
 
 export default function ({ data, parentElement, setTriggerValue }) {
   const root = parentElement.querySelector(".root");
-  const top = root.querySelector(".list")?.scrollTop || 0;
+  const old = root.querySelector(".list");
+  const top = old?.scrollTop || 0, before = old?.dataset.selected;
   root.replaceChildren();
   const list = el("div", "list");
   list.setAttribute("role", "listbox");
   list.setAttribute("aria-label", "Cases");
+  list.dataset.selected = data.selected;
   const clocks = [];
+  let chosen = null;
   for (const c of data.cases) {
     const b = el("button", `case ${c.decision}`);
     b.type = "button";
     b.setAttribute("role", "option");
     b.setAttribute("aria-selected", String(c.id === data.selected));
+    if (c.id === data.selected) chosen = b;
     const a = el("span", "row"), z = el("span", "row low");
-    a.append(el("b", "", c.amount), el("em", c.level ? `tag L${c.level}` : "tag", c.tag));
+    a.append(el("b", "", c.amount), c.sent ? el("em", "tag sent", "You sent this") : el("em", c.level ? `tag L${c.level}` : "tag", c.tag));
     const wait = el("span", "wait");
     if (c.pending) {
-      const ring = el("i"), text = el("span");
-      wait.append(ring, text);
+      const text = el("span");
+      wait.append(text);
       clocks.push(() => {
         const m = waited(c.created);
-        ring.style.setProperty("--p", `${Math.min(100, (100 * m) / (c.sla * 60))}%`);
         wait.classList.toggle("late", m >= c.sla * 60);
         wait.title = m >= c.sla * 60 ? `Waiting longer than the ${c.sla}-hour limit` : `Limit: ${c.sla} hours`;
         text.textContent = m >= c.sla * 60 ? `${clock(m)}, late` : clock(m);
@@ -50,6 +53,11 @@ export default function ({ data, parentElement, setTriggerValue }) {
   const tick = () => clocks.forEach((f) => f());
   tick();
   list.scrollTop = top;
+  // A case opened from another page can be far down the list, so bring it into view without moving the page.
+  if (chosen && before !== data.selected) {
+    const a = list.getBoundingClientRect(), z = chosen.getBoundingClientRect();
+    if (z.top < a.top || z.bottom > a.bottom) list.scrollTop += z.top - a.top - (a.height - z.height) / 2;
+  }
   const timer = setInterval(tick, 20000);
   return () => clearInterval(timer);
 }

@@ -46,7 +46,7 @@ def _card(case: Dict[str, Any]) -> Dict[str, Any]:
     reasons = humanize_factors(case["top_risk_factors"], case["payload"])["up"]
     outcome = {"CONFIRMED_FRAUD": "Fraud", "FALSE_POSITIVE": "Legitimate"}.get(case["disposition"])
     return {
-        "id": case["tx_id"], "amount": usd(case["amount"]), "type": _type(case), "decision": case["decision"],
+        "id": case["tx_id"], "sent": case["tx_id"] in st.session_state.get("sent_ids", ()), "amount": usd(case["amount"]), "type": _type(case), "decision": case["decision"],
         "risk": fmt_prob(case["calibrated_prob"]), "why": ", ".join(r["short"] for r in reasons[:3]) or "Many small signals",
         "tag": f"Exp. loss {usd_short(case['expected_loss_usd'])}" if pending else outcome or {"AUTO_BLOCK": "Blocked"}.get(case["decision"], "Approved"),
         "level": loss_level(case["expected_loss_usd"]) if pending else 0, "pending": pending, "created": case["created_at"], "sla": SLA_HOURS,
@@ -94,7 +94,6 @@ def _decision(case: Dict[str, Any]) -> None:
     if case["disposition"] == "PENDING":
         outcome = st.segmented_control(
             "Is this payment fraud?", ["Fraud", "Legitimate"], key=f"outcome_{tx}", width="stretch",
-            format_func={"Fraud": ":material/block: Fraud", "Legitimate": ":material/check_circle: Legitimate"}.get,
         )
         if outcome:
             reason = st.pills("Main reason", FRAUD_REASONS if outcome == "Fraud" else LEGIT_REASONS, key=f"reason_{tx}_{outcome}")
@@ -108,7 +107,7 @@ def _decision(case: Dict[str, Any]) -> None:
                 })
                 st.session_state.pop("case_id", None)
                 st.toast(f"{usd(case['amount'])} {'blocked' if outcome == 'Fraud' else 'released'}. Next case opened."
-                         .replace("$", "\\$"), icon=":material/task_alt:")
+                         .replace("$", "\\$"))
                 st.rerun()
         st.caption("The payment stays on hold until you decide. Your answer becomes a label for monitoring and retraining.")
     elif case["disposition"] in CLOSED:
@@ -146,7 +145,8 @@ def _case_file(case: Dict[str, Any], thresholds: Dict[str, Any]) -> None:
             components.route_map(p.get("billing_country"), p.get("shipping_country"), p.get("ip_country") or "Unknown",
                                  float(p.get("ip_to_billing_distance_km") or 0), key="case_route")
         with st.container(border=True, key="panel_models"):
-            st.markdown("#### Each model on its own", help="Each model has its own thresholds. When they disagree, look closer.")
+            st.markdown("#### Each model on its own")
+            st.caption("Each model has its own thresholds. When they disagree, look closer.")
             st.html(models_table(case["comparison_scores"], thresholds))
 
 
@@ -183,9 +183,7 @@ def render(health: Dict[str, Any]) -> None:
         params = {**VIEWS[view], "limit": 200}
         if view == "Waiting":
             params["order"] = st.selectbox(
-                "Order", list(ORDERS), format_func=ORDERS.get, key="queue_order",
-                help="With enough analysts, working in arrival order keeps every case inside the time limit. "
-                     "When the team is too small to clear the queue, take the highest probability first. See the Staffing page.")
+                "Order", list(ORDERS), format_func=ORDERS.get, key="queue_order")
         cases: List[Dict[str, Any]] = api_get("/queue", params=params)
         if view == "Decided":
             cases = [c for c in cases if c["disposition"] in CLOSED]
@@ -196,13 +194,16 @@ def render(health: Dict[str, Any]) -> None:
             if view == "Waiting" and closed:
                 st.html(f'<div class="meter"><i style="width:{100 * closed / (closed + waiting):.0f}%"></i></div>'
                         f'<small class="muted">{closed} of {closed + waiting} done</small>')
+            if current in st.session_state.get("sent_ids", ()):
+                place = f"Number {ids.index(current) + 1} of {len(ids)} in this list." if view == "Waiting" else ""
+                st.caption(f"The open case is the payment you sent. {place}")
             components.case_list([_card(c) for c in cases], current, key=f"cases_{view}", on_pick=_pick)
     with detail:
         if cases:
             _case_file(cases[ids.index(current)], health["default_thresholds"])
         elif view == "Waiting":
             st.html('<div class="empty"><b>The queue is empty</b>Every held payment has a decision.</div>')
-            if st.button("Send 30 new payments", type="primary", icon=":material/send:"):
+            if st.button("Send 30 new payments", type="primary"):
                 simulate(30, scoring_model(health))
                 st.rerun()
         else:

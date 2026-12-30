@@ -15,9 +15,9 @@ from app.ui.theme import BLUE, GREY, INK, MUTED, section, show, stat_row, style_
 from app.ui.views.shell import header
 
 LEVELS = {
-    "healthy": ("✓", "Healthy", "Nothing to do"), "info": ("i", "For information", "A known, harmless change"),
-    "operate": ("!", "Operations", "Change staffing or thresholds"), "investigate": ("?", "Investigate", "Someone should look"),
-    "retrain": ("↻", "Retrain", "Train the model again"),
+    "healthy": ("Healthy", "Healthy", "Nothing to do"), "info": ("Info", "For information", "A known, harmless change"),
+    "operate": ("Operate", "Operations", "Change staffing or thresholds"), "investigate": ("Investigate", "Investigate", "Someone should look"),
+    "retrain": ("Retrain", "Retrain", "Train the model again"),
 }
 FEATURES = {
     "amount": "Amount", "oldbalanceOrg": "Sender's balance", "ip_to_billing_distance_km": "IP distance",
@@ -87,7 +87,7 @@ def render(health: Dict[str, Any]) -> None:
     selected = st.session_state.setdefault("window", next(
         (i for i, w in enumerate(windows, 1) if w["level"] == "investigate"), 1))
     components.choice_cards(
-        [{"id": str(i), "icon": LEVELS[w["level"]][0], "title": f"Day {i}", "level": w["level"],
+        [{"id": str(i), "title": f"Day {i}", "text": LEVELS[w["level"]][0], "level": w["level"],
           "hint": f"{LEVELS[w['level']][1]}: {LEVELS[w['level']][2].lower()}"} for i, w in enumerate(windows, 1)],
         str(selected), key="days", on_pick=_pick, compact=True,
     )
@@ -95,7 +95,7 @@ def render(health: Dict[str, Any]) -> None:
     st.caption("Number of days: " + ", ".join(f"{LEVELS[k][1].lower()} {counts.get(k, 0)}" for k in LEVELS))
 
     w = windows[selected - 1]
-    icon, name, meaning = LEVELS[w["level"]]
+    _, name, meaning = LEVELS[w["level"]]
     labels = w["label_metrics"] or {}
     detail, drift = st.columns([1.25, 1], gap="large")
     with detail, st.container(border=True, key="panel_day"):

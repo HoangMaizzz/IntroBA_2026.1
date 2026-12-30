@@ -23,7 +23,7 @@ from app.ui.client import API_BASE_URL, api_get
 from app.ui.theme import inject_css
 from app.ui.views import monitoring, overview, performance, review, simulator, staffing
 
-st.set_page_config(page_title="Payment fraud review desk", page_icon=":material/shield_person:", layout="wide")
+st.set_page_config(page_title="Payment fraud review desk", layout="wide")
 inject_css()
 
 try:
@@ -33,16 +33,16 @@ except requests.RequestException as exc:
     st.stop()
 
 VIEWS = [
-    ("overview", overview, "Overview", ":material/public:"),
-    ("review", review, "Review queue", ":material/fact_check:"),
-    ("try", simulator, "Try a payment", ":material/point_of_sale:"),
-    ("performance", performance, "Model performance", ":material/monitoring:"),
-    ("staffing", staffing, "Staffing", ":material/groups:"),
-    ("monitoring", monitoring, "Monitoring", ":material/ecg_heart:"),
+    ("overview", overview, "Overview"),
+    ("review", review, "Review queue"),
+    ("try", simulator, "Try a payment"),
+    ("performance", performance, "Model performance"),
+    ("staffing", staffing, "Staffing"),
+    ("monitoring", monitoring, "Monitoring"),
 ]
 pages = {
-    name: st.Page(partial(view.render, health), title=title, icon=icon, url_path=name, default=name == "overview")
-    for name, view, title, icon in VIEWS
+    name: st.Page(partial(view.render, health), title=title, url_path=name, default=name == "overview")
+    for name, view, title in VIEWS
 }
 st.session_state["pages"] = pages
 st.navigation(list(pages.values()), position="top").run()
