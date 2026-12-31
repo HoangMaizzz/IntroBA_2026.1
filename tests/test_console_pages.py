@@ -87,11 +87,13 @@ def test_benefit_matches_the_counts_of_the_threshold_report():
         for name in ("deployed", "robust_rule", "max_f1", "previous_70pct"):
             expected = data["fraud_usd"] - data[name]["fraud_usd_left"] - 15 * data[name]["wrong_blocks"]
             assert abs(frame.loc[report["thresholds"][name], "benefit_usd"] - expected) < 1
+            assert data["frauds"] - frame.loc[report["thresholds"][name], "frauds_blocked"] == data[name]["frauds_left"]
 
 
 def test_every_threshold_shows_what_it_gains(api):
     page = AppTest.from_function(_page, args=("performance",), default_timeout=60).run()
+    assert len(page.select_slider[0].options) == 7
     for option in page.select_slider[0].options:
-        page.select_slider[0].set_value(next(v for v in (0.02, 0.03, 0.30984064453407545, 0.5, 0.7) if option.startswith(f"{v:.0%}"))).run()
+        page.select_slider[0].set_value(next(v for v in (0.005, 0.01, 0.02, 0.03, 0.30984064453407545, 0.5, 0.7) if option.split()[0] == f"{100 * v:.2g}%")).run()
         assert not page.exception
         assert any(f"Blocking from {option.split()[0]} saves" in c.value for c in page.caption)
