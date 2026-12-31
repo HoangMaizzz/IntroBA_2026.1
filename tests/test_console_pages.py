@@ -1,5 +1,8 @@
 """Every page of the console draws without an error against the real scoring API."""
 
+import json
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 from streamlit.testing.v1 import AppTest
@@ -73,3 +76,22 @@ def test_sent_payment_says_who_handles_it_and_reaches_the_queue(api, story, outc
     review.run()
     assert not review.exception
     assert review.session_state["case_id"] == sent
+
+
+def test_benefit_matches_the_counts_of_the_threshold_report():
+    from app.ui.views.performance import benefit_by_threshold
+
+    report = json.loads(Path("reports/threshold_exchange_v3.json").read_text(encoding="utf-8"))
+    for period in ("val", "test", "oot"):
+        frame, data = benefit_by_threshold(report, period), report["periods"][period]
+        for name in ("deployed", "robust_rule", "max_f1", "previous_70pct"):
+            expected = data["fraud_usd"] - data[name]["fraud_usd_left"] - 15 * data[name]["wrong_blocks"]
+            assert abs(frame.loc[report["thresholds"][name], "benefit_usd"] - expected) < 1
+
+
+def test_every_threshold_shows_what_it_gains(api):
+    page = AppTest.from_function(_page, args=("performance",), default_timeout=60).run()
+    for option in page.select_slider[0].options:
+        page.select_slider[0].set_value(next(v for v in (0.02, 0.03, 0.30984064453407545, 0.5, 0.7) if option.startswith(f"{v:.0%}"))).run()
+        assert not page.exception
+        assert any(f"Blocking from {option.split()[0]} saves" in c.value for c in page.caption)
