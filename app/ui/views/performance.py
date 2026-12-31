@@ -44,6 +44,10 @@ def _bars(names: list, values: list, highlight: str | None, text: list, hover: s
     return fig
 
 
+def _pct(tau: float) -> str:
+    return f"{100 * tau:.2g}%"
+
+
 def benefit_by_threshold(report: Dict[str, Any], period: str) -> pd.DataFrame:
     """What automatic blocking earns at each threshold, with no analyst involved.
 
@@ -63,7 +67,7 @@ def _benefit(report: Dict[str, Any], period: str, tau: float) -> None:
     frame = benefit_by_threshold(report, period)
     used, now = report["thresholds"]["deployed"], frame.loc[tau]
     shown = frame.loc[[t for t in frame.index if t in {0.005, 0.01, 0.05, 0.1, *(report["thresholds"][k] for k in THRESHOLD_NOTES)}]]
-    names = {t: f"{100 * t:.2g}%" for t in shown.index}
+    names = {t: _pct(t) for t in shown.index}
     st.markdown("**Money gained by each threshold**, compared with the previous 70% setting")
     show(_bars(list(names.values()), list(shown["gain_usd"]), names[tau], [f"+{usd_short(v)}" if v else "$0" for v in shown["gain_usd"]],
                "Block from %{y}: %{text}<extra></extra>", 330), "threshold_benefit")
@@ -78,31 +82,34 @@ def _benefit(report: Dict[str, Any], period: str, tau: float) -> None:
 def _threshold_explorer(report: Dict[str, Any]) -> None:
     section("Where should automatic blocking start?",
             "A low threshold stops more fraud without a person, but blocks more good customers. Move it to see both sides.")
-    marks = {report["thresholds"][k]: k for k in THRESHOLD_NOTES}
+    notes = {0.005: "", 0.01: "", **{report["thresholds"][k]: f" ({note})" for k, note in THRESHOLD_NOTES.items()}}
+    order = sorted(notes)
     period_names = {"test": "Test period", "oot": "Later period"}
     a, b = st.columns([2.2, 1], vertical_alignment="bottom")
-    tau = a.select_slider("Block from this fraud probability", options=sorted(marks), value=report["thresholds"]["deployed"],
-                          format_func=lambda t: f"{t:.0%} ({THRESHOLD_NOTES[marks[t]]})")
+    tau = a.select_slider("Block from this fraud probability", options=order, value=report["thresholds"]["deployed"],
+                          format_func=lambda t: _pct(t) + notes[t])
     period = b.segmented_control("Period", list(period_names), default="test", required=True, format_func=period_names.get)
     data = report["periods"][period]
-    now, used = data[marks[tau]], data["deployed"]
+    frame = benefit_by_threshold(report, period)
+    frame["frauds_left"] = data["frauds"] - frame["frauds_blocked"]
+    frame["fraud_usd_left"] = data["fraud_usd"] - frame["blocked_usd"]
+    now, used = frame.loc[tau], frame.loc[report["thresholds"]["deployed"]]
     stat_row([
-        (f"{data['frauds'] - now['frauds_left']:,} of {data['frauds']:,}", "frauds blocked with no analyst",
-         "Current setting" if now is used else f"{used['frauds_left'] - now['frauds_left']:+,} against the current setting"),
+        (f"{now['frauds_blocked']:,.0f} of {data['frauds']:,}", "frauds blocked with no analyst",
+         "Current setting" if tau == report["thresholds"]["deployed"] else f"{used['frauds_left'] - now['frauds_left']:+,.0f} against the current setting"),
         (usd_short(now["fraud_usd_left"]), "of fraud left for analysts to find", "One analyst mistake here is costly"),
-        (f"{now['wrong_blocks']:,}", "good payments blocked by mistake", f"{now['wrong_block_rate']:.3%} of good payments"),
+        (f"{now['wrong_blocks']:,.0f}", "good payments blocked by mistake", f"{now['wrong_blocks'] / (data['payments'] - data['frauds']):.3%} of good payments"),
     ])
     left, right = st.columns(2, gap="large")
-    order = sorted(marks)
-    names = [f"{t:.0%}" for t in order]
+    names = [_pct(t) for t in order]
     for box, title, field, fmt in [
         (left, "Fraud value left for analysts", "fraud_usd_left", usd_short),
-        (right, "Good payments blocked by mistake", "wrong_blocks", lambda v: f"{v:,}"),
+        (right, "Good payments blocked by mistake", "wrong_blocks", lambda v: f"{v:,.0f}"),
     ]:
         with box:
-            values = [data[marks[t]][field] for t in order]
+            values = [frame.loc[t, field] for t in order]
             st.markdown(f"**{title}**, by block threshold")
-            show(_bars(names, values, f"{tau:.0%}", [fmt(v) for v in values], "Block from %{y}: %{text}<extra></extra>", 230),
+            show(_bars(names, values, _pct(tau), [fmt(v) for v in values], "Block from %{y}: %{text}<extra></extra>", 290),
                  f"threshold_{field}")
     _benefit(report, period, tau)
 
